@@ -1,0 +1,231 @@
+{
+  "training_sha256": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+  "archive_sha256": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
+  "seeds": [
+    42,
+    1024,
+    2024,
+    7,
+    99
+  ],
+  "source_sha256": {
+    "stage4.py": "b28e5d9012d9bf4fd657153249f990242dd430ef7add9d60f380433092dd080a",
+    "stage4_models.py": "2e7c94aa17d04641a38700e43bc031c4b34c77e5b8766a8496f82738c304480c"
+  },
+  "proxy": "30 * mean(0.45*P_score + 0.55*R_score); 10*exp(-e/0.25) for e<=0.30, zero otherwise",
+  "historical_windows": {
+    "month_2014-05": [
+      "2014-05-01",
+      "2014-05-31"
+    ],
+    "month_2014-06": [
+      "2014-06-01",
+      "2014-06-30"
+    ],
+    "month_2014-07": [
+      "2014-07-01",
+      "2014-07-31"
+    ],
+    "month_2014-08": [
+      "2014-08-01",
+      "2014-08-31"
+    ],
+    "weekly_2014-06-21": [
+      "2014-06-21",
+      "2014-07-20"
+    ],
+    "weekly_2014-06-28": [
+      "2014-06-28",
+      "2014-07-27"
+    ],
+    "weekly_2014-07-05": [
+      "2014-07-05",
+      "2014-08-03"
+    ],
+    "weekly_2014-07-12": [
+      "2014-07-12",
+      "2014-08-10"
+    ],
+    "weekly_2014-07-19": [
+      "2014-07-19",
+      "2014-08-17"
+    ],
+    "weekly_2014-07-26": [
+      "2014-07-26",
+      "2014-08-24"
+    ],
+    "weekly_2014-08-02": [
+      "2014-08-02",
+      "2014-08-31"
+    ]
+  },
+  "parents": {
+    "v1": [],
+    "seed_bag": [
+      "v1"
+    ],
+    "mixed_base": [
+      "v1"
+    ],
+    "seed_bag_mixed_base": [
+      "seed_bag",
+      "mixed_base"
+    ],
+    "lgbm_leaf12": [
+      "v1"
+    ],
+    "lgbm_cliff_stop": [
+      "lgbm_leaf12"
+    ],
+    "tree_calendar": [
+      "lgbm_leaf12"
+    ],
+    "tree_forward_week": [
+      "lgbm_leaf12"
+    ],
+    "tree_calendar_cliff_stop": [
+      "lgbm_cliff_stop"
+    ],
+    "tree_forward_week_cliff_stop": [
+      "lgbm_cliff_stop"
+    ],
+    "mixed_base_lgbm_leaf12": [
+      "mixed_base",
+      "lgbm_leaf12"
+    ],
+    "redeem_split": [
+      "v1"
+    ],
+    "redeem_split_lgbm_amount": [
+      "v1"
+    ],
+    "redeem_split_catboost": [
+      "v1"
+    ],
+    "seed_bag_blend25": [
+      "v1"
+    ],
+    "seed_bag_blend50": [
+      "v1"
+    ],
+    "mixed_base_blend25": [
+      "v1"
+    ],
+    "mixed_base_blend50": [
+      "v1"
+    ],
+    "seed_bag_mixed_base_blend25": [
+      "v1"
+    ],
+    "seed_bag_mixed_base_blend50": [
+      "v1"
+    ],
+    "lgbm_leaf12_blend25": [
+      "v1"
+    ],
+    "lgbm_leaf12_blend50": [
+      "v1"
+    ],
+    "lgbm_cliff_stop_blend25": [
+      "v1"
+    ],
+    "lgbm_cliff_stop_blend50": [
+      "v1"
+    ],
+    "tree_calendar_blend25": [
+      "v1"
+    ],
+    "tree_calendar_blend50": [
+      "v1"
+    ],
+    "tree_forward_week_blend25": [
+      "v1"
+    ],
+    "tree_forward_week_blend50": [
+      "v1"
+    ],
+    "tree_calendar_cliff_stop_blend25": [
+      "v1"
+    ],
+    "tree_calendar_cliff_stop_blend50": [
+      "v1"
+    ],
+    "tree_forward_week_cliff_stop_blend25": [
+      "v1"
+    ],
+    "tree_forward_week_cliff_stop_blend50": [
+      "v1"
+    ],
+    "mixed_base_lgbm_leaf12_blend25": [
+      "v1"
+    ],
+    "mixed_base_lgbm_leaf12_blend50": [
+      "v1"
+    ],
+    "redeem_split_blend25": [
+      "v1"
+    ],
+    "redeem_split_blend50": [
+      "v1"
+    ],
+    "redeem_split_lgbm_amount_blend25": [
+      "v1"
+    ],
+    "redeem_split_lgbm_amount_blend50": [
+      "v1"
+    ],
+    "redeem_split_catboost_blend25": [
+      "v1"
+    ],
+    "redeem_split_catboost_blend50": [
+      "v1"
+    ]
+  },
+  "repo_anchors": [
+    {
+      "anchor": "gemini_v1",
+      "online_score": 140.6838,
+      "status": "file_verified",
+      "sha256": "069d5a3f674c08ebbbc7f6cfb8e75861bece79c32ec66cf16499d20aa4ceba8f"
+    },
+    {
+      "anchor": "gemini_v2",
+      "online_score": 133.72,
+      "status": "file_verified",
+      "sha256": "7af2493ea1a11cfc77a1e7ebe2a00fae868bd004407de76559691915ce5ca12a"
+    },
+    {
+      "anchor": "chuanyu_repro",
+      "online_score": 127.5714,
+      "status": "reported_in_request_no_scored_file"
+    },
+    {
+      "anchor": "stage3_primary",
+      "online_score": 112.435,
+      "status": "file_verified",
+      "sha256": "af97b48dfb5b549e8c59536b954967ef4cf572edd7d1a97dac40bc9978ea80ba"
+    },
+    {
+      "anchor": "stage2_backup",
+      "online_score": 111.977,
+      "status": "file_verified",
+      "sha256": "d7931ac3ff6441f75bb9d7672ec2fcf20aeed7b31170217e6915a8389871aa64"
+    }
+  ],
+  "selected": [
+    "mixed_base_lgbm_leaf12"
+  ],
+  "files": {
+    "mixed_base_lgbm_leaf12": {
+      "path": "mixed_base_lgbm_leaf12.csv",
+      "sha256": "0895fe587d7316a07662f83b281b3fbdd69c3b024f3d0a1cd72251d2bd1aeb38"
+    }
+  },
+  "dependencies": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8",
+    "torch": "2.8.0"
+  }
+}

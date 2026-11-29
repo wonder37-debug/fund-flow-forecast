@@ -46,14 +46,14 @@
     {
       "id": "lightgbm_direct", "groups": ["calendar", "lags", "rolling", "trend"],
       "model": {"estimator": "lightgbm", "objective": "direct_relative", "lookback_days": 120,
-                "params": {"max_depth": 2, "num_leaves": 4, "n_estimators": 65, "learning_rate": 0.04,
-                           "min_child_samples": 120, "reg_lambda": 8, "random_state": 37}}
+                "params": {"max_depth": 3, "num_leaves": 7, "n_estimators": 65, "learning_rate": 0.04,
+                           "min_child_samples": 12, "colsample_bytree": 0.8, "reg_lambda": 8, "random_state": 37}}
     },
     {
       "id": "lightgbm_relative_mae", "groups": ["calendar", "lags", "rolling", "trend"],
       "model": {"estimator": "lightgbm", "objective": "direct_relative", "loss": "relative_l1", "lookback_days": 120,
-                "params": {"max_depth": 2, "num_leaves": 4, "n_estimators": 65, "learning_rate": 0.04,
-                           "min_child_samples": 120, "reg_lambda": 8, "random_state": 37}}
+                "params": {"max_depth": 3, "num_leaves": 7, "n_estimators": 65, "learning_rate": 0.04,
+                           "min_child_samples": 12, "colsample_bytree": 0.8, "reg_lambda": 8, "random_state": 37}}
     },
     {
       "id": "huber_direct", "groups": ["calendar", "lags", "rolling", "trend"],
@@ -97,8 +97,8 @@
     {
       "id": "lightgbm_ratio", "groups": ["calendar", "trend", "statistical"],
       "model": {"estimator": "lightgbm", "objective": "log_residual", "lookback_days": 120, "shrink": 0.35, "clip": 0.2,
-                "params": {"max_depth": 2, "num_leaves": 4, "n_estimators": 65, "learning_rate": 0.04,
-                           "min_child_samples": 120, "reg_lambda": 8, "random_state": 37}}
+                "params": {"max_depth": 3, "num_leaves": 7, "n_estimators": 65, "learning_rate": 0.04,
+                           "min_child_samples": 12, "colsample_bytree": 0.8, "reg_lambda": 8, "random_state": 37}}
     }
   ]
 }
