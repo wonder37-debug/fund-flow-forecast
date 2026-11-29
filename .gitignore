@@ -13,6 +13,10 @@ comp_predict_table.csv
 /ml_report.tex
 *.parquet
 
+# 本地 Gemini 归档与备份
+/tianchi_fund_flow_archive/
+/local-backups/tianchi-fund-flow/
+
 # 模型权重与训练检查点
 /checkpoints/
 *.ckpt

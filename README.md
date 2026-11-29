@@ -71,6 +71,10 @@ uv pip install --python $python -r requirements-stage3.txt
 
 [阶段三主预测](results/submissions/stage3/stage3_primary.csv) · [备选预测](results/submissions/stage3/stage3_backup.csv) · [特殊日期对照](results/submissions/stage3/calendar_comparison.csv)
 
+## 阶段 3.5 预测
+
+阶段 3.5 复现 Gemini V1、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
+
 ## 实验材料
 
 - [数据字典](docs/data_dictionary.md)、[数据质量审计](docs/data_audit.md)

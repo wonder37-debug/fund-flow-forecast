@@ -65,9 +65,9 @@
         "holdout_weighted_mape": 0.18549117599335885
       },
       "online": {
-        "status": "not_submitted",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 112.4350,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
       }
@@ -92,6 +92,42 @@
         "status": "not_submitted",
         "score": null,
         "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "gemini_v1",
+      "model": "Gemini V1",
+      "submitted_filename": "comp_predict_table.csv",
+      "csv_path": "tianchi_fund_flow_archive/01_scored_submissions/v1_score_140.6838.csv",
+      "csv_sha256": "069d5a3f674c08ebbbc7f6cfb8e75861bece79c32ec66cf16499d20aa4ceba8f",
+      "code_commit": null,
+      "config_path": "tianchi_fund_flow_archive/02_v1_v2_algorithms_and_code/tianchi_fund_flow_pipeline_v1.py",
+      "archived_source_sha256": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
+      "artifact_location": "local_archive",
+      "online": {
+        "status": "submitted",
+        "score": 140.6838,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "gemini_v2",
+      "model": "Gemini V2",
+      "submitted_filename": "comp_predict_table_v2.csv",
+      "csv_path": "tianchi_fund_flow_archive/01_scored_submissions/v2_score_133.7200.csv",
+      "csv_sha256": "7af2493ea1a11cfc77a1e7ebe2a00fae868bd004407de76559691915ce5ca12a",
+      "code_commit": null,
+      "config_path": "tianchi_fund_flow_archive/02_v1_v2_algorithms_and_code/tianchi_fund_flow_pipeline_v2.py",
+      "archived_source_sha256": "0a4ddf2210919939f309f0fcde9db897edc1c6e9de51f5bc25b6682790883be0",
+      "artifact_location": "local_archive",
+      "online": {
+        "status": "submitted",
+        "score": 133.7200,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
       }
