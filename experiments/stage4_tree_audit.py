@@ -14,17 +14,22 @@ from src.models.baselines import DATE_COLUMN, TARGET_COLUMNS
 from src.submission import SUBMISSION_DATES
 
 
-def stage3_tree_audit(daily_path, output):
+def _tree_candidates():
     config = json.loads((ROOT / 'configs/stage3.json').read_text(encoding='utf-8'))
     candidate = next(row for row in config['candidates'] if row['id'] == 'lightgbm_relative_mae')
     model = candidate['model']
-    historical_params = dict(model['params'], max_depth=2, num_leaves=4, min_child_samples=120)
-    historical_params.pop('colsample_bytree')
-    variants = {'historical': candidate | {'model': model | {'params': historical_params}}, 'revised': candidate}
+    overrides = json.loads((ROOT / 'configs/stage4_lightgbm.json').read_text(encoding='utf-8'))
+    revised = candidate | {'model': model | {'params': model['params'] | overrides}}
+    return {'historical': candidate, 'revised': revised}
+
+
+def stage3_tree_audit(daily_path, output):
+    variants = _tree_candidates()
+    lookback = variants['historical']['model']['lookback_days']
     daily = read_daily(daily_path, END)
     examples = feature_table(daily, END, Path('data/cache/stage3-features'))
     training, future = _fold_samples(examples, daily, Fold(END, SUBMISSION_DATES, 'forecast'))
-    training = training.loc[training[DATE_COLUMN].gt(END - pd.Timedelta(days=model['lookback_days']))]
+    training = training.loc[training[DATE_COLUMN].gt(END - pd.Timedelta(days=lookback))]
     exactly_120 = training.loc[training['horizon_day'].eq(30)]
     if len(exactly_120) != 120 or exactly_120[DATE_COLUMN].nunique() != 120:
         raise ValueError('Expected one known row per day at horizon 30 in the legacy 120-day lookback')

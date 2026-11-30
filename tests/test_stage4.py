@@ -1,9 +1,47 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from experiments.stage4 import cliff_points, fold_windows, passes_history, september_audit, summarize_fold
 from experiments.stage4_models import asof_week_features, calendar_features, fit_lgbm, tree_parameters
+
+
+def test_stage4_tree_config_preserves_frozen_stage35_inputs():
+    from experiments.stage35_diagnostics import sha256
+    from experiments.stage35_formal import PROGRAM_CONFIG, _stage3_candidates
+    from experiments.stage4 import ROOT
+    from experiments.stage4_tree_audit import _tree_candidates
+
+    release = ROOT / "results/submissions/stage3.5/manifest.json"
+    frozen = json.loads(release.read_text(encoding="utf-8"))["forecast_source_sha256"]
+    assert sha256(PROGRAM_CONFIG) == frozen["configs/stage3.json"]
+    legacy = _stage3_candidates()["lgbm_relative_mae"]["model"]["params"]
+    candidates = _tree_candidates()
+    assert candidates["historical"]["model"]["params"] == legacy
+    assert legacy["min_child_samples"] == 120
+    assert candidates["revised"]["model"]["params"] == legacy | tree_parameters(120)
+
+
+def test_scored_stage4_candidate_matches_release_bytes_and_reported_score():
+    from decimal import Decimal
+
+    from experiments.stage35_diagnostics import sha256
+    from experiments.stage4 import LEDGER, ROOT
+
+    rows = {row["id"]: row for row in json.loads(LEDGER.read_text(encoding="utf-8"))["submissions"]}
+    candidate = rows["mixed_base_lgbm_leaf12"]
+    manifest = json.loads((ROOT / candidate["export_manifest_path"]).read_text(encoding="utf-8"))
+    assert candidate["id"] in manifest["selected"]
+    assert sha256(ROOT / candidate["csv_path"]) == candidate["csv_sha256"] == manifest["files"][candidate["id"]]["sha256"]
+    assert (ROOT / candidate["config_path"]).is_file()
+    assert candidate["online"]["status"] == "submitted"
+    assert candidate["online"]["score_source"] == "user_reported"
+    score = Decimal(str(candidate["online"]["score"]))
+    best = Decimal(str(rows["gemini_v1"]["online"]["score"]))
+    assert score == Decimal("136.9298")
+    assert best - score == Decimal("3.7540")
 
 
 def test_cliff_boundary_and_target_weights():

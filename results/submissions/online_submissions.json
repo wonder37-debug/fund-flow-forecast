@@ -131,6 +131,31 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "mixed_base_lgbm_leaf12",
+      "model": "mixed_base_lgbm_leaf12",
+      "submitted_filename": "mixed_base_lgbm_leaf12.csv",
+      "csv_path": "results/submissions/stage4/mixed_base_lgbm_leaf12.csv",
+      "csv_sha256": "0895fe587d7316a07662f83b281b3fbdd69c3b024f3d0a1cd72251d2bd1aeb38",
+      "code_commit": "ce1b752ba1931669ee092bc427bd1a8e0e566ec7",
+      "artifact_commit": "ce1b752ba1931669ee092bc427bd1a8e0e566ec7",
+      "config_path": "configs/stage4_lightgbm.json",
+      "export_manifest_path": "results/submissions/stage4/manifest.json",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "monthly_folds": 4,
+        "monthly_mean": 148.69613208922044,
+        "weekly_windows": 7,
+        "weekly_mean": 151.9207038755522
+      },
+      "online": {
+        "status": "submitted",
+        "score": 136.9298,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ]
 }
