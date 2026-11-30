@@ -77,3 +77,27 @@ def test_published_controls_reproduce_stage51_and_no_candidate_passes():
         fields = actual.select_dtypes('number').columns
         pd.testing.assert_frame_equal(actual[fields], expected[fields], check_exact=True)
     assert release(scores) is None
+
+
+def test_scored_hybrid_file_and_forward_target_metrics():
+    import hashlib
+    import json
+    from decimal import Decimal
+    from experiments.stage4 import LEDGER, ROOT, WEIGHTS, fold_windows
+
+    entries = {row['id']: row for row in json.loads(LEDGER.read_text(encoding='utf8'),
+                                                   parse_float=Decimal)['submissions']}
+    current = entries['masked_p_v1_r_hybrid']
+    assert current['online']['score'] - entries['v1_purchase_half']['online']['score'] == Decimal('.1083')
+    assert hashlib.sha256((ROOT / current['csv_path']).read_bytes()).hexdigest() == current['csv_sha256']
+    path = ROOT / 'results/metrics/stage52'
+    baseline = pd.read_csv(path / 'fold_metrics.csv').set_index(['model', 'fold'])
+    hybrid = pd.read_csv(path / 'hybrid_fold_metrics.csv').set_index('fold', verify_integrity=True)
+    assert set(hybrid.index) == set(fold_windows())
+    for target, parent in [('purchase', 'masked_equal_cal'), ('redeem', 'v1')]:
+        for suffix in ('cliff', 'bias', 'bad_day'):
+            field = f'{target}_{suffix}'
+            pd.testing.assert_series_equal(hybrid[field], baseline.loc[parent].loc[hybrid.index, field])
+    for overall, suffix in [('linear_cliff', 'linear_cliff'), ('weighted_mape', 'mape')]:
+        np.testing.assert_allclose(hybrid[overall], hybrid[[f'purchase_{suffix}', f'redeem_{suffix}']] @ WEIGHTS,
+                                   rtol=0, atol=1e-9)

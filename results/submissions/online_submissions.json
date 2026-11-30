@@ -172,6 +172,35 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "masked_p_v1_r_hybrid",
+      "model": "masked_p_v1_r_hybrid",
+      "submitted_filename": "masked_p_v1_r_hybrid.csv",
+      "csv_path": "results/submissions/stage52/masked_p_v1_r_hybrid.csv",
+      "csv_sha256": "28d235bb6a7f19891650b2cdc65783ce3b7bfee7e31816bd1047c53185bc35e9",
+      "artifact_commit": "9036b17ab771a7c6898e56de458e3480ee2b29b4",
+      "code_commit": "9036b17ab771a7c6898e56de458e3480ee2b29b4",
+      "components": {
+        "purchase": {
+          "model": "masked_equal_cal",
+          "source_csv_sha256": "bdb4ce969a13ee0eef67d3351adb5802476fe6368f9b7dadc21f5f70d5428f7e"
+        },
+        "redeem": {
+          "submission_id": "gemini_v1"
+        }
+      },
+      "offline": {
+        "fold_metrics_path": "results/metrics/stage52/hybrid_fold_metrics.csv",
+        "evaluation_timing": "post_submission_replay"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 141.0157,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ]
 }
