@@ -90,8 +90,10 @@ def _probes(daily, fold, stage, adjusted):
     cutoff, dates = fold.cutoff, fold.future_dates
     history = daily.loc[daily[DATE_COLUMN].le(cutoff)].reset_index(drop=True)
     future = pd.DataFrame({DATE_COLUMN: dates})
-    shape84 = history.tail(84).groupby(history.tail(84)[DATE_COLUMN].dt.dayofweek)["redeem"].mean()
-    holiday_ratio = adjusted / shape84.reindex(dates.dayofweek).to_numpy()
+    recent = history.tail(84)
+    shape84 = recent.groupby(recent[DATE_COLUMN].dt.dayofweek)["redeem"].mean()
+    weekday_means = shape84.reindex(dates.dayofweek).to_numpy()
+    holiday_ratio = np.divide(adjusted, weekday_means, out=np.ones_like(weekday_means), where=weekday_means > 0)
     route = stage["route_special"]
     for window in LEVEL_WINDOWS:
         values = _level_prediction(history, future, "redeem", window) * holiday_ratio
@@ -201,10 +203,13 @@ def run_stage3_reference(daily_path: Path, output: Path) -> None:
     identifiers = {"cal_workday", *freeze["models"].values()}
     candidates = [candidate for candidate in freeze["candidates"] if candidate["id"] in identifiers]
     examples = feature_table(daily, END, Path("data/cache/stage3-features"))
-    tables = evaluate(daily, examples, tuple(_folds().values()), candidates)
+    tables = {}
+    for fold_id, fold in _folds().items():
+        for filename, table in evaluate(daily, examples, (fold,), candidates).items():
+            tables.setdefault(filename, []).append(table.assign(fold=fold_id))
     output.mkdir(parents=True, exist_ok=False)
-    for filename, table in tables.items():
-        table.to_csv(output / filename, index=False)
+    for filename, parts in tables.items():
+        pd.concat(parts, ignore_index=True).to_csv(output / filename, index=False)
 
 
 def main() -> None:
