@@ -83,6 +83,10 @@ uv pip install --python $python -r requirements-stage3.txt
 
 阶段 3.5 复现 Gemini V1、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
 
+## 阶段四预测
+
+阶段四候选线上得分 **136.9298**，比 Gemini V1 的 **140.6838** 低 **3.7540 分**。 [已评测 CSV](results/submissions/stage4/mixed_base_lgbm_leaf12.csv) · [阶段四总结](docs/stage4_summary.md)
+
 ## 实验材料
 
 - [数据字典](docs/data_dictionary.md)、[数据质量审计](docs/data_audit.md)
