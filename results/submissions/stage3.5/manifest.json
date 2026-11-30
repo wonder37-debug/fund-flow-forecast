@@ -1,0 +1,51 @@
+{
+  "stage": "3.5",
+  "cutoff": "2014-08-31",
+  "forecast_start": "2014-09-01",
+  "forecast_end": "2014-09-30",
+  "format": "headerless YYYYMMDD,purchase_cents,redeem_cents, rounded half up",
+  "daily_sha256": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+  "archive_source_sha256": {
+    "v1": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
+    "v2": "0a4ddf2210919939f309f0fcde9db897edc1c6e9de51f5bc25b6682790883be0"
+  },
+  "forecast_source_sha256": {
+    "experiments/stage35_formal.py": "17a416c7e220642356a948139b597697ee8c5588dee84765a3d2c0359bc9271c",
+    "experiments/stage35_components.py": "1a65726e9c01a069163598987988c83de2452c3c952093a176444a801ad4b0ec",
+    "experiments/stage35_optimization.py": "1ff55868b81e13366f5da940dbbdac0e44a9b1fc9ced5cba7a3389a4790bf80c",
+    "configs/stage3.json": "fde31dc55bd6a3bc905231c6102a4021fc5e9cfb0c13ec0fea31b5ff7858cd81",
+    "results/metrics/stage3-freeze/freeze.json": "bdd2373bc631b9ab26486c5cf3fed1eac4cfe93339779e5a24df488ce22bbb59"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.2",
+    "catboost": "1.2.8",
+    "lightgbm": "4.6.0",
+    "torch": "2.8.0"
+  },
+  "research_summary": "docs/stage3.5_summary.md",
+  "candidates": [
+    {
+      "model": "phase3_backup_tree50",
+      "file": "phase3_backup_tree50.csv",
+      "sha256": "ee1529ba1fe9a4132d03ae021e22563d18fb31a3df11cc569aa213cbea37b6ae",
+      "online_score": null,
+      "candidate": "B",
+      "recommended_order": 1,
+      "mean_purchase_fen": 252118825.56666666,
+      "mean_redeem_fen": 265005590.86666667
+    },
+    {
+      "model": "phase3_backup_v1_shape",
+      "file": "phase3_backup_v1_shape.csv",
+      "sha256": "7dd2e99fc11bcba739ad245ea995f983e9f05795df33a23e4bb4f19660a507ec",
+      "online_score": null,
+      "candidate": "A",
+      "recommended_order": 2,
+      "mean_purchase_fen": 252118825.56666666,
+      "mean_redeem_fen": 273642802.9
+    }
+  ]
+}
