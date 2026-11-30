@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEPTEMBER = pd.date_range("2014-09-01", "2014-09-30")
 TARGETS = ["purchase", "redeem"]
 ORIGINALS = {"v1": "v1_score_140.6838.csv", "v2": "v2_score_133.7200.csv"}
+DRAFT_LABELS = {"phase3_backup_v1_shape": "Candidate A", "phase3_backup_tree50": "Candidate B"}
 
 
 def _submission(path: Path) -> pd.DataFrame:
@@ -109,10 +110,11 @@ def selection_simulation(metrics: pd.DataFrame) -> pd.DataFrame:
 
 def draft_comparison(archive: Path, draft_dir: Path) -> None:
     manifest = json.loads((draft_dir / "manifest.json").read_text(encoding="utf-8"))
-    labels = ("Candidate A", "Candidate B")
     predictions = {}
     statistics = []
-    for label, draft in zip(labels, manifest["drafts"]):
+    for draft in manifest["drafts"]:
+        model = draft["model"]
+        label = DRAFT_LABELS.get(model, model)
         path = draft_dir / draft["file"]
         if sha256(path) != draft["sha256"]:
             raise ValueError(f"Draft fingerprint changed: {path}")
@@ -134,7 +136,7 @@ def draft_comparison(archive: Path, draft_dir: Path) -> None:
     with plt.rc_context({"font.family": chinese} if chinese else {}):
         figure, axes = plt.subplots(2, 1, figsize=(10.8, 7.2), sharex=True, layout="constrained")
         same_purchase = (
-            "Candidate B" in predictions
+            {"Candidate A", "Candidate B"}.issubset(predictions)
             and predictions["Candidate A"]["purchase"].equals(predictions["Candidate B"]["purchase"])
         )
         for ax, target, axis in zip(axes, TARGETS, ("申购（万元）", "赎回（万元）"), strict=True):
@@ -142,7 +144,7 @@ def draft_comparison(archive: Path, draft_dir: Path) -> None:
                 if same_purchase and target == "purchase" and label == "Candidate B":
                     continue
                 display = "Candidate A / B" if same_purchase and target == "purchase" and label == "Candidate A" else label
-                ax.plot(SEPTEMBER.day, values[target] / 1e6, label=display, color=colors[label], lw=1.7)
+                ax.plot(SEPTEMBER.day, values[target] / 1e6, label=display, color=colors.get(label), lw=1.7)
             ax.axvspan(5.5, 8.5, color="steelblue", alpha=0.12)
             ax.axvline(28, color="0.5", linestyle=":")
             ax.set_ylabel(axis if chinese else f"{target.capitalize()} (10,000 CNY)")

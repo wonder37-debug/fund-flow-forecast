@@ -13,6 +13,16 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 
 也可以用 `python -m venv .venv` 创建环境，再用 `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` 安装。
 
+运行全量 `pytest` 时使用 CI 同款依赖。阶段 3.5 及后续的真实 Gemini 复现实验另外使用 `requirements-stage35.txt` 和本地原始归档。
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+uv pip install --python $python -r requirements-stage3.txt
+& $python -m pytest -q
+```
+
+使用 pip 时，安装命令替换为 `& $python -m pip install -r requirements-stage3.txt`。
+
 将自己取得的输入放在项目根目录下的 `Purchase Redemption Data/`，保留以下文件名。
 
 | 文件 | 内容 |
@@ -33,7 +43,6 @@ $python = '.\.venv\Scripts\python.exe'
 & $python -m src.features.calendar
 & $python -m src.eda
 & $python -m experiments.baselines
-& $python -m pytest -q
 ```
 
 数据流水线先在 `data/processed/` 生成 L1 用户明细、L2 群体日序列和 L3 全体用户日序列。EDA 读取本地数据，回测模型只接收训练截止日及以前的日级目标与未来已知日期。默认在 2014 年 4—7 月选型、8 月固定评估，随后生成 30 天的 9 月基线预测。加权 MAPE 用于离线模型比较，官方积分映射尚未确认。
@@ -66,7 +75,6 @@ $python = '.\.venv\Scripts\python.exe'
 $python = '.\.venv\Scripts\python.exe'
 uv pip install --python $python -r requirements-stage3.txt
 & $python -m experiments.stage3_release forecast --output data/cache/stage3-repro/september
-& $python -m pytest -q
 ```
 
 [阶段三主预测](results/submissions/stage3/stage3_primary.csv) · [备选预测](results/submissions/stage3/stage3_backup.csv) · [特殊日期对照](results/submissions/stage3/calendar_comparison.csv)
