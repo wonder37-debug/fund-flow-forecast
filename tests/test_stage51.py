@@ -33,3 +33,34 @@ def test_reject_missing_or_duplicated_forecast_dates():
     frame = pd.DataFrame({'report_date': [dates[0], dates[0]]})
     with pytest.raises(ValueError, match='forecast dates'):
         checked_fold(frame, dates)
+
+
+@pytest.mark.parametrize('damaged', ['stage4', 'stage35'])
+def test_reject_modified_cache_before_parsing(tmp_path, monkeypatch, damaged):
+    from experiments import stage51
+
+    stage4, stage35 = tmp_path / 'stage4.csv', tmp_path / 'stage35.csv'
+    for path in (stage4, stage35):
+        path.write_bytes(b'amount\n100\n')
+    monkeypatch.setattr(stage51, 'STAGE4_CACHE_SHA256', stage51.sha256(stage4))
+    monkeypatch.setattr(stage51, 'STAGE35_CACHE_SHA256', stage51.sha256(stage35))
+    (tmp_path / f'{damaged}.csv').write_bytes(b'amount\n101\n')
+    with pytest.raises(ValueError, match=f'Backtest cache SHA256 mismatch.*{damaged}.csv'):
+        stage51.load_folds(stage4, stage35)
+
+
+def test_scored_purchase_half_matches_ledger():
+    import json
+    from decimal import Decimal
+
+    from experiments.stage4 import LEDGER, ROOT
+    from experiments.stage35_diagnostics import sha256
+
+    rows = json.loads(LEDGER.read_text(encoding='utf-8'), parse_float=Decimal)['submissions']
+    entries = {row['id']: row for row in rows}
+    scored = entries['v1_purchase_half']
+    assert scored['online']['status'] == 'submitted'
+    assert scored['online']['score_source'] == 'user_reported'
+    assert sha256(ROOT / scored['csv_path']) == scored['csv_sha256']
+    assert scored['online']['score'] == Decimal('140.9074')
+    assert scored['online']['score'] - entries['gemini_v1']['online']['score'] == Decimal('0.2236')

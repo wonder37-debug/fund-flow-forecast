@@ -156,6 +156,22 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "v1_purchase_half",
+      "model": "purchase_half",
+      "submitted_filename": "v1_purchase_half.csv",
+      "csv_path": "results/submissions/stage51/v1_purchase_half.csv",
+      "csv_sha256": "b92970fc771e00cc9d2c5960b17579fa801c018a1ea8ed369254c67046172930",
+      "code_commit": "05e385b7772cb51933ca55feaf240775e332d29f",
+      "artifact_commit": "05e385b7772cb51933ca55feaf240775e332d29f",
+      "online": {
+        "status": "submitted",
+        "score": 140.9074,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Stage 5.1 评分导向校准
 
-建议用一次线上机会验证 [V1 申购半幅校准](../results/submissions/stage51/v1_purchase_half.csv)。9 月每日申购乘 0.95819672，赎回逐日沿用已获 140.6838 分的 V1。该文件尚无线上成绩。阶段四曾在两组离线窗口都优于 V1，线上却低 3.7540 分，因此保留一次评测机会。
+[V1 申购半幅校准](../results/submissions/stage51/v1_purchase_half.csv) 的实际线上得分为 **140.9074**（用户报告），较原始 Gemini V1 的 **140.6838** 提高 **0.2236 分**，为当前台账最高分。9 月每日申购乘 0.95819672，赎回逐日沿用 V1。自然月和周滑窗的指数代理均分分别提高 4.26 和 5.76 分，线上提升幅度较小。一次线上比较尚不足以判断该倍率能否跨月份稳定获益。[线上台账](../results/submissions/online_submissions.json)
 
 ## 决策和时间边界
 
@@ -44,4 +44,4 @@ python -m experiments.stage51 --submission results/submissions/stage51/v1_purcha
 python -m pytest -q
 ```
 
-两个输入文件的 SHA256 分别为 stage35 的 `e65ac1aac717beb63c99d3655fa9382322047bcf40e463ec5015773a1a0551f4` 和 stage4 的 `9bb74141b7cfa6aa9daa7afbf775123d93bb72f6b2195a4c227ab30fca835c23`。导出时先用线上台账核验 V1，再按竞赛样例写出 30 行整数分。候选 SHA256 为 `b92970fc771e00cc9d2c5960b17579fa801c018a1ea8ed369254c67046172930`。
+两个输入文件的 SHA256 分别为 stage35 的 `e65ac1aac717beb63c99d3655fa9382322047bcf40e463ec5015773a1a0551f4` 和 stage4 的 `9bb74141b7cfa6aa9daa7afbf775123d93bb72f6b2195a4c227ab30fca835c23`。读取前逐一核验这两个文件的完整字节，摘要不符即终止回测。导出时先用线上台账核验 V1，再按竞赛样例写出 30 行整数分。实际提交文件的 SHA256 为 `b92970fc771e00cc9d2c5960b17579fa801c018a1ea8ed369254c67046172930`。

@@ -15,6 +15,8 @@ from src.models.baselines import DATE_COLUMN, TARGET_COLUMNS
 from src.submission import SUBMISSION_DATES, write_submission
 
 STAGE4 = 'mixed_base_lgbm_leaf12'
+STAGE4_CACHE_SHA256 = '9bb74141b7cfa6aa9daa7afbf775123d93bb72f6b2195a4c227ab30fca835c23'
+STAGE35_CACHE_SHA256 = 'e65ac1aac717beb63c99d3655fa9382322047bcf40e463ec5015773a1a0551f4'
 ACTUAL = [f'{t}_actual' for t in TARGET_COLUMNS]
 PRED = [f'{t}_prediction' for t in TARGET_COLUMNS]
 GRID = 1 + np.arange(-40, 41) / 400
@@ -32,6 +34,10 @@ def checked_fold(frame, dates):
 
 
 def load_folds(stage4, stage35):
+    for path, expected in ((stage4, STAGE4_CACHE_SHA256), (stage35, STAGE35_CACHE_SHA256)):
+        digest = sha256(Path(path))
+        if digest != expected:
+            raise ValueError(f'Backtest cache SHA256 mismatch for {path}: expected {expected}, got {digest}')
     data = pd.read_csv(stage4, parse_dates=[DATE_COLUMN])
     warm = pd.read_csv(stage35, parse_dates=[DATE_COLUMN, 'cutoff'])
     warm = warm.loc[warm.model.eq('gemini_v1_original') & warm.fold.eq('2014-04-01_selection')]

@@ -85,6 +85,8 @@ uv pip install --python $python -r requirements-stage3.txt
 
 ## 阶段四预测
 
+当前最高线上成绩为 Stage 5.1 的 **140.9074**（用户报告），较 Gemini V1 的 **140.6838** 提高 **0.2236 分**。已评测文件的 SHA256 为 `b92970fc771e00cc9d2c5960b17579fa801c018a1ea8ed369254c67046172930`。这次比较覆盖一个线上月份。[已评测 CSV](results/submissions/stage51/v1_purchase_half.csv) · [实验报告](docs/stage51_experiments.md) · [线上台账](results/submissions/online_submissions.json)
+
 阶段四候选线上得分 **136.9298**，比 Gemini V1 的 **140.6838** 低 **3.7540 分**。 [已评测 CSV](results/submissions/stage4/mixed_base_lgbm_leaf12.csv) · [阶段四总结](docs/stage4_summary.md)
 
 ## 实验材料
