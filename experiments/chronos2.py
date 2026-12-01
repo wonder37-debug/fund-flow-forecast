@@ -7,6 +7,8 @@ strict pre-2014-07-31 development selection protocol with August holdout.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
 import time
 from dataclasses import asdict
@@ -14,12 +16,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
 from src.data.champion import calendar_inputs, daily_panel, load_ledger
 from src.models.chronos2 import (
     MODEL_ID,
+    MODEL_REVISION,
     Chronos2Config,
     Chronos2Forecaster,
     load_chronos2_pipeline,
@@ -56,7 +58,7 @@ EXPERIMENTS: dict[str, Chronos2Config] = {
         mode="multivariate", use_calendar=True, use_business=True, use_macro=True, transform="resid_periodic"
     ),
     "e5_resid_champion": Chronos2Config(mode="multivariate", use_calendar=True, transform="resid_champion"),
-    # Group 6: History window, quantile/mean decoding & effective feature combinations
+    # Group 6: History window, decoding (q=0.45 / true expected mean) & effective feature combinations
     "e6_win_all_cal_biz": Chronos2Config(
         mode="multivariate", history_window="all", use_calendar=True, use_business=True, use_macro=True
     ),
@@ -67,10 +69,10 @@ EXPERIMENTS: dict[str, Chronos2Config] = {
         mode="multivariate", history_window="recent90", use_calendar=True, use_business=True, use_macro=True
     ),
     "e6_q45_cal_biz": Chronos2Config(
-        mode="multivariate", quantile=0.45, use_calendar=True, use_business=True, use_macro=True
+        mode="multivariate", quantile=0.45, point_method="quantile", use_calendar=True, use_business=True, use_macro=True
     ),
     "e6_mean_cal_biz": Chronos2Config(
-        mode="multivariate", quantile=-1.0, use_calendar=True, use_business=True, use_macro=True
+        mode="multivariate", quantile=-1.0, point_method="expected_mean", use_calendar=True, use_business=True, use_macro=True
     ),
     "e6_split_cal_biz_macro": Chronos2Config(
         mode="split_redeem", use_calendar=True, use_business=True, use_macro=True
@@ -82,12 +84,46 @@ EXPERIMENTS: dict[str, Chronos2Config] = {
         mode="split_redeem", grouped=True, use_calendar=True, use_business=True, use_macro=True
     ),
     "e6_grouped_split_q45": Chronos2Config(
-        mode="split_redeem", grouped=True, use_calendar=True, quantile=0.45
+        mode="split_redeem", grouped=True, use_calendar=True, quantile=0.45, point_method="quantile"
     ),
     "e6_grouped_cross_q45": Chronos2Config(
-        mode="multivariate", grouped=True, use_calendar=True, cross_learning=True, quantile=0.45
+        mode="multivariate", grouped=True, use_calendar=True, cross_learning=True, quantile=0.45, point_method="quantile"
     ),
 }
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def collect_reproducibility(raw_dir: Path, device: str) -> dict:
+    pkgs = ["chronos-forecasting", "torch", "transformers", "huggingface-hub", "safetensors", "numpy", "pandas", "scipy"]
+    versions = {}
+    for p in pkgs:
+        try:
+            versions[p] = importlib.metadata.version(p)
+        except importlib.metadata.PackageNotFoundError:
+            versions[p] = "not-installed"
+    data_files = [
+        "user_balance_table.csv",
+        "mfd_day_share_interest.csv",
+        "mfd_bank_shibor.csv",
+        "comp_predict_table.csv",
+    ]
+    fingerprints = {
+        fn: sha256_file(raw_dir / fn) for fn in data_files if (raw_dir / fn).exists()
+    }
+    return {
+        "model_id": MODEL_ID,
+        "model_revision": MODEL_REVISION,
+        "device": device,
+        "dependencies": versions,
+        "data_sha256": fingerprints,
+    }
 
 
 def development_scores(metrics: pd.DataFrame, windows: dict, col: str = "cliff") -> pd.Series:
@@ -196,21 +232,22 @@ def build_target_specific_hybrid(
 
 
 def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
+    import torch
+
     t0 = time.time()
     out_dir.mkdir(parents=True, exist_ok=True)
     sub_path.parent.mkdir(parents=True, exist_ok=True)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"[INIT] Loading ledger & macro from {raw_dir}, Chronos-2 ({MODEL_ID}) on {device}...", flush=True)
+    repro = collect_reproducibility(raw_dir, device)
+    print(f"[INIT] Loading ledger & macro from {raw_dir}, Chronos-2 ({MODEL_ID}@{MODEL_REVISION[:8]}) on {device}...", flush=True)
     ledger, actual = load_ledger(raw_dir)
     macro = load_macro_series(raw_dir)
-    pipeline = load_chronos2_pipeline(MODEL_ID, device=device)
+    pipeline = load_chronos2_pipeline(MODEL_ID, revision=MODEL_REVISION, device=device)
     windows = fold_windows()
 
-    # 1. Run all 24 Chronos-2 ablation variants across 11 folds
     c2_metrics, c2_daily = run_backtest(ledger, actual, macro, pipeline, windows, EXPERIMENTS)
 
-    # 2. Strictly select best Purchase & Redeem models on mature windows (end <= 2014-07-31)
     dev_p = development_scores(c2_metrics, windows, col="purchase_cliff")
     dev_r = development_scores(c2_metrics, windows, col="redeem_cliff")
     best_p_model = str(dev_p.idxmax())
@@ -221,18 +258,15 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     all_c2_metrics = pd.concat([c2_metrics, hyb_metrics], ignore_index=True)
     all_c2_daily = pd.concat([c2_daily, hyb_daily])
 
-    # Select overall best Chronos-2 variant strictly on mature development windows
     dev_total = development_scores(all_c2_metrics, windows, col="cliff")
     best_model = str(dev_total.idxmax())
     print(f"[DEV SELECT] Best Overall Chronos-2: {best_model} (selection_cliff={dev_total[best_model]:.2f})", flush=True)
 
-    # 3. Combine with fixed controls
     controls = load_fixed_controls(windows, list(all_c2_metrics.columns))
     full_metrics = pd.concat([all_c2_metrics, controls], ignore_index=True)
     full_metrics.to_csv(out_dir / "fold_metrics.csv", index=False, float_format="%.6f")
     all_c2_daily.to_csv(out_dir / "daily_backtest.csv", float_format="%.4f")
 
-    # 4. Build summary table with dev selection score + August holdout scores
     summary = full_metrics.groupby(["model", "family"]).mean(numeric_only=True).unstack("family")
     summary.columns = ["_".join(k) for k in summary.columns]
     summary["selection_cliff"] = development_scores(full_metrics, windows, col="cliff")
@@ -249,15 +283,12 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     summary = summary.sort_values("selection_cliff", ascending=False)
     summary.to_csv(out_dir / "summary.csv", float_format="%.6f")
 
-    # 5. Generate September 2014 forecast using best Chronos-2 config + comparison CSV
     cutoff_sep = actual.index[-1]
     panels_sep: dict[tuple[bool, bool], pd.DataFrame] = {}
 
     def _predict_sep(model_name: str) -> pd.DataFrame:
         if model_name == "e6_target_specific_best":
-            p_df = _predict_sep(best_p_model)[["purchase"]]
-            r_df = _predict_sep(best_r_model)[["redeem"]]
-            return p_df.join(r_df)
+            return _predict_sep(best_p_model)[["purchase"]].join(_predict_sep(best_r_model)[["redeem"]])
         cfg = EXPERIMENTS[model_name]
         key = (cfg.grouped, cfg.clean)
         if key not in panels_sep:
@@ -269,7 +300,6 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     uni_sep = _predict_sep("e1_uni_stable")
     write_submission(best_sep.reset_index(), sub_path, raw_dir / "comp_predict_table.csv")
 
-    # September comparison table
     panel_base = daily_panel(ledger, cutoff_sep, grouped=False, clean=True)
     comp = calendar_inputs(panel_base, SUBMISSION_DATES)[1][
         ["weekday", "is_workday", "is_holiday", "is_makeup_workday", "days_to_holiday"]
@@ -286,9 +316,12 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     comp = comp.join(best_sep.add_prefix("c2_best_"))
     comp.to_csv(out_dir / "september_comparison.csv", float_format="%.2f")
 
-    # 6. Save best_config.json
+    repro["submission_sha256"] = sha256_file(sub_path)
+    (out_dir / "reproducibility.json").write_text(json.dumps(repro, indent=2, ensure_ascii=False))
+
     best_cfg_payload = {
         "model_id": MODEL_ID,
+        "model_revision": MODEL_REVISION,
         "device": device,
         "selected_model": best_model,
         "best_purchase_model": best_p_model,
@@ -306,6 +339,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
         "aug_weekly_cliff": float(summary.loc[best_model, "aug_weekly_cliff"]),
         "month_mean_cliff": float(summary.loc[best_model, "cliff_month"]),
         "weekly_mean_cliff": float(summary.loc[best_model, "cliff_weekly"]),
+        "submission_sha256": repro["submission_sha256"],
         "elapsed_seconds": round(time.time() - t0, 2),
     }
     (out_dir / "best_config.json").write_text(json.dumps(best_cfg_payload, indent=2, ensure_ascii=False))

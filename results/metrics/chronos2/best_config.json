@@ -1,5 +1,6 @@
 {
   "model_id": "amazon/chronos-2",
+  "model_revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
   "device": "cpu",
   "selected_model": "e6_target_specific_best",
   "best_purchase_model": "e6_grouped_split_q45",
@@ -16,6 +17,7 @@
       "transform": "direct",
       "history_window": "stable",
       "quantile": 0.45,
+      "point_method": "quantile",
       "cross_learning": false,
       "holiday_alpha": 0.55
     },
@@ -30,6 +32,7 @@
       "transform": "direct",
       "history_window": "stable",
       "quantile": 0.5,
+      "point_method": "quantile",
       "cross_learning": false,
       "holiday_alpha": 0.55
     }
@@ -39,5 +42,6 @@
   "aug_weekly_cliff": 166.07920622859353,
   "month_mean_cliff": 162.01143008730276,
   "weekly_mean_cliff": 170.7026419962335,
-  "elapsed_seconds": 100.34
+  "submission_sha256": "b5cdf76b904e157b8f7d88fcba7fa0046e17eccb562a3bea6512398c129071ab",
+  "elapsed_seconds": 101.5
 }
