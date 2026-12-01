@@ -1,9 +1,10 @@
-"""Stage 6.3: CI-NLinear / CI-DLinear / CI-RLinear, matched CD controls & PRReg study.
+"""Stage 6.3: CI-NLinear / CI-DLinear / CI-RLinear, fair CD controls & PRReg study.
 
 Reuses the repository's point-in-time data interfaces (`src.data.champion`),
 11 rolling evaluation windows (`experiments.stage4.fold_windows`), and
 strict pre-2014-07-31 development selection protocol with August holdout.
-Includes Stage 5.2, Gemini V1, ChampionBaseline, Chronos-2, and TabPFN-TS as fixed controls.
+Includes Stage 5.2, Gemini V1, ChampionBaseline, Chronos-2 (LB 99.1412),
+TabPFN-TS (LB 112.2319), and pure statistical bases as fixed controls.
 """
 from __future__ import annotations
 
@@ -28,16 +29,34 @@ OUT = ROOT / "results/metrics/ci_prreg"
 RAW = ROOT / "Purchase Redemption Data"
 SUB = ROOT / "results/submissions/ci_prreg/best.csv"
 
+# Pure statistical bases (zero-residual controls to isolate linear residual contribution)
+BASE_ONLY_SPECS: dict[str, tuple[CIPRRegConfig, str | None, str]] = {
+    "base_periodic_only": (
+        CIPRRegConfig(backbone="base_only", transform="resid_periodic", causal_base=True),
+        None,
+        "stat_base",
+    ),
+    "base_champion_only": (
+        CIPRRegConfig(backbone="base_only", transform="resid_champion", causal_base=True),
+        None,
+        "stat_base",
+    ),
+}
+
 # (config, parent_name_for_paired_ablation, stage_group)
 EXPERIMENT_SPECS: dict[str, tuple[CIPRRegConfig, str | None, str]] = {
-    # Phase 1: Original Baselines (pure time-series sliding window, stable>=2014-03, L=28, direct amount)
+    # Phase 1A: Fair CI vs CD comparison under IDENTICAL backbone and IDENTICAL alpha=10.0
     "b1_ci_nlinear": (CIPRRegConfig(backbone="nlinear", strategy="ci", alpha=10.0), None, "baseline_ci"),
     "b1_ci_dlinear": (CIPRRegConfig(backbone="dlinear", strategy="ci", alpha=10.0), None, "baseline_ci"),
     "b1_ci_rlinear": (CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0), None, "baseline_ci"),
-    "b2_cd_nlinear": (CIPRRegConfig(backbone="nlinear", strategy="cd", alpha=0.1), "b1_ci_nlinear", "baseline_cd"),
-    "b2_cd_dlinear": (CIPRRegConfig(backbone="dlinear", strategy="cd", alpha=0.1), "b1_ci_dlinear", "baseline_cd"),
-    "b2_cd_rlinear": (CIPRRegConfig(backbone="rlinear", strategy="cd", alpha=0.1), "b1_ci_rlinear", "baseline_cd"),
-    "b3_prreg_base": (CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0), "b2_cd_nlinear", "baseline_prreg"),
+    "b2_cd_nlinear": (CIPRRegConfig(backbone="nlinear", strategy="cd", alpha=10.0), "b1_ci_nlinear", "baseline_cd_fair"),
+    "b2_cd_dlinear": (CIPRRegConfig(backbone="dlinear", strategy="cd", alpha=10.0), "b1_ci_dlinear", "baseline_cd_fair"),
+    "b2_cd_rlinear": (CIPRRegConfig(backbone="rlinear", strategy="cd", alpha=10.0), "b1_ci_rlinear", "baseline_cd_fair"),
+    # Phase 1B: 2x2 independent ablation of PRReg (last-value residual x L2 regularization on flattened CD Linear)
+    "b3_cd_raw_a01": (CIPRRegConfig(backbone="linear", strategy="cd", alpha=0.1), None, "prreg_2x2"),
+    "b3_cd_raw_a20": (CIPRRegConfig(backbone="linear", strategy="cd", alpha=20.0), "b3_cd_raw_a01", "prreg_2x2"),
+    "b3_cd_res_a01": (CIPRRegConfig(backbone="linear", strategy="prreg", alpha=0.1), "b3_cd_raw_a01", "prreg_2x2"),
+    "b3_prreg_base": (CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0), "b3_cd_res_a01", "prreg_2x2"),
     # Phase 2A: History window & 2014-03 stationary regime ablation
     "a1_win_all_prreg": (
         CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, history_window="all"),
@@ -54,92 +73,110 @@ EXPERIMENT_SPECS: dict[str, tuple[CIPRRegConfig, str | None, str]] = {
         "b1_ci_rlinear",
         "ablation_window",
     ),
-    # Phase 2B: Future known calendar, lag/trend & strictly causal financial covariates
-    "a2_prreg_cal": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True),
+    # Phase 2B: Fair calendar ablation under IDENTICAL pooled decoder + lag/trend & financial covariates
+    "a2_prreg_pooled_nocal": (
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=False),
         "b3_prreg_base",
-        "ablation_features",
+        "ablation_decoder",
+    ),
+    "a2_prreg_cal": (
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True),
+        "a2_prreg_pooled_nocal",
+        "ablation_calendar_fair",
     ),
     "a2_prreg_cal_lag_trend": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, use_lag_trend=True),
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, use_lag_trend=True),
         "a2_prreg_cal",
         "ablation_features",
     ),
     "a2_prreg_cal_fin": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, use_macro=True),
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, use_macro=True),
         "a2_prreg_cal",
         "ablation_features",
     ),
-    "a2_ci_rlinear_cal": (
-        CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0, use_calendar=True),
+    "a2_ci_rlinear_pooled_nocal": (
+        CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0, decoder="pooled", use_calendar=False),
         "b1_ci_rlinear",
-        "ablation_features",
+        "ablation_decoder",
+    ),
+    "a2_ci_rlinear_cal": (
+        CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0, decoder="pooled", use_calendar=True),
+        "a2_ci_rlinear_pooled_nocal",
+        "ablation_calendar_fair",
     ),
     # Phase 2C: Business decomposition (consume/transfer split, large/small user segments)
     "a3_prreg_split": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, mode="split_redeem"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, mode="split_redeem"),
         "a2_prreg_cal",
         "ablation_decomp",
     ),
     "a3_prreg_grouped": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, grouped=True),
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, grouped=True),
         "a2_prreg_cal",
         "ablation_decomp",
     ),
     "a3_prreg_grouped_split": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, grouped=True, mode="split_redeem"),
+        CIPRRegConfig(
+            backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled",
+            use_calendar=True, grouped=True, mode="split_redeem",
+        ),
         "a3_prreg_grouped",
         "ablation_decomp",
     ),
-    # Phase 2D: Direct amount vs statistical residual forecasting
+    # Phase 2D: Statistical residual forecasting (strictly causal forward-origin periodic base; RevIN preserved for RLinear)
     "a4_ci_rlinear_resid": (
-        CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0, use_calendar=True, transform="resid_periodic"),
-        "a2_ci_rlinear_cal",
+        CIPRRegConfig(backbone="rlinear", strategy="ci", alpha=10.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
+        "base_periodic_only",
+        "ablation_residual",
+    ),
+    "a4_ci_linear_resid": (
+        CIPRRegConfig(backbone="linear", strategy="ci", alpha=10.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
+        "base_periodic_only",
         "ablation_residual",
     ),
     "a4_prreg_resid_periodic": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, transform="resid_periodic"),
-        "a2_prreg_cal",
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
+        "base_periodic_only",
         "ablation_residual",
     ),
     "a4_prreg_resid_champion": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True, transform="resid_champion"),
-        "a2_prreg_cal",
+        CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled", use_calendar=True, transform="resid_champion"),
+        "base_champion_only",
         "ablation_residual",
     ),
     "a4_prreg_resid_grouped_split": (
         CIPRRegConfig(
-            backbone="linear", strategy="prreg", alpha=20.0, use_calendar=True,
-            grouped=True, mode="split_redeem", transform="resid_periodic",
+            backbone="linear", strategy="prreg", alpha=20.0, decoder="pooled",
+            use_calendar=True, grouped=True, mode="split_redeem", transform="resid_periodic",
         ),
         "a4_prreg_resid_periodic",
         "ablation_residual",
     ),
     # Phase 3: Small-sample regularization, capacity (lookback L) & robust loss (bounded tuning)
     "a5_prreg_resid_L14": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=14, alpha=20.0, use_calendar=True, transform="resid_periodic"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=14, alpha=20.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
         "a4_prreg_resid_periodic",
         "tuning_capacity",
     ),
     "a5_prreg_resid_L42": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=42, alpha=20.0, use_calendar=True, transform="resid_periodic"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=42, alpha=20.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
         "a4_prreg_resid_periodic",
         "tuning_capacity",
     ),
     "a5_prreg_resid_alpha_low": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=28, alpha=1.0, use_calendar=True, transform="resid_periodic"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=28, alpha=1.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
         "a4_prreg_resid_periodic",
         "tuning_reg",
     ),
     "a5_prreg_resid_alpha_high": (
-        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=28, alpha=100.0, use_calendar=True, transform="resid_periodic"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", lookback=28, alpha=100.0, decoder="pooled", use_calendar=True, transform="resid_periodic"),
         "a4_prreg_resid_periodic",
         "tuning_reg",
     ),
     "a5_prreg_resid_huber": (
         CIPRRegConfig(
             backbone="linear", strategy="prreg", lookback=28, alpha=20.0, loss="huber",
-            use_calendar=True, transform="resid_periodic",
+            decoder="pooled", use_calendar=True, transform="resid_periodic",
         ),
         "a4_prreg_resid_periodic",
         "tuning_loss",
@@ -147,7 +184,7 @@ EXPERIMENT_SPECS: dict[str, tuple[CIPRRegConfig, str | None, str]] = {
     "a5_prreg_resid_L14_alpha100_fin": (
         CIPRRegConfig(
             backbone="linear", strategy="prreg", lookback=14, alpha=100.0,
-            use_calendar=True, use_macro=True, transform="resid_periodic",
+            decoder="pooled", use_calendar=True, use_macro=True, transform="resid_periodic",
         ),
         "a5_prreg_resid_L14",
         "tuning_combo",
@@ -303,19 +340,23 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     macro = load_macro_series(raw_dir)
     windows = fold_windows()
 
-    metrics, daily = run_backtest(ledger, actual, macro, windows, EXPERIMENT_SPECS)
+    all_specs = {**BASE_ONLY_SPECS, **EXPERIMENT_SPECS}
+    all_raw_m, all_raw_d = run_backtest(ledger, actual, macro, windows, all_specs)
 
-    dev_p = development_scores(metrics, windows, col="purchase_cliff")
-    dev_r = development_scores(metrics, windows, col="redeem_cliff")
+    # Select best CI/PRReg candidate strictly among non-base_only learned models on mature windows
+    learned_m = all_raw_m.loc[all_raw_m["model"].isin(EXPERIMENT_SPECS.keys())].copy()
+    dev_p = development_scores(learned_m, windows, col="purchase_cliff")
+    dev_r = development_scores(learned_m, windows, col="redeem_cliff")
     best_p_model = str(dev_p.idxmax())
     best_r_model = str(dev_r.idxmax())
     print(f"[DEV SELECT] Best Purchase: {best_p_model} ({dev_p[best_p_model]:.2f}) | Best Redeem: {best_r_model} ({dev_r[best_r_model]:.2f})", flush=True)
 
-    hyb_m, hyb_d = build_target_specific_best(daily, actual, windows, best_p_model, best_r_model)
-    all_m = pd.concat([metrics, hyb_m], ignore_index=True)
-    all_d = pd.concat([daily, hyb_d])
+    hyb_m, hyb_d = build_target_specific_best(all_raw_d, actual, windows, best_p_model, best_r_model)
+    all_m = pd.concat([all_raw_m, hyb_m], ignore_index=True)
+    all_d = pd.concat([all_raw_d, hyb_d])
 
-    dev_total = development_scores(all_m, windows, col="cliff")
+    learned_with_hyb = pd.concat([learned_m, hyb_m], ignore_index=True)
+    dev_total = development_scores(learned_with_hyb, windows, col="cliff")
     best_model = str(dev_total.idxmax())
     print(f"[DEV SELECT] Best Overall CI/PRReg: {best_model} (selection_cliff={dev_total[best_model]:.2f})", flush=True)
 
@@ -340,7 +381,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     summary = summary.sort_values("selection_cliff", ascending=False)
     summary.to_csv(out_dir / "summary.csv", float_format="%.6f")
 
-    # Paired ablation table relative to parent
+    # Paired ablation table relative to parent (including stat base deltas)
     ab_rows = []
     for name, (_, parent, group) in EXPERIMENT_SPECS.items():
         if parent is None:
@@ -365,7 +406,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     def _predict_sep(model_name: str) -> pd.DataFrame:
         if model_name == "a6_target_specific_best":
             return _predict_sep(best_p_model)[["purchase"]].join(_predict_sep(best_r_model)[["redeem"]])
-        cfg = EXPERIMENT_SPECS[model_name][0]
+        cfg = all_specs[model_name][0]
         key = (cfg.grouped, cfg.clean)
         if key not in panels_sep:
             panels_sep[key] = daily_panel(ledger, cutoff_sep, grouped=cfg.grouped, clean=cfg.clean)
@@ -373,6 +414,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
         return pred
 
     best_sep = _predict_sep(best_model)
+    base_per_sep = _predict_sep("base_periodic_only")
     prreg_base_sep = _predict_sep("b3_prreg_base")
     write_submission(best_sep.reset_index(), sub_path, raw_dir / "comp_predict_table.csv")
 
@@ -389,6 +431,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv", "stage52"))
     comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage61/tabpfn_ts.csv", "tabpfn_ts"))
     comp = comp.join(_load_sub_col(ROOT / "results/submissions/chronos2/best.csv", "chronos2"))
+    comp = comp.join(base_per_sep.add_prefix("base_periodic_"))
     comp = comp.join(prreg_base_sep.add_prefix("prreg_base_"))
     comp = comp.join(best_sep.add_prefix("ci_prreg_best_"))
     comp.to_csv(out_dir / "september_comparison.csv", float_format="%.2f")

@@ -2,8 +2,9 @@
 
 Implements deterministic, torch-free multi-step linear time-series models:
 - CI-NLinear, CI-DLinear, CI-RLinear (Zeng et al., AAAI 2023; Li et al., 2023)
-- Matched CD-NLinear, CD-DLinear, CD-RLinear channel-dependent controls
-- Original PRReg: Predict Residuals with Regularization (Han et al., IEEE TKDE 2024)
+- Matched CD-NLinear, CD-DLinear, CD-RLinear controls under identical regularization
+- PRReg: Predict Residuals with Regularization (Han et al., IEEE TKDE 2024)
+- Pure statistical base baselines (`periodic_only`, `champion_only`) & causal forward-origin residuals
 
 Reuses the repository's point-in-time `calendar_inputs`, `align_macro_strictly_past`,
 `periodic_median_base`, and `champion_consistent_base` without future data leakage.
@@ -11,7 +12,6 @@ Reuses the repository's point-in-time `calendar_inputs`, `align_macro_strictly_p
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -29,14 +29,7 @@ from src.models.chronos2 import (
 
 
 def moving_average_decompose(x: np.ndarray, kernel_size: int = 7) -> tuple[np.ndarray, np.ndarray]:
-    """DLinear-style centered moving average decomposition with edge padding.
-
-    Args:
-        x: Array of shape (..., L).
-        kernel_size: Odd moving average window length (default 7 for weekly cycle).
-    Returns:
-        (seasonal, trend) each of shape (..., L).
-    """
+    """DLinear-style centered moving average decomposition with edge padding."""
     k = max(1, int(kernel_size))
     if k % 2 == 0:
         k += 1
@@ -53,23 +46,29 @@ def _build_calendar_matrix(cal: pd.DataFrame) -> np.ndarray:
     """Encode known calendar covariates into a compact numeric feature matrix (T, F_cal)."""
     n = len(cal)
     wd = pd.to_numeric(cal["weekday"], errors="coerce").fillna(0).to_numpy(dtype=int)
-    wd_oh = np.eye(7, dtype=float)[np.clip(wd, 0, 6)]  # 7 cols
+    wd_oh = np.eye(7, dtype=float)[np.clip(wd, 0, 6)]
     flags = []
     for col in ("is_weekend", "is_holiday", "is_makeup_workday", "is_pre_holiday", "is_post_holiday"):
         if col in cal.columns:
             flags.append(pd.to_numeric(cal[col], errors="coerce").fillna(0.0).to_numpy(dtype=float)[:, None])
         else:
             flags.append(np.zeros((n, 1), dtype=float))
-    d2h = np.clip(pd.to_numeric(cal.get("days_to_holiday", 30.0), errors="coerce").fillna(30.0).to_numpy(dtype=float), 0.0, 30.0) / 30.0
+    d2h = np.clip(
+        pd.to_numeric(cal.get("days_to_holiday", 30.0), errors="coerce").fillna(30.0).to_numpy(dtype=float),
+        0.0, 30.0,
+    ) / 30.0
     dom_sin = np.sin(2.0 * np.pi * cal.index.day.to_numpy(dtype=float) / 31.0)[:, None]
     dom_cos = np.cos(2.0 * np.pi * cal.index.day.to_numpy(dtype=float) / 31.0)[:, None]
     return np.hstack([wd_oh, *flags, d2h[:, None], dom_sin, dom_cos])
 
 
-def _extract_lag_trend_features(window_x: np.ndarray) -> np.ndarray:
-    """Extract compact causal lag/trend summary stats from a lookback window (C, L)."""
-    feats = []
+def _extract_lag_trend_per_channel(window_x: np.ndarray) -> np.ndarray:
+    """Extract causal lag/trend summary stats per channel -> shape (C, 6).
+
+    Keeping features separated by channel guarantees CI models never leak cross-channel statistics.
+    """
     C, L = window_x.shape
+    out = np.zeros((C, 6), dtype=float)
     for c in range(C):
         s = window_x[c]
         m7 = float(np.mean(s[-min(7, L):]))
@@ -78,18 +77,60 @@ def _extract_lag_trend_features(window_x: np.ndarray) -> np.ndarray:
         slope = (m7 - m28) / (abs(m28) + 1e-4)
         ratio = m7 / (m14 + 1e-4) - 1.0 if abs(m14) > 1e-4 else 0.0
         std7 = float(np.std(s[-min(7, L):]))
-        feats.extend([m7, m14, m28, slope, ratio, std7])
-    return np.asarray(feats, dtype=float)
+        out[c] = [m7, m14, m28, slope, ratio, std7]
+    return out
+
+
+def causal_forward_periodic_base(
+    s_full: pd.Series,
+    hist_cal_full: pd.DataFrame,
+    fut_cal: pd.DataFrame,
+    target_index: pd.DatetimeIndex,
+    *,
+    holiday_alpha: float = 0.55,
+    step_days: int = 14,
+) -> tuple[pd.Series, pd.Series]:
+    """Construct historical periodic base via strict expanding-origin forward forecasts.
+
+    For each historical block [origin+1 .. origin+step_days] within the active stationary
+    regime, the base is fitted strictly on observations `<= origin` (staying inside the
+    stationary regime when >=14 days exist, never falling back to 2013 low-scale growth).
+    """
+    _, fut_base = periodic_median_base(s_full, hist_cal_full, fut_cal, holiday_alpha=holiday_alpha)
+    # Scope expanding-origin rollout to the active regime (e.g. >= STABLE_START if target starts there)
+    regime_start = target_index.min()
+    s_reg = s_full.loc[s_full.index >= regime_start]
+    cal_reg = hist_cal_full.loc[s_reg.index]
+    hist_base = pd.Series(index=s_reg.index, dtype=float)
+
+    # Warm-up: first 21 days in regime use causal expanding median (zero future leakage)
+    warmup = min(21, len(s_reg))
+    hist_base.iloc[:warmup] = s_reg.iloc[:warmup].expanding(min_periods=1).median().clip(lower=1.0)
+
+    pos = warmup
+    while pos < len(s_reg):
+        end_pos = min(pos + step_days, len(s_reg))
+        sub_s = s_reg.iloc[:pos]
+        sub_hcal = cal_reg.iloc[:pos]
+        sub_fcal = cal_reg.iloc[pos:end_pos]
+        _, blk_pred = periodic_median_base(
+            sub_s, sub_hcal, sub_fcal, stable_start=regime_start, holiday_alpha=holiday_alpha
+        )
+        hist_base.iloc[pos:end_pos] = blk_pred.to_numpy(dtype=float)
+        pos = end_pos
+
+    return hist_base.loc[target_index].clip(lower=1.0), fut_base.clip(lower=1.0)
 
 
 @dataclass(frozen=True)
 class CIPRRegConfig:
-    """Configuration for CI-NLinear / CI-DLinear / CI-RLinear / CD / PRReg models."""
-    backbone: str = "nlinear"  # "nlinear", "dlinear", "rlinear", "linear"
+    """Configuration for CI / CD / PRReg / statistical-base models."""
+    backbone: str = "nlinear"  # "nlinear", "dlinear", "rlinear", "linear", "base_only"
     strategy: str = "ci"  # "ci", "cd", "prreg"
+    decoder: str = "direct"  # "direct" (per-horizon) or "pooled" (shared horizon decoder for fair calendar ablation)
     lookback: int = 28
-    alpha: float = 10.0  # L2 regularization strength (key lever for PRReg & small-sample control)
-    loss: str = "ridge"  # "ridge" (L2) or "huber" (robust L1/L2)
+    alpha: float = 10.0  # L2 regularization strength
+    loss: str = "ridge"  # "ridge" or "huber"
     kernel_size: int = 7  # DLinear moving average kernel
     history_window: str = "stable"  # "all", "stable", "recent120"
     use_calendar: bool = False
@@ -99,6 +140,7 @@ class CIPRRegConfig:
     grouped: bool = False
     clean: bool = True
     transform: str = "direct"  # "direct", "resid_periodic", "resid_champion"
+    causal_base: bool = True  # Use strict forward-origin historical base for resid_periodic
     holiday_alpha: float = 0.55
 
     def slice_history(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -121,38 +163,16 @@ def _encode_window_backbone(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Apply backbone normalization/decomposition to a lookback window (C, L).
 
-    Returns:
-        feat_per_channel: (C, D_ch) encoded temporal features per channel.
-        shift: (C,) additive anchor to restore output (x_last for NLinear/PRReg, mean for RLinear, 0 for DLinear/Linear).
-        scale: (C,) multiplicative scale to restore output (std for RLinear, 1 otherwise).
+    Crucially, `rlinear` ALWAYS applies RevIN (even on residual targets) so RLinear residual
+    models genuinely test RevIN + Linear rather than bypassing RevIN.
     """
     C, L = x_win.shape
-    if is_residual_target:
-        # Target is already a zero-centered stationary residual over a statistical base;
-        # avoid double-subtracting single-day cutoff noise x_last.
-        shift = np.zeros(C, dtype=float)
-        scale = np.ones(C, dtype=float)
-        if backbone == "dlinear":
-            seas, trend = moving_average_decompose(x_win, kernel_size)
-            return np.concatenate([seas, trend], axis=1), shift, scale
-        return x_win.copy(), shift, scale
 
-    if strategy == "prreg":
-        # Han et al. TKDE 2024 PRReg: subtract last value to predict residuals under regularized CD
-        shift = x_win[:, -1].copy()
-        scale = np.ones(C, dtype=float)
-        x_res = x_win - shift[:, None]
-        if backbone == "dlinear":
-            seas, trend = moving_average_decompose(x_res, kernel_size)
-            feat = np.concatenate([seas, trend], axis=1)
-        else:
-            feat = x_res
-        return feat, shift, scale
-
-    if backbone == "nlinear":
-        shift = x_win[:, -1].copy()
-        scale = np.ones(C, dtype=float)
-        return x_win - shift[:, None], shift, scale
+    if backbone == "rlinear":
+        # Always apply RevIN: per-instance, per-channel standardization & de-normalization
+        shift = np.mean(x_win, axis=1)
+        scale = np.std(x_win, axis=1) + 1e-4
+        return (x_win - shift[:, None]) / scale[:, None], shift, scale
 
     if backbone == "dlinear":
         shift = np.zeros(C, dtype=float)
@@ -160,11 +180,12 @@ def _encode_window_backbone(
         seas, trend = moving_average_decompose(x_win, kernel_size)
         return np.concatenate([seas, trend], axis=1), shift, scale
 
-    if backbone == "rlinear":
-        # RevIN: reversible per-instance, per-channel standardization
-        shift = np.mean(x_win, axis=1)
-        scale = np.std(x_win, axis=1) + 1e-4
-        return (x_win - shift[:, None]) / scale[:, None], shift, scale
+    if strategy == "prreg" or backbone == "nlinear":
+        if is_residual_target:
+            # Target is already a stationary residual over a statistical base; skip noisy single-day x_last shift
+            return x_win.copy(), np.zeros(C, dtype=float), np.ones(C, dtype=float)
+        shift = x_win[:, -1].copy()
+        return x_win - shift[:, None], shift, np.ones(C, dtype=float)
 
     if backbone == "linear":
         return x_win.copy(), np.zeros(C, dtype=float), np.ones(C, dtype=float)
@@ -175,43 +196,48 @@ def _encode_window_backbone(
 def _fit_predict_regressor(
     X_tr: np.ndarray,
     Y_tr: np.ndarray,
-    x_te: np.ndarray,
+    X_te: np.ndarray,
     *,
     alpha: float,
     loss: str,
 ) -> np.ndarray:
-    """Fit regularized linear model on (N, D) -> (N, H) and predict (H,) for x_te (1, D)."""
-    # Standardize features strictly on training samples for well-conditioned L2 regularization
+    """Fit regularized linear model on (N, D) -> (N, H) and predict (M, H) for X_te (M, D)."""
     mu = X_tr.mean(axis=0, keepdims=True)
     sd = X_tr.std(axis=0, keepdims=True)
     sd = np.where(sd < 1e-6, 1.0, sd)
     Xs = (X_tr - mu) / sd
-    xt = (x_te - mu) / sd
+    Xt = (X_te - mu) / sd
 
     if loss == "ridge":
         reg = Ridge(alpha=float(alpha), fit_intercept=True)
         reg.fit(Xs, Y_tr)
-        return np.asarray(reg.predict(xt), dtype=float).ravel()
+        return np.asarray(reg.predict(Xt), dtype=float)
 
     if loss == "huber":
-        # Per-horizon Huber regression for robustness to single-day spikes
+        if Y_tr.ndim == 1 or Y_tr.shape[1] == 1:
+            y1 = Y_tr.ravel()
+            reg = HuberRegressor(alpha=float(alpha), max_iter=300, epsilon=1.35)
+            try:
+                reg.fit(Xs, y1)
+                return np.asarray(reg.predict(Xt), dtype=float)
+            except Exception:
+                return np.asarray(Ridge(alpha=float(alpha), fit_intercept=True).fit(Xs, y1).predict(Xt), dtype=float)
         H = Y_tr.shape[1]
-        out = np.zeros(H, dtype=float)
+        out = np.zeros((Xt.shape[0], H), dtype=float)
         for h in range(H):
             reg = HuberRegressor(alpha=float(alpha), max_iter=300, epsilon=1.35)
             try:
                 reg.fit(Xs, Y_tr[:, h])
-                out[h] = float(reg.predict(xt)[0])
+                out[:, h] = reg.predict(Xt)
             except Exception:
-                fb = Ridge(alpha=float(alpha), fit_intercept=True).fit(Xs, Y_tr[:, h])
-                out[h] = float(fb.predict(xt)[0])
+                out[:, h] = Ridge(alpha=float(alpha), fit_intercept=True).fit(Xs, Y_tr[:, h]).predict(Xt)
         return out
 
     raise ValueError(f"Unknown loss: {loss}")
 
 
 class CIPRRegForecaster:
-    """Point-in-time CI / CD / PRReg multi-step forecaster."""
+    """Point-in-time CI / CD / PRReg / statistical-base forecaster."""
 
     def __init__(self, config: CIPRRegConfig, macro_df: pd.DataFrame | None = None):
         self.config = config
@@ -232,10 +258,8 @@ class CIPRRegForecaster:
         hist_cal_full: pd.DataFrame,
         hist_cal: pd.DataFrame,
         fut_cal: pd.DataFrame,
-        dates: pd.DatetimeIndex,
         target_cols: list[str],
     ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
-        """Build (C, T) transformed training matrix and future inverse-transform bases."""
         T = len(seg_df)
         C = len(target_cols)
         mat = np.zeros((C, T), dtype=float)
@@ -246,9 +270,14 @@ class CIPRRegForecaster:
             s_full = seg_full[col].astype(float)
             if self.config.transform == "direct":
                 mat[idx] = s.to_numpy(dtype=float) / SCALE
-                fut_bases[col] = np.full(len(dates), SCALE, dtype=float)
+                fut_bases[col] = np.full(len(fut_cal), SCALE, dtype=float)
             elif self.config.transform == "resid_periodic":
-                hb, fb = periodic_median_base(s, hist_cal, fut_cal, holiday_alpha=self.config.holiday_alpha)
+                if self.config.causal_base:
+                    hb, fb = causal_forward_periodic_base(
+                        s_full, hist_cal_full, fut_cal, seg_df.index, holiday_alpha=self.config.holiday_alpha
+                    )
+                else:
+                    hb, fb = periodic_median_base(s, hist_cal, fut_cal, holiday_alpha=self.config.holiday_alpha)
                 mat[idx] = np.clip(np.log(np.maximum(s.to_numpy(dtype=float), 1.0) / hb.to_numpy(dtype=float)), -1.5, 1.5)
                 fut_bases[col] = fb.to_numpy(dtype=float)
             elif self.config.transform == "resid_champion":
@@ -278,134 +307,108 @@ class CIPRRegForecaster:
         macro_aligned: np.ndarray | None,
         horizon: int,
     ) -> np.ndarray:
-        """Train on sliding windows within `mat` (C, T) and predict next `horizon` steps -> (C, horizon)."""
         C, T = mat.shape
+        if self.config.backbone == "base_only":
+            # Pure statistical base control: zero residual forecast
+            return np.zeros((C, horizon), dtype=float)
+
         L = min(self.config.lookback, max(7, T - horizon - 5))
         n_samples = T - L - horizon + 1
         if n_samples < 5:
-            # Fallback for very short synthetic series
             return np.repeat(mat[:, -7:].mean(axis=1, keepdims=True), horizon, axis=1)
 
+        is_res = self.config.transform != "direct"
         cal_all = _build_calendar_matrix(pd.concat([hist_cal, fut_cal])) if self.config.use_calendar else None
 
-        # Pre-extract sliding windows
-        # For each sample i in 0..n_samples-1: lookback = [i : i+L], target = [i+L : i+L+horizon]
-        X_enc_list, shift_list, scale_list, Y_norm_list = [], [], [], []
-        extra_tr_list = []
+        X_enc_list, Y_norm_list = [], []
+        lt_tr_list, mac_tr_list = [], []
 
         for i in range(n_samples):
             xw = mat[:, i : i + L]
             yw = mat[:, i + L : i + L + horizon]
-            is_res = self.config.transform != 'direct'
-            feat_c, sh, sc = _encode_window_backbone(xw, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=is_res)
-            yn = (yw - sh[:, None]) / sc[:, None]
+            feat_c, sh, sc = _encode_window_backbone(
+                xw, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=is_res
+            )
             X_enc_list.append(feat_c)
-            shift_list.append(sh)
-            scale_list.append(sc)
-            Y_norm_list.append(yn)
-
-            extras = []
+            Y_norm_list.append((yw - sh[:, None]) / sc[:, None])
             if self.config.use_lag_trend:
-                extras.append(_extract_lag_trend_features(xw))
+                lt_tr_list.append(_extract_lag_trend_per_channel(xw))  # (C, 6)
             if macro_aligned is not None:
                 m_end = macro_aligned[i + L - 1]
                 m_prev = macro_aligned[max(0, i + L - 8)]
-                extras.append(np.concatenate([m_end, m_end - m_prev]))
-            extra_tr_list.append(np.concatenate(extras) if extras else np.empty(0, dtype=float))
+                mac_tr_list.append(np.concatenate([m_end, m_end - m_prev]))
 
-        # Test window: last L steps of history
         xw_te = mat[:, T - L : T]
         feat_te_c, sh_te, sc_te = _encode_window_backbone(
-            xw_te, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=(self.config.transform != 'direct')
+            xw_te, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=is_res
         )
-        extras_te = []
-        if self.config.use_lag_trend:
-            extras_te.append(_extract_lag_trend_features(xw_te))
+        lt_te = _extract_lag_trend_per_channel(xw_te) if self.config.use_lag_trend else None
+        mac_te = None
         if macro_aligned is not None:
             m_end = macro_aligned[T - 1]
             m_prev = macro_aligned[max(0, T - 8)]
-            extras_te.append(np.concatenate([m_end, m_end - m_prev]))
-        extra_te = np.concatenate(extras_te) if extras_te else np.empty(0, dtype=float)
+            mac_te = np.concatenate([m_end, m_end - m_prev])
 
         X_enc = np.asarray(X_enc_list, dtype=float)  # (N, C, D_ch)
         Y_norm = np.asarray(Y_norm_list, dtype=float)  # (N, C, H)
-        Extra_tr = np.asarray(extra_tr_list, dtype=float)  # (N, D_ext)
+        LT_tr = np.asarray(lt_tr_list, dtype=float) if lt_tr_list else None  # (N, C, 6)
+        MAC_tr = np.asarray(mac_tr_list, dtype=float) if mac_tr_list else None  # (N, D_m)
+
+        def _assemble_base_features(c: int) -> tuple[np.ndarray, np.ndarray]:
+            """Assemble strictly CI (channel-c only) or CD/PRReg (all channels) base features."""
+            if self.config.strategy == "ci":
+                parts_tr = [X_enc[:, c, :]]
+                parts_te = [feat_te_c[c : c + 1, :]]
+                if LT_tr is not None and lt_te is not None:
+                    # Strictly channel-c lag/trend only -> preserves Channel Independence!
+                    parts_tr.append(LT_tr[:, c, :])
+                    parts_te.append(lt_te[c : c + 1, :])
+            else:
+                parts_tr = [X_enc.reshape(n_samples, -1)]
+                parts_te = [feat_te_c.reshape(1, -1)]
+                if LT_tr is not None and lt_te is not None:
+                    parts_tr.append(LT_tr.reshape(n_samples, -1))
+                    parts_te.append(lt_te.reshape(1, -1))
+            if MAC_tr is not None and mac_te is not None:
+                parts_tr.append(MAC_tr)
+                parts_te.append(mac_te[None, :])
+            return np.hstack(parts_tr), np.hstack(parts_te)
 
         preds_out = np.zeros((C, horizon), dtype=float)
+        use_pooled = self.config.decoder == "pooled" or self.config.use_calendar
 
-        if self.config.use_calendar and cal_all is not None:
-            # Per-horizon direct regression incorporating exact known future calendar of target day t+h
+        if use_pooled:
             for c in range(C):
-                if self.config.strategy == "ci":
-                    X_base = X_enc[:, c, :]
-                    x_te_base = feat_te_c[c : c + 1, :]
-                else:
-                    X_base = X_enc.reshape(n_samples, -1)
-                    x_te_base = feat_te_c.reshape(1, -1)
-                if Extra_tr.shape[1] > 0:
-                    X_base = np.hstack([X_base, Extra_tr])
-                    x_te_base = np.hstack([x_te_base, extra_te[None, :]])
-
-                # Pool across all (sample, horizon) pairs so calendar effects learn from all N*H target days
-                # while keeping direct horizon step encoding (h / horizon)
-                h_feats_tr, y_pool_tr = [], []
+                X_base, x_te_base = _assemble_base_features(c)
+                h_feats_tr, y_pool_tr, h_feats_te = [], [], []
                 for h in range(horizon):
-                    cal_h = cal_all[L + h : L + h + n_samples]  # (N, F_cal)
-                    step_col = np.full((n_samples, 1), h / float(max(horizon - 1, 1)), dtype=float)
-                    h_feats_tr.append(np.hstack([X_base, cal_h, step_col]))
+                    step_val = h / float(max(horizon - 1, 1))
+                    step_tr = np.full((n_samples, 1), step_val, dtype=float)
+                    step_te = np.array([[step_val]], dtype=float)
+                    if self.config.use_calendar and cal_all is not None:
+                        h_feats_tr.append(np.hstack([X_base, cal_all[L + h : L + h + n_samples], step_tr]))
+                        h_feats_te.append(np.hstack([x_te_base, cal_all[T + h : T + h + 1], step_te]))
+                    else:
+                        h_feats_tr.append(np.hstack([X_base, step_tr]))
+                        h_feats_te.append(np.hstack([x_te_base, step_te]))
                     y_pool_tr.append(Y_norm[:, c, h])
-                X_pool = np.vstack(h_feats_tr)
-                y_pool = np.concatenate(y_pool_tr)[:, None]
 
-                X_te_h = np.vstack([
-                    np.hstack([x_te_base, cal_all[T + h : T + h + 1], np.array([[h / float(max(horizon - 1, 1))]])])
-                    for h in range(horizon)
-                ])
-                # Standardize on X_pool and predict all H target days
-                mu = X_pool.mean(axis=0, keepdims=True)
-                sd = X_pool.std(axis=0, keepdims=True)
-                sd = np.where(sd < 1e-6, 1.0, sd)
-                Xs = (X_pool - mu) / sd
-                Xt = (X_te_h - mu) / sd
-                if self.config.loss == "huber":
-                    reg = HuberRegressor(alpha=float(self.config.alpha), max_iter=300, epsilon=1.35)
-                    try:
-                        reg.fit(Xs, y_pool.ravel())
-                        pred_norm = np.asarray(reg.predict(Xt), dtype=float)
-                    except Exception:
-                        reg = Ridge(alpha=float(self.config.alpha), fit_intercept=True).fit(Xs, y_pool.ravel())
-                        pred_norm = np.asarray(reg.predict(Xt), dtype=float)
-                else:
-                    reg = Ridge(alpha=float(self.config.alpha), fit_intercept=True).fit(Xs, y_pool.ravel())
-                    pred_norm = np.asarray(reg.predict(Xt), dtype=float)
+                X_pool = np.vstack(h_feats_tr)
+                y_pool = np.concatenate(y_pool_tr)
+                X_te_h = np.vstack(h_feats_te)
+                pred_norm = _fit_predict_regressor(
+                    X_pool, y_pool, X_te_h, alpha=self.config.alpha, loss=self.config.loss
+                ).ravel()
                 preds_out[c] = pred_norm * sc_te[c] + sh_te[c]
             return preds_out
 
-        # Pure time-series direct multi-step (no future calendar): exact CI vs CD vs PRReg
-        if self.config.strategy == "ci":
-            for c in range(C):
-                Xc = X_enc[:, c, :]
-                xt = feat_te_c[c : c + 1, :]
-                if Extra_tr.shape[1] > 0:
-                    Xc = np.hstack([Xc, Extra_tr])
-                    xt = np.hstack([xt, extra_te[None, :]])
-                pred_norm = _fit_predict_regressor(
-                    Xc, Y_norm[:, c, :], xt, alpha=self.config.alpha, loss=self.config.loss
-                )
-                preds_out[c] = pred_norm * sc_te[c] + sh_te[c]
-        else:
-            # CD or PRReg: flattened multivariate lookback (N, C * D_ch) -> predict all channels jointly
-            X_cd = X_enc.reshape(n_samples, -1)
-            xt_cd = feat_te_c.reshape(1, -1)
-            if Extra_tr.shape[1] > 0:
-                X_cd = np.hstack([X_cd, Extra_tr])
-                xt_cd = np.hstack([xt_cd, extra_te[None, :]])
-            for c in range(C):
-                pred_norm = _fit_predict_regressor(
-                    X_cd, Y_norm[:, c, :], xt_cd, alpha=self.config.alpha, loss=self.config.loss
-                )
-                preds_out[c] = pred_norm * sc_te[c] + sh_te[c]
-
+        # Direct multi-step decoder (one independent weight vector per horizon h)
+        for c in range(C):
+            X_base, x_te_base = _assemble_base_features(c)
+            pred_norm = _fit_predict_regressor(
+                X_base, Y_norm[:, c, :], x_te_base, alpha=self.config.alpha, loss=self.config.loss
+            ).ravel()
+            preds_out[c] = pred_norm * sc_te[c] + sh_te[c]
         return preds_out
 
     def predict(self, panel: pd.DataFrame, dates: pd.DatetimeIndex) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -426,7 +429,7 @@ class CIPRRegForecaster:
             cutoff = seg_df.index[-1]
 
             mat, fut_bases = self._prepare_targets(
-                seg_full, seg_df, hist_cal_full, hist_cal, fut_cal, dates, target_cols
+                seg_full, seg_df, hist_cal_full, hist_cal, fut_cal, target_cols
             )
             macro_aligned = None
             if self.config.use_macro and self.macro_df is not None and not self.macro_df.empty:

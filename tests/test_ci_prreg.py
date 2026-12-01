@@ -11,6 +11,7 @@ import pytest
 from src.models.ci_prreg import (
     CIPRRegConfig,
     CIPRRegForecaster,
+    _encode_window_backbone,
     moving_average_decompose,
 )
 
@@ -23,7 +24,7 @@ def _make_panel(grouped: bool = False, n_days: int = 130) -> tuple[pd.DataFrame,
     rng = np.random.default_rng(11)
     for seg in segs:
         mult = 0.55 if seg == "small" else (0.45 if seg == "large" else 1.0)
-        for i, d in enumerate(dates):
+        for d in dates:
             wd_factor = 0.7 if d.weekday() >= 5 else 1.1
             p = float(mult * wd_factor * (2.6e8 + rng.normal(0, 1.5e7)))
             c = float(mult * wd_factor * (0.6e8 + rng.normal(0, 5e6)))
@@ -65,21 +66,35 @@ def test_moving_average_decompose_exact_reconstruction():
     np.testing.assert_allclose(seas + trend, x, atol=1e-12)
 
 
+def test_rlinear_residual_still_applies_revin():
+    """RLinear must apply RevIN standardization even when predicting statistical residuals."""
+    rng = np.random.default_rng(42)
+    x = rng.normal(loc=0.25, scale=0.40, size=(2, 28))
+    feat, shift, scale = _encode_window_backbone(x, "rlinear", "ci", is_residual_target=True)
+    np.testing.assert_allclose(shift, x.mean(axis=1), atol=1e-12)
+    np.testing.assert_allclose(scale, x.std(axis=1) + 1e-4, atol=1e-12)
+    np.testing.assert_allclose(feat.mean(axis=1), 0.0, atol=1e-10)
+    np.testing.assert_allclose(feat * scale[:, None] + shift[:, None], x, atol=1e-12)
+
+
 @pytest.mark.parametrize(
     "cfg",
     [
+        CIPRRegConfig(backbone="base_only", transform="resid_periodic"),
+        CIPRRegConfig(backbone="base_only", transform="resid_champion"),
         CIPRRegConfig(backbone="nlinear", strategy="ci"),
         CIPRRegConfig(backbone="dlinear", strategy="ci"),
         CIPRRegConfig(backbone="rlinear", strategy="ci"),
-        CIPRRegConfig(backbone="nlinear", strategy="cd", alpha=0.1),
-        CIPRRegConfig(backbone="dlinear", strategy="cd", alpha=0.1),
-        CIPRRegConfig(backbone="rlinear", strategy="cd", alpha=0.1),
+        CIPRRegConfig(backbone="nlinear", strategy="cd", alpha=10.0),
+        CIPRRegConfig(backbone="dlinear", strategy="cd", alpha=10.0),
+        CIPRRegConfig(backbone="rlinear", strategy="cd", alpha=10.0),
         CIPRRegConfig(backbone="linear", strategy="prreg", alpha=20.0),
-        CIPRRegConfig(backbone="linear", strategy="prreg", use_calendar=True, use_lag_trend=True, use_macro=True),
-        CIPRRegConfig(backbone="linear", strategy="prreg", mode="split_redeem", grouped=True, use_calendar=True),
-        CIPRRegConfig(backbone="linear", strategy="prreg", transform="resid_periodic", use_calendar=True),
-        CIPRRegConfig(backbone="linear", strategy="prreg", transform="resid_champion", use_calendar=True),
-        CIPRRegConfig(backbone="linear", strategy="prreg", transform="resid_periodic", use_calendar=True, loss="huber"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", decoder="pooled", use_calendar=False),
+        CIPRRegConfig(backbone="linear", strategy="prreg", decoder="pooled", use_calendar=True, use_lag_trend=True, use_macro=True),
+        CIPRRegConfig(backbone="linear", strategy="prreg", mode="split_redeem", grouped=True, decoder="pooled", use_calendar=True),
+        CIPRRegConfig(backbone="rlinear", strategy="ci", decoder="pooled", use_calendar=True, transform="resid_periodic"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", decoder="pooled", use_calendar=True, transform="resid_champion"),
+        CIPRRegConfig(backbone="linear", strategy="prreg", decoder="pooled", use_calendar=True, transform="resid_periodic", loss="huber"),
     ],
 )
 def test_ci_cd_prreg_all_modes_valid(cfg: CIPRRegConfig):
@@ -112,25 +127,30 @@ def test_macro_perturbation_after_cutoff_has_zero_effect():
     assert post_mask.any()
     macro_pert.loc[post_mask, :] = macro_pert.loc[post_mask, :].fillna(1.0) * 500.0 + 12345.0
 
-    cfg = CIPRRegConfig(backbone="linear", strategy="prreg", use_calendar=True, use_macro=True)
+    cfg = CIPRRegConfig(backbone="linear", strategy="prreg", decoder="pooled", use_calendar=True, use_macro=True)
     pred_a, _ = CIPRRegForecaster(cfg, macro_df=macro_clean).predict(panel, future)
     pred_b, _ = CIPRRegForecaster(cfg, macro_df=macro_pert).predict(panel, future)
     np.testing.assert_array_equal(pred_a.to_numpy(), pred_b.to_numpy())
 
 
-def test_ci_ignores_other_channel_perturbation_while_cd_uses_it():
-    """CI strategy must be invariant to perturbations in other channels; CD/PRReg must use cross-channel info."""
+def test_ci_with_lag_trend_and_calendar_ignores_other_channel():
+    """CI with lag/trend & calendar must remain strictly invariant to other-channel perturbations."""
     panel_a, future = _make_panel(grouped=False, n_days=120)
     panel_b = panel_a.copy()
-    # Perturb redeem channel only
     panel_b["redeem"] = panel_b["redeem"] + np.random.default_rng(99).normal(0, 8e7, len(panel_b))
 
-    ci_a, _ = CIPRRegForecaster(CIPRRegConfig(backbone="rlinear", strategy="ci")).predict(panel_a, future)
-    ci_b, _ = CIPRRegForecaster(CIPRRegConfig(backbone="rlinear", strategy="ci")).predict(panel_b, future)
+    ci_cfg = CIPRRegConfig(
+        backbone="rlinear", strategy="ci", decoder="pooled", use_calendar=True, use_lag_trend=True
+    )
+    ci_a, _ = CIPRRegForecaster(ci_cfg).predict(panel_a, future)
+    ci_b, _ = CIPRRegForecaster(ci_cfg).predict(panel_b, future)
     np.testing.assert_allclose(ci_a["purchase"].to_numpy(), ci_b["purchase"].to_numpy(), rtol=0, atol=1e-6)
 
-    pr_a, _ = CIPRRegForecaster(CIPRRegConfig(backbone="linear", strategy="prreg", alpha=5.0)).predict(panel_a, future)
-    pr_b, _ = CIPRRegForecaster(CIPRRegConfig(backbone="linear", strategy="prreg", alpha=5.0)).predict(panel_b, future)
+    pr_cfg = CIPRRegConfig(
+        backbone="linear", strategy="prreg", alpha=5.0, decoder="pooled", use_calendar=True, use_lag_trend=True
+    )
+    pr_a, _ = CIPRRegForecaster(pr_cfg).predict(panel_a, future)
+    pr_b, _ = CIPRRegForecaster(pr_cfg).predict(panel_b, future)
     assert not np.allclose(pr_a["purchase"].to_numpy(), pr_b["purchase"].to_numpy())
 
 
