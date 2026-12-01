@@ -1,0 +1,22 @@
+{
+  "model_id": "amazon/chronos-2",
+  "model_revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+  "device": "cpu",
+  "dependencies": {
+    "chronos-forecasting": "2.3.2",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.24.1",
+    "huggingface-hub": "2.5.0",
+    "safetensors": "0.8.0",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "scipy": "1.15.2"
+  },
+  "data_sha256": {
+    "user_balance_table.csv": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+    "mfd_day_share_interest.csv": "1bad7036a0aad3b90ef8d699795d7b1015b89f22408e0e638e125b2f1887599d",
+    "mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3",
+    "comp_predict_table.csv": "3feab0724a02f3fdf3e4ddb255d11aa66a2f2911904e80f4c5ac99ab9e893e7a"
+  },
+  "submission_sha256": "b5cdf76b904e157b8f7d88fcba7fa0046e17eccb562a3bea6512398c129071ab"
+}
