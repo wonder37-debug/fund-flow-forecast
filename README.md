@@ -95,6 +95,7 @@ Stage 5.1 的线上成绩为 **140.9074**（用户报告），较 Gemini V1 的 
 
 ## 实验材料
 
+- [Stage 6.1 TabPFN-TS 独立预测](docs/stage61_experiments.md)
 - [数据字典](docs/data_dictionary.md)、[数据质量审计](docs/data_audit.md)
 - [EDA 报告](docs/eda_report.md)、[日历口径](docs/calendar.md)
 - [评估协议](docs/evaluation_protocol.md)、[阶段一结果](docs/stage1_summary.md)
