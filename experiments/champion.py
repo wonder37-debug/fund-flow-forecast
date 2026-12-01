@@ -12,7 +12,9 @@ from src.features.calendar import build_calendar
 from src.models.champion import ChampionBaseline, forecast_users
 from src.submission import SUBMISSION_DATES, write_submission
 
-BASE = ChampionBaseline()
+# Preserve the c502c07 experiment even when the deployable model defaults change.
+BASE = ChampionBaseline(per_capita=True, arima=True, business_scale=False, residual_transfer=False,
+                        adjust_makeup=False, balance_target="legacy_all")
 VARIANTS = {
     "champion": BASE, "raw_rows": replace(BASE, clean=False),
     "direct_redeem": replace(BASE, split=False), "pooled_users": replace(BASE, grouped=False),

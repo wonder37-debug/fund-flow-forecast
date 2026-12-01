@@ -8,8 +8,8 @@ import pandas as pd
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.seasonal import STL
 
-from src.data.champion import business_features
-from src.features.calendar import build_calendar
+from src.data.champion import business_features, calendar_inputs
+from src.models.calendar_adjustment import makeup_forecast
 
 
 @dataclass(frozen=True)
@@ -17,32 +17,33 @@ class ChampionBaseline:
     split: bool = True
     grouped: bool = True
     clean: bool = True
-    per_capita: bool = True
+    per_capita: bool = False
     stable: bool = True
-    arima: bool = True
+    arima: bool = False
     week: bool = True
     month: bool = True
     align: bool = True
     holiday: bool = True
     national: bool = True
     long_holiday_target: str = "national_day"
-    business_scale: bool = False
+    business_scale: bool = True
+    balance_target: str = "purchase"
+    residual_transfer: bool = True
+    adjust_makeup: bool = True
+    level_method: str | None = None
 
     def predict(self, panel, dates):
-        cutoff = panel.index.get_level_values("report_date").max()
-        if not dates.equals(pd.date_range(cutoff + pd.Timedelta(days=1), periods=len(dates))) or dates.empty:
-            raise ValueError("Forecast dates must immediately follow cutoff")
+        cal, future = calendar_inputs(panel, dates)
+        targets = ["purchase", "consume", "transfer"] if self.split else ["purchase", "redeem"]
+        if self.business_scale and self.balance_target not in [*targets, "legacy_all"]:
+            raise ValueError("The balance adjustment must name a modeled target")
         if set(panel.index.get_level_values("segment")) != ({"small", "large"} if self.grouped else {"all"}):
             raise ValueError("Panel segmentation must match model")
         cov = business_features(panel)
-        hist_dates = panel.index.get_level_values("report_date").unique().sort_values()
-        calendar = build_calendar(hist_dates[0], dates[-1]).set_index("report_date")
-        cal, future = calendar.loc[hist_dates], calendar.loc[dates]
         parts = []
         for segment, hist in panel.groupby(level="segment"):
             hist = hist.droplevel("segment")
             counts = forecast_users(hist.users, dates)
-            targets = ["purchase", "consume", "transfer"] if self.split else ["purchase", "redeem"]
             for target in targets:
                 y = hist[target].astype(float)
                 if self.per_capita:
@@ -52,12 +53,13 @@ class ChampionBaseline:
                 frame["amount"] = frame.level * frame.factor
                 if self.per_capita:
                     frame["amount"] *= counts
-                if self.business_scale:
+                if self.business_scale and self.balance_target in (target, "legacy_all"):
                     row = cov.loc[segment]
                     # Per-user balance is a proxy for near-term funding capacity.
                     recent = row.balance_mean7 / max(row.users_mean7, 1)
                     base = row.balance_mean28 / max(row.users_mean28, 1)
-                    frame["amount"] *= np.clip(recent / base, .8, 1.2) if base else 1.
+                    ratio = np.clip(recent / base, .8, 1.2) if base else 1.
+                    frame["amount"] *= ratio if self.balance_target == "legacy_all" else np.sqrt(ratio)
                 parts.append(frame.assign(segment=segment, target=target))
         detail = pd.concat(parts).rename_axis("report_date")
         totals = detail.groupby(["report_date", "target"]).amount.sum().unstack()
@@ -145,6 +147,16 @@ def short_holiday(cal, donors):
     return cal.holiday.isin(names if donors else names + ["mid_autumn", "labor_day"])
 
 
+def calendar_shape(season, cal, adjust):
+    raw = pd.Series(shape(season, cal.index), index=cal.index)
+    if not adjust:
+        return raw
+    mask = cal.is_workday & cal.is_makeup_workday
+    work = makeup_forecast(raw, cal.weekday, mask, pd.Series(np.exp(season[0])))
+    # Makeup weekends can retain weekend behavior. Apply half the log adjustment.
+    return np.sqrt(raw * work)
+
+
 def forecast_series(y, cal, future, model):
     dates = future.index
     blocks = month_blocks(y)
@@ -152,11 +164,20 @@ def forecast_series(y, cal, future, model):
         raise ValueError("A complete month is required")
     last = blocks[-1].index[-1].to_period("M")
     offsets = np.array([m.ordinal - last.ordinal for m in dates.to_period("M")])
-    if model.arima:
+    method = model.level_method or ("arima" if model.arima else "recent28")
+    if method == "arima":
         levels, order = auto_level(tuple(float(b.mean()) for b in blocks), int(offsets.max()))
         level = levels[offsets - 1]
-    else:
+    elif method == "recent28":
         level, order = y.tail(28).mean(), "recent28"
+    elif method in ("ewma", "damped"):
+        smooth = y.ewm(halflife=14, adjust=False).mean()
+        level, order = smooth.iloc[-1], method
+        if method == "damped":
+            slope = (level - smooth.iloc[-15]) / 14
+            level = np.maximum(0, level + slope * np.cumsum(.9 ** np.arange(1, len(dates) + 1)))
+    else:
+        raise ValueError(f"Unknown level method: {method}")
     logged = np.log(y.clip(lower=1))
     first = cycles(logged, model)
     fitted = shape(first, y.index)
@@ -172,16 +193,26 @@ def forecast_series(y, cal, future, model):
             event.loc[short_holiday(cal, False)] = ratio
             future_event.loc[short_holiday(future, False)] = ratio
     final = cycles(logged - np.log(event), model) if (event != 1).any() else first
-    period = shape(final, dates)
+    period = calendar_shape(final, future, model.adjust_makeup)
     # Normalize over each whole target calendar month, including when forecasting only a slice.
     for m in dates.to_period("M").unique():
         period[dates.to_period("M") == m] /= shape(final, pd.date_range(m.start_time, m.end_time)).mean()
     factor = period * future_event
     if model.national:
+        if model.residual_transfer:
+            normal_shape = calendar_shape(final, cal, model.adjust_makeup) * event
+            standardized = y / normal_shape
+            normal_level = standardized.rolling(29, center=True, min_periods=1).median().clip(lower=1)
+            donor_ratios = standardized / normal_level
         for lead in range(1, 7):
             past = cal.next_holiday.isin(["national_day", "spring_festival"]) & cal.days_to_holiday.eq(lead)
             mask = future.next_holiday.eq(model.long_holiday_target) & future.days_to_holiday.eq(lead)
             if past.any() and mask.any():
+                if model.residual_transfer:
+                    logs = np.log(donor_ratios[past].clip(.5, 2.))
+                    multiplier = np.exp(logs.sum() / (len(logs) + 4))
+                    factor.loc[mask] *= multiplier
+                    continue
                 # The slide's bigfeast is a stand-alone factor relative to level.
                 observed = (y / neutral)[past]
                 big = np.clip((observed.sum() + 1) / (len(observed) + 1), .5, 1.5)

@@ -201,6 +201,22 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "champion_balance_scale",
+      "model": "champion_balance_scale",
+      "submitted_filename": "champion_balance_scale.csv",
+      "csv_path": "results/submissions/champion/champion_balance_scale.csv",
+      "csv_sha256": "c9f7d50f0a289c2877c272645867717ffbb36615a892a28604fec7d9e4823381",
+      "artifact_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
+      "code_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
+      "online": {
+        "status": "submitted",
+        "score": 110.0305,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ]
 }

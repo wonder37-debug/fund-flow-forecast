@@ -19,6 +19,18 @@ _PRIOR_EVENTS = 3
 _RATIO_LIMITS = (0.25, 4.0)
 
 
+def makeup_forecast(forecast, weekday, makeup_days, profile):
+    """Replace the weekday component on designated workdays, retaining other factors."""
+    result = forecast.copy()
+    workday_level = float(profile.loc[profile.index < 5].mean())
+    original = profile.reindex(weekday.loc[makeup_days]).to_numpy()
+    adjusted = np.full(len(original), workday_level)
+    positive = original > 0
+    adjusted[positive] *= result.loc[makeup_days].to_numpy()[positive] / original[positive]
+    result.loc[makeup_days] = adjusted
+    return result
+
+
 def _event_days(calendar: pd.DataFrame) -> dict[str, pd.Series]:
     ordinary = ~calendar["is_holiday"] & ~calendar["is_makeup_workday"]
     pre = calendar["is_pre_holiday"]
@@ -125,11 +137,6 @@ class CalendarAdjusted:
             reference = build_calendar(self._cutoff + _DAY, self._cutoff + 7 * _DAY)
             reference_forecast = self._base.predict(reference.loc[:, [DATE_COLUMN, *CALENDAR_COLUMNS]])
             profile = reference_forecast.set_axis(reference["weekday"])
-            workday_level = float(profile.loc[profile.index < 5].mean())
-            original_level = profile.reindex(future.loc[makeup_days, "weekday"]).to_numpy()
-            positive = original_level > 0
-            comparison = np.full(len(original_level), workday_level)
-            comparison[positive] *= forecast.loc[makeup_days].to_numpy()[positive] / original_level[positive]
-            forecast.loc[makeup_days] = comparison
+            forecast = makeup_forecast(forecast, future["weekday"], makeup_days, profile)
 
         return forecast
