@@ -1,0 +1,3 @@
+-r requirements.txt
+tabpfn==2.0.9
+tabpfn-time-series==1.0.6
