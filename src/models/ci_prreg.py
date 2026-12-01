@@ -92,20 +92,27 @@ def causal_forward_periodic_base(
 ) -> tuple[pd.Series, pd.Series]:
     """Construct historical periodic base via strict expanding-origin forward forecasts.
 
-    For each historical block [origin+1 .. origin+step_days] within the active stationary
-    regime, the base is fitted strictly on observations `<= origin` (staying inside the
-    stationary regime when >=14 days exist, never falling back to 2013 low-scale growth).
+    Every historical day `t` uses strictly prior observations (`< t`):
+    - During the initial 21-day warm-up inside the active regime, day `t` uses the
+      strictly prior 28-day median (`s_full.loc[s_full.index < t].tail(28).median()`).
+      If no strictly prior observation exists (`t == s_full.index.min()`), `hist_base[t]`
+      is left as `NaN` so downstream training excludes any window touching day 0.
+    - After warm-up, each 14-day block `[origin+1 .. origin+step_days]` is forecast
+      forward from a periodic base fitted strictly on `regime_start <= date <= origin`.
     """
     _, fut_base = periodic_median_base(s_full, hist_cal_full, fut_cal, holiday_alpha=holiday_alpha)
-    # Scope expanding-origin rollout to the active regime (e.g. >= STABLE_START if target starts there)
     regime_start = target_index.min()
     s_reg = s_full.loc[s_full.index >= regime_start]
     cal_reg = hist_cal_full.loc[s_reg.index]
-    hist_base = pd.Series(index=s_reg.index, dtype=float)
+    hist_base = pd.Series(np.nan, index=s_reg.index, dtype=float)
 
-    # Warm-up: first 21 days in regime use causal expanding median (zero future leakage)
+    # Strictly causal warm-up: day t only sees observations strictly before t (< t)
     warmup = min(21, len(s_reg))
-    hist_base.iloc[:warmup] = s_reg.iloc[:warmup].expanding(min_periods=1).median().clip(lower=1.0)
+    for i in range(warmup):
+        dt = s_reg.index[i]
+        prior = s_full.loc[s_full.index < dt]
+        if len(prior) > 0:
+            hist_base.iloc[i] = max(float(prior.tail(28).median()), 1.0)
 
     pos = warmup
     while pos < len(s_reg):
@@ -116,10 +123,10 @@ def causal_forward_periodic_base(
         _, blk_pred = periodic_median_base(
             sub_s, sub_hcal, sub_fcal, stable_start=regime_start, holiday_alpha=holiday_alpha
         )
-        hist_base.iloc[pos:end_pos] = blk_pred.to_numpy(dtype=float)
+        hist_base.iloc[pos:end_pos] = np.maximum(blk_pred.to_numpy(dtype=float), 1.0)
         pos = end_pos
 
-    return hist_base.loc[target_index].clip(lower=1.0), fut_base.clip(lower=1.0)
+    return hist_base.loc[target_index], fut_base.clip(lower=1.0)
 
 
 @dataclass(frozen=True)
@@ -278,7 +285,10 @@ class CIPRRegForecaster:
                     )
                 else:
                     hb, fb = periodic_median_base(s, hist_cal, fut_cal, holiday_alpha=self.config.holiday_alpha)
-                mat[idx] = np.clip(np.log(np.maximum(s.to_numpy(dtype=float), 1.0) / hb.to_numpy(dtype=float)), -1.5, 1.5)
+                hb_arr = hb.to_numpy(dtype=float)
+                with np.errstate(invalid="ignore", divide="ignore"):
+                    res_arr = np.where(np.isfinite(hb_arr), np.clip(np.log(np.maximum(s.to_numpy(dtype=float), 1.0) / np.maximum(hb_arr, 1.0)), -1.5, 1.5), np.nan)
+                mat[idx] = res_arr
                 fut_bases[col] = fb.to_numpy(dtype=float)
             elif self.config.transform == "resid_champion":
                 hb, fb = champion_consistent_base(
@@ -323,9 +333,13 @@ class CIPRRegForecaster:
         X_enc_list, Y_norm_list = [], []
         lt_tr_list, mac_tr_list = [], []
 
+        valid_origins: list[int] = []
         for i in range(n_samples):
             xw = mat[:, i : i + L]
             yw = mat[:, i + L : i + L + horizon]
+            if not (np.isfinite(xw).all() and np.isfinite(yw).all()):
+                continue
+            valid_origins.append(i)
             feat_c, sh, sc = _encode_window_backbone(
                 xw, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=is_res
             )
@@ -337,8 +351,10 @@ class CIPRRegForecaster:
                 m_end = macro_aligned[i + L - 1]
                 m_prev = macro_aligned[max(0, i + L - 8)]
                 mac_tr_list.append(np.concatenate([m_end, m_end - m_prev]))
+        if len(valid_origins) < 5:
+            return np.zeros((C, horizon), dtype=float)
 
-        xw_te = mat[:, T - L : T]
+        xw_te = np.nan_to_num(mat[:, T - L : T], nan=0.0)
         feat_te_c, sh_te, sc_te = _encode_window_backbone(
             xw_te, self.config.backbone, self.config.strategy, self.config.kernel_size, is_residual_target=is_res
         )
@@ -364,10 +380,10 @@ class CIPRRegForecaster:
                     parts_tr.append(LT_tr[:, c, :])
                     parts_te.append(lt_te[c : c + 1, :])
             else:
-                parts_tr = [X_enc.reshape(n_samples, -1)]
+                parts_tr = [X_enc.reshape(len(valid_origins), -1)]
                 parts_te = [feat_te_c.reshape(1, -1)]
                 if LT_tr is not None and lt_te is not None:
-                    parts_tr.append(LT_tr.reshape(n_samples, -1))
+                    parts_tr.append(LT_tr.reshape(len(valid_origins), -1))
                     parts_te.append(lt_te.reshape(1, -1))
             if MAC_tr is not None and mac_te is not None:
                 parts_tr.append(MAC_tr)
@@ -383,10 +399,10 @@ class CIPRRegForecaster:
                 h_feats_tr, y_pool_tr, h_feats_te = [], [], []
                 for h in range(horizon):
                     step_val = h / float(max(horizon - 1, 1))
-                    step_tr = np.full((n_samples, 1), step_val, dtype=float)
+                    step_tr = np.full((len(valid_origins), 1), step_val, dtype=float)
                     step_te = np.array([[step_val]], dtype=float)
                     if self.config.use_calendar and cal_all is not None:
-                        h_feats_tr.append(np.hstack([X_base, cal_all[L + h : L + h + n_samples], step_tr]))
+                        h_feats_tr.append(np.hstack([X_base, cal_all[np.asarray(valid_origins, dtype=int) + L + h], step_tr]))
                         h_feats_te.append(np.hstack([x_te_base, cal_all[T + h : T + h + 1], step_te]))
                     else:
                         h_feats_tr.append(np.hstack([X_base, step_tr]))

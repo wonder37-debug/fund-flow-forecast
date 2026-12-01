@@ -12,6 +12,7 @@ from src.models.ci_prreg import (
     CIPRRegConfig,
     CIPRRegForecaster,
     _encode_window_backbone,
+    causal_forward_periodic_base,
     moving_average_decompose,
 )
 
@@ -165,3 +166,30 @@ def test_saved_ci_prreg_artifacts_if_present():
         assert (df["purchase"] > 0).all() and (df["redeem"] > 0).all()
         meta = json.loads(cfg_path.read_text())
         assert "selected_model" in meta and "submission_sha256" in meta
+
+
+def test_causal_forward_periodic_base_invariant_to_current_and_future_perturbation():
+    """For any day t (both warm-up and forward blocks), perturbing observations >= t must not change hist_base[t]."""
+    from src.data.champion import calendar_inputs
+
+    panel, future = _make_panel(grouped=False, n_days=140)
+    hc, fc = calendar_inputs(panel, future)
+    s_full = panel.xs("all", level="segment")["purchase"].copy()
+    # Target regime starts at day 30 so prior history exists before warm-up
+    target_idx = s_full.index[30:]
+
+    hb_clean, _ = causal_forward_periodic_base(s_full, hc, fc, target_idx)
+    assert np.isfinite(hb_clean.to_numpy()).all()
+
+    # Check both a warm-up day (offset 5) and a post-warmup forward-block day (offset 35)
+    for offset in (0, 5, 20, 35):
+        dt = target_idx[offset]
+        s_pert = s_full.copy()
+        s_pert.loc[s_pert.index >= dt] = s_pert.loc[s_pert.index >= dt] * 50.0 + 9e8
+        hb_pert, _ = causal_forward_periodic_base(s_pert, hc, fc, target_idx)
+        assert hb_pert.loc[dt] == pytest.approx(hb_clean.loc[dt], rel=0, abs=1e-9), f"Leakage at offset={offset} ({dt})"
+
+    # When no strictly prior observation exists (target starts at s_full[0]), day 0 must be NaN (never uses itself)
+    hb_from_start, _ = causal_forward_periodic_base(s_full, hc, fc, s_full.index)
+    assert np.isnan(hb_from_start.iloc[0])
+    assert np.isfinite(hb_from_start.iloc[1:]).all()

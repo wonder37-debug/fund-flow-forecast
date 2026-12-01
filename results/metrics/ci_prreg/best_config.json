@@ -21,11 +21,11 @@
     "causal_base": true,
     "holiday_alpha": 0.55
   },
-  "selection_cliff": 157.5796459161728,
-  "aug_month_cliff": 148.75710247472261,
-  "aug_weekly_cliff": 151.6824676243475,
-  "month_mean_cliff": 148.6973093687991,
-  "weekly_mean_cliff": 142.7266375485205,
-  "submission_sha256": "86c6a3a3f28eb4aeb9d889825e050d192869d861925d86565e3adfd3564cf709",
-  "elapsed_seconds": 48.97
+  "selection_cliff": 149.09574273170142,
+  "aug_month_cliff": 148.71304407146275,
+  "aug_weekly_cliff": 151.83318645013108,
+  "month_mean_cliff": 143.53161331772466,
+  "weekly_mean_cliff": 138.70152543366336,
+  "submission_sha256": "4ab048bce12877c97cf3c0f0228309e401246a2c8f59444842b4084cd9fe3bfb",
+  "elapsed_seconds": 52.53
 }
