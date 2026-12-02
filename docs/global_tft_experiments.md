@@ -58,3 +58,5 @@
 
 - [逐 seed、逐折逐日预测](../results/metrics/global_tft/daily.csv) · [逐折指标](../results/metrics/global_tft/fold_metrics.csv) · [逐 epoch 损失、学习率、资源与耗时](../results/metrics/global_tft/epochs.csv)
 - [特殊日期](../results/metrics/global_tft/special_days.csv) · [9 月逐 seed 输出](../results/metrics/global_tft/september_seeds.csv) · [竞赛格式 CSV](../results/submissions/global_tft/best.csv)，SHA256 为 `600b6719354e84b3cabc74d7efc8ed7290f6eb9d52d71b97bc65ff2217ea0516`。
+
+[续研报告：8 月低估诊断、金额加权与五 seed 复训](global_tft_followup.md)
