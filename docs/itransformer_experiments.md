@@ -130,10 +130,19 @@
 ## 6. 局限性与保留的修复前后产物清单
 
 1. **底座历史残差口径**：沿用 PR #11 口径，`causal_forward_periodic_base` 历史训练期为 14 天分块严格前向构造（前 21 天严格 `< t` 预热），与 30 天部署预测步长存在差异；`champion_consistent_base` 仍基于 `<= cutoff` 历史拟合。
-2. **产出文件清单（保留修复前后完整对照）**：
-   - 模型与依赖：`src/models/itransformer.py`、`requirements-itransformer.txt`
-   - 实验与测试：`experiments/itransformer.py`、`tests/test_itransformer.py`
-   - 修复前快照：`results/metrics/itransformer/pre_fix_summary.csv`、`pre_fix_best_config.json`、`results/submissions/itransformer/best_pre_fix_seed42.csv`
-   - 修复后及多种子成果：`results/metrics/itransformer/`（`summary.csv`、`fold_metrics.csv`、`ablation.csv`、`train_log.csv`、`daily_backtest.csv`、`september_comparison.csv`、`multiseed_fold_metrics.csv`、`multiseed_summary.csv`、`multiseed_september.csv`、`best_config.json`、`reproducibility.json`、`softs_pr12_ref.csv`）
-   - 最新 9 月提交文件：`results/submissions/itransformer/best.csv`
+2. **一键复现命令与独立锁定依赖**：
+   ```bash
+   # 安装独立锁定依赖（不改动 requirements-stage3.txt 等公共依赖）
+   pip install -r requirements-itransformer.txt --extra-index-url https://download.pytorch.org/whl/cpu
+   # 一键复现全量单 seed 消融、三 seed 验证（42/1024/2024）、逐日回测、最终选型与 9 月提交文件
+   python3 -m experiments.itransformer --raw "Purchase Redemption Data"
+   ```
+   已实测从头运行上述单条命令（总耗时 `442.2s`）即可逐比特复现当前最终选型（`a4_resid_periodic_nonorm_no_cross_target`, `3seed_avg`, `selection_cliff=146.80`）及 `results/submissions/itransformer/best.csv`（SHA256 `1377a2c3ab28...`）。
+3. **单 seed vs 多 seed 产出文件清晰区分（保留修复前后完整对照，供 Stage 7 复用）**：
+   - 模型与独立锁定依赖：`src/models/itransformer.py`、`requirements-itransformer.txt`
+   - 实验入口与测试：`experiments/itransformer.py`、`tests/test_itransformer.py`
+   - **单 seed（`seed=42`，28 变体 + 8 固定对照）指标与逐日预测**：`results/metrics/itransformer/summary.csv`、`fold_metrics.csv`、`ablation.csv`、`train_log.csv`、`daily_backtest.csv`
+   - **多 seed（`42 / 1024 / 2024` 及 `seed_avg`，5 核心模型）指标与完整逐日预测**：`results/metrics/itransformer/multiseed_summary.csv`、`multiseed_fold_metrics.csv`、`multiseed_daily_backtest.csv`（含各 seed 及 `seed_avg` 11 折逐日预测，直接供 Stage 7 分目标选型、误差分析与集成使用）、`multiseed_september.csv`
+   - **最终选型与可复现元数据**：`results/metrics/itransformer/best_config.json`、`reproducibility.json`、`september_comparison.csv`、`results/submissions/itransformer/best.csv`
+   - **修复前快照保留**：`results/metrics/itransformer/pre_fix_summary.csv`、`pre_fix_best_config.json`、`results/submissions/itransformer/best_pre_fix_seed42.csv`
    - 中文实验报告：`docs/itransformer_experiments.md`

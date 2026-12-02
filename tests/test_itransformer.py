@@ -288,3 +288,87 @@ def test_stage65_multiseed_and_prefix_artifacts():
     ab = pd.read_csv(out / "ablation.csv").set_index("model")
     assert ab.loc["a4_resid_periodic_nonorm_no_cross_target", "param_count"] == ab.loc["a4_resid_periodic_nonorm_no_cross_target", "parent_param_count"]
     assert ab.loc["a4_resid_periodic_nonorm_diag", "param_count"] == ab.loc["a4_resid_periodic_nonorm_diag", "parent_param_count"]
+
+
+def test_stage65_daily_recomputation_seed_avg_selection_and_sha256():
+    """Verify daily->fold/summary metric recomputation, 3-seed average identity, final selection, and SHA256 (torch-free)."""
+    import hashlib
+    import json
+    from pathlib import Path
+    import numpy as np
+    import pandas as pd
+
+    from experiments.stage4 import fold_windows, summarize_fold
+
+    root = Path(__file__).resolve().parents[1]
+    out = root / "results/metrics/itransformer"
+    sub = root / "results/submissions/itransformer/best.csv"
+
+    ms_daily = pd.read_csv(out / "multiseed_daily_backtest.csv")
+    ms_folds = pd.read_csv(out / "multiseed_fold_metrics.csv")
+    ms_summary = pd.read_csv(out / "multiseed_summary.csv")
+    ms_sep = pd.read_csv(out / "multiseed_september.csv", index_col=0)
+    best_cfg = json.loads((out / "best_config.json").read_text())
+    repro = json.loads((out / "reproducibility.json").read_text())
+
+    # 1. Recompute fold metrics directly from multiseed_daily_backtest.csv and verify exact match
+    ms_folds_idx = ms_folds.set_index(["model", "seed", "fold"])
+    for (model, seed, fold), grp in ms_daily.groupby(["model", "seed", "fold"]):
+        truth = grp[["purchase_actual", "redeem_actual"]].to_numpy(dtype=float)
+        pred = grp[["purchase", "redeem"]].to_numpy(dtype=float)
+        recomp = summarize_fold(truth, pred)
+        row = ms_folds_idx.loc[(model, str(seed), fold)]
+        for k in ["cliff", "purchase_cliff", "redeem_cliff"]:
+            assert abs(float(row[k]) - float(recomp[k])) < 1e-3, f"Mismatch {model}/{seed}/{fold}/{k}"
+        p_mape = float(np.mean(np.abs(pred[:, 0] / truth[:, 0] - 1.0)))
+        r_mape = float(np.mean(np.abs(pred[:, 1] / truth[:, 1] - 1.0)))
+        assert abs(float(row["purchase_mape"]) - p_mape) < 1e-4
+        assert abs(float(row["redeem_mape"]) - r_mape) < 1e-4
+
+    # 2. Verify 3-seed average daily predictions equal exact mean of seeds (42, 1024, 2024)
+    learned_ms_models = [
+        "a4_resid_periodic_nonorm",
+        "a4_resid_periodic",
+        "a4_resid_periodic_nonorm_no_cross_target",
+        "a4_resid_periodic_nonorm_diag",
+    ]
+    for m in learned_ms_models:
+        sub_m = ms_daily[ms_daily["model"] == m]
+        for fold, fgrp in sub_m.groupby("fold"):
+            s_frames = [
+                fgrp[fgrp["seed"].astype(str) == sd].sort_values("report_date")[["purchase", "redeem"]].to_numpy()
+                for sd in ("42", "1024", "2024")
+            ]
+            avg_expected = sum(s_frames) / 3.0
+            avg_actual = fgrp[fgrp["seed"].astype(str) == "seed_avg"].sort_values("report_date")[["purchase", "redeem"]].to_numpy()
+            assert np.allclose(avg_expected, avg_actual, rtol=1e-5, atol=1.0), f"3-seed avg mismatch: {m}/{fold}"
+
+        # Also verify September 3-seed average consistency
+        for target in ("purchase", "redeem"):
+            exp_sep = (ms_sep[f"{m}_s42_{target}"] + ms_sep[f"{m}_s1024_{target}"] + ms_sep[f"{m}_s2024_{target}"]) / 3.0
+            assert np.allclose(exp_sep.to_numpy(), ms_sep[f"{m}_avg_{target}"].to_numpy(), rtol=1e-5, atol=1.0)
+
+    # 3. Recompute mature selection_cliff (50% 3 month folds + 50% 2 weekly folds) & verify final selection
+    windows = fold_windows()
+    mature = [k for k, (_, d) in windows.items() if d[-1] <= pd.Timestamp("2014-07-31")]
+    ms_avg_scores = {}
+    for m in learned_ms_models:
+        grp = ms_folds[(ms_folds["model"] == m) & (ms_folds["seed"].astype(str) == "seed_avg") & (ms_folds["fold"].isin(mature))]
+        sc = float(grp.groupby("family")["cliff"].mean().mean())
+        ms_avg_scores[m] = sc
+        row_s = ms_summary[(ms_summary["model"] == m) & (ms_summary["seed"].astype(str) == "seed_avg")].iloc[0]
+        assert abs(float(row_s["selection_cliff"]) - sc) < 1e-4
+
+    expected_winner = max(ms_avg_scores, key=ms_avg_scores.get)
+    assert best_cfg["selected_model"] == expected_winner
+    assert best_cfg["selection_mode"] == "3seed_avg"
+    assert abs(float(best_cfg["selection_cliff"]) - ms_avg_scores[expected_winner]) < 1e-4
+
+    # 4. Verify submission CSV matches selected model's September 3-seed average & SHA256
+    df_sub = pd.read_csv(sub, header=None, names=["report_date", "purchase", "redeem"])
+    assert np.allclose(df_sub["purchase"].to_numpy(), ms_sep[f"{expected_winner}_avg_purchase"].to_numpy(), rtol=1e-5, atol=2.0)
+    assert np.allclose(df_sub["redeem"].to_numpy(), ms_sep[f"{expected_winner}_avg_redeem"].to_numpy(), rtol=1e-5, atol=2.0)
+
+    actual_sha = hashlib.sha256(sub.read_bytes()).hexdigest()
+    assert actual_sha == best_cfg["submission_sha256"]
+    assert actual_sha == repro["submission_sha256"]

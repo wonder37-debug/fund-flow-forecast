@@ -2,10 +2,18 @@
 
 Reuses the repository's point-in-time data interfaces (`src.data.champion`),
 11 rolling evaluation windows (`experiments.stage4.fold_windows`), and
-strict pre-2014-07-31 development selection protocol with August holdout.
+strict pre-2014-07-31 development selection protocol (50% 3 mature month folds +
+50% 2 mature weekly folds) with August holdout.
 Includes Stage 5.2, Gemini V1, ChampionBaseline (orig/repair), Chronos-2 (LB 99.1412),
 TabPFN-TS (LB 112.2319), CI/PRReg (LB 104.7471), SOFTS (LB 97.0927), and pure statistical
-bases as fixed controls. No cross-model ensembling is performed.
+bases as fixed controls.
+
+Single-command reproduction:
+    python3 -m experiments.itransformer --raw "Purchase Redemption Data"
+
+Runs both the single-seed (seed=42) full ablation sweep and the 3-seed (42, 1024, 2024)
+verification study, saving clearly separated single-seed and multi-seed metrics & daily
+backtest predictions, then selects the final standalone model without cross-model ensembling.
 """
 from __future__ import annotations
 
@@ -14,7 +22,7 @@ import hashlib
 import importlib.metadata
 import json
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +38,15 @@ OUT = ROOT / "results/metrics/itransformer"
 RAW = ROOT / "Purchase Redemption Data"
 SUB = ROOT / "results/submissions/itransformer/best.csv"
 
+MULTISEED_SEEDS: tuple[int, ...] = (42, 1024, 2024)
+MULTISEED_MODELS: tuple[str, ...] = (
+    "base_periodic_only",
+    "a4_resid_periodic_nonorm",
+    "a4_resid_periodic",
+    "a4_resid_periodic_nonorm_no_cross_target",
+    "a4_resid_periodic_nonorm_diag",
+)
+
 # Pure statistical bases (zero-residual controls to isolate iTransformer residual contribution)
 BASE_ONLY_SPECS: dict[str, tuple[ITransformerConfig, str | None, str]] = {
     "base_periodic_only": (
@@ -44,9 +61,9 @@ BASE_ONLY_SPECS: dict[str, tuple[ITransformerConfig, str | None, str]] = {
     ),
 }
 
-# Strict single-factor paired ablations (config, parent_for_paired_delta, stage_group)
+# Paired ablations & controlled comparisons (config, parent_for_paired_delta, stage_group)
 EXPERIMENT_SPECS: dict[str, tuple[ITransformerConfig, str | None, str]] = {
-    # 1. Core baselines: Official iTransformer vs Lightweight small-sample vs No-Attention control
+    # 1. Core baselines: Official-architecture baseline vs Lightweight small-sample vs No-Attention control
     "m1_official_base": (
         ITransformerConfig(
             d_model=128, n_heads=4, e_layers=2, d_ff=256, dropout=0.1,
@@ -122,7 +139,7 @@ EXPERIMENT_SPECS: dict[str, tuple[ITransformerConfig, str | None, str]] = {
         "a3_decomp_grouped",
         "ablation_decomp",
     ),
-    # 5. Direct vs Statistical base residuals (paired vs pure stat bases & no-attention control)
+    # 5. Direct vs Statistical base residuals (paired vs pure stat bases, norm & attention controls)
     "a4_resid_periodic": (
         ITransformerConfig(use_calendar=True, transform="resid_periodic"),
         "base_periodic_only",
@@ -236,7 +253,7 @@ def sha256_file(path: Path) -> str:
 
 
 def collect_reproducibility(raw_dir: Path) -> dict:
-    pkgs = ["torch", "numpy", "pandas", "scipy", "scikit-learn", "statsmodels"]
+    pkgs = ["torch", "numpy", "pandas", "scipy", "scikit-learn", "statsmodels", "pytest"]
     versions = {}
     for p in pkgs:
         try:
@@ -253,6 +270,9 @@ def collect_reproducibility(raw_dir: Path) -> dict:
         "deterministic": True,
         "torch_required": True,
         "device": "cpu",
+        "reproduce_command": 'python3 -m experiments.itransformer --raw "Purchase Redemption Data"',
+        "requirements_file": "requirements-itransformer.txt",
+        "multiseed_seeds": list(MULTISEED_SEEDS),
         "dependencies": versions,
         "data_sha256": {fn: sha256_file(raw_dir / fn) for fn in data_files if (raw_dir / fn).exists()},
     }
@@ -263,7 +283,7 @@ def development_scores(metrics: pd.DataFrame, windows: dict, col: str = "cliff")
     return metrics.loc[metrics.fold.isin(mature)].groupby(["model", "family"])[col].mean().groupby("model").mean()
 
 
-def load_fixed_controls(windows: dict, cols: list[str]) -> pd.DataFrame:
+def load_fixed_controls(windows: dict, cols: list[str], out_dir: Path = OUT) -> pd.DataFrame:
     """Load all 8 fixed controls: Stage 5.2, Gemini V1, Champion (orig/repair), Chronos-2, TabPFN-TS, CI/PRReg, SOFTS."""
     frames = []
     valid_keys = {(f, fam) for f, (fam, _) in windows.items()}
@@ -298,7 +318,9 @@ def load_fixed_controls(windows: dict, cols: list[str]) -> pd.DataFrame:
     cip = pd.read_csv(ROOT / "results/metrics/ci_prreg/fold_metrics.csv")
     frames.append(_align(cip, "a5_prreg_resid_L14", "ref_ci_prreg"))
 
-    softs_path = OUT / "softs_pr12_ref.csv"
+    softs_path = out_dir / "softs_pr12_ref.csv"
+    if not softs_path.exists():
+        softs_path = OUT / "softs_pr12_ref.csv"
     if softs_path.exists():
         sft = pd.read_csv(softs_path)
         frames.append(_align(sft, "ref_softs", "ref_softs"))
@@ -355,152 +377,6 @@ def run_backtest(
     return pd.DataFrame(scores), pd.concat(predictions), pd.DataFrame(logs)
 
 
-def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
-    t0 = time.time()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    sub_path.parent.mkdir(parents=True, exist_ok=True)
-
-    repro = collect_reproducibility(raw_dir)
-    ledger, actual = load_ledger(raw_dir)
-    macro = load_macro_series(raw_dir)
-    windows = fold_windows()
-
-    all_specs = {**BASE_ONLY_SPECS, **EXPERIMENT_SPECS}
-    all_m, all_d, train_log = run_backtest(ledger, actual, macro, windows, all_specs)
-    train_log.to_csv(out_dir / "train_log.csv", index=False)
-
-    # Strictly select best standalone iTransformer model on mature windows (<= 2014-07-31)
-    learned_m = all_m.loc[all_m["model"].isin(EXPERIMENT_SPECS.keys())].copy()
-    dev_total = development_scores(learned_m, windows, col="cliff")
-    best_model = str(dev_total.idxmax())
-    print(f"[DEV SELECT] Best Standalone iTransformer: {best_model} (selection_cliff={dev_total[best_model]:.2f})", flush=True)
-
-    controls = load_fixed_controls(windows, list(all_m.columns))
-    full_metrics = pd.concat([all_m, controls], ignore_index=True)
-    full_metrics.to_csv(out_dir / "fold_metrics.csv", index=False, float_format="%.6f")
-    all_d.to_csv(out_dir / "daily_backtest.csv", float_format="%.4f")
-
-    summary = full_metrics.groupby(["model", "family"]).mean(numeric_only=True).unstack("family")
-    summary.columns = ["_".join(k) for k in summary.columns]
-    summary["selection_cliff"] = development_scores(full_metrics, windows, col="cliff")
-    summary["selection_p_cliff"] = development_scores(full_metrics, windows, col="purchase_cliff")
-    summary["selection_r_cliff"] = development_scores(full_metrics, windows, col="redeem_cliff")
-
-    aug_m = full_metrics.loc[full_metrics["fold"] == "month_2014-08"].set_index("model")
-    aug_w = full_metrics.loc[full_metrics["fold"] == "weekly_2014-08-02"].set_index("model")
-    summary["aug_month_cliff"] = aug_m["cliff"]
-    summary["aug_month_p_cliff"] = aug_m["purchase_cliff"]
-    summary["aug_month_r_cliff"] = aug_m["redeem_cliff"]
-    summary["aug_weekly_cliff"] = aug_w["cliff"]
-
-    # Attach parameter count and total CPU runtime from train_log
-    log_agg = train_log.groupby("model").agg(
-        param_count=("param_count", "max"),
-        mean_train_samples=("train_samples", "mean"),
-        mean_final_loss=("final_loss", "mean"),
-        total_cpu_seconds=("cpu_seconds", "sum"),
-    )
-    summary = summary.join(log_agg)
-    summary["selected"] = summary.index == best_model
-    summary = summary.sort_values("selection_cliff", ascending=False)
-    summary.to_csv(out_dir / "summary.csv", float_format="%.6f")
-
-    # Paired ablation table relative to parent
-    ab_rows = []
-    for name, (_, parent, group) in EXPERIMENT_SPECS.items():
-        if parent is None:
-            continue
-        ab_rows.append(
-            {
-                "model": name,
-                "parent": parent,
-                "group": group,
-                "param_count": int(log_agg.loc[name, "param_count"]),
-                "parent_param_count": int(log_agg.loc[parent, "param_count"]) if parent in log_agg.index else 0,
-                "total_cpu_seconds": round(float(log_agg.loc[name, "total_cpu_seconds"]), 3),
-                "delta_selection_cliff": float(summary.loc[name, "selection_cliff"] - summary.loc[parent, "selection_cliff"]),
-                "delta_aug_month": float(summary.loc[name, "aug_month_cliff"] - summary.loc[parent, "aug_month_cliff"]),
-                "delta_month_mean": float(summary.loc[name, "cliff_month"] - summary.loc[parent, "cliff_month"]),
-                "delta_weekly_mean": float(summary.loc[name, "cliff_weekly"] - summary.loc[parent, "cliff_weekly"]),
-            }
-        )
-    pd.DataFrame(ab_rows).to_csv(out_dir / "ablation.csv", index=False, float_format="%.4f")
-
-    # Generate September 2014 predictions
-    cutoff_sep = actual.index[-1]
-    panels_sep: dict[tuple[bool, bool], pd.DataFrame] = {}
-    sep_logs = []
-
-    def _predict_sep(model_name: str) -> pd.DataFrame:
-        cfg = all_specs[model_name][0]
-        key = (cfg.grouped, cfg.clean)
-        if key not in panels_sep:
-            panels_sep[key] = daily_panel(ledger, cutoff_sep, grouped=cfg.grouped, clean=cfg.clean)
-        f = ITransformerForecaster(cfg, macro_df=macro)
-        pred, _ = f.predict(panels_sep[key], SUBMISSION_DATES)
-        sep_logs.append({"model": model_name, **f.last_train_stats})
-        return pred
-
-    best_sep = _predict_sep(best_model)
-    official_sep = _predict_sep("m1_official_base")
-    light_sep = _predict_sep("m2_light_base")
-    base_per_sep = _predict_sep("base_periodic_only")
-    enhanced_sep = _predict_sep("a6_enhanced")
-    write_submission(best_sep.reset_index(), sub_path, raw_dir / "comp_predict_table.csv")
-
-    panel_base = daily_panel(ledger, cutoff_sep, grouped=False, clean=True)
-    comp = calendar_inputs(panel_base, SUBMISSION_DATES)[1][
-        ["weekday", "is_workday", "is_holiday", "is_makeup_workday", "days_to_holiday"]
-    ].copy()
-
-    def _load_sub_col(path: Path, prefix: str) -> pd.DataFrame:
-        df = pd.read_csv(path, header=None, names=["report_date", f"{prefix}_purchase", f"{prefix}_redeem"])
-        df["report_date"] = pd.to_datetime(df["report_date"], format="%Y%m%d")
-        return df.set_index("report_date")
-
-    comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv", "stage52"))
-    comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage61/tabpfn_ts.csv", "tabpfn_ts"))
-    comp = comp.join(_load_sub_col(ROOT / "results/submissions/ci_prreg/best.csv", "ci_prreg"))
-    comp = comp.join(_load_sub_col(ROOT / "results/submissions/chronos2/best.csv", "chronos2"))
-    comp = comp.join(base_per_sep.add_prefix("base_periodic_"))
-    comp = comp.join(official_sep.add_prefix("official_base_"))
-    comp = comp.join(light_sep.add_prefix("light_base_"))
-    comp = comp.join(enhanced_sep.add_prefix("enhanced_"))
-    comp = comp.join(best_sep.add_prefix("itransformer_best_"))
-    comp.to_csv(out_dir / "september_comparison.csv", float_format="%.2f")
-
-    repro["submission_sha256"] = sha256_file(sub_path)
-    (out_dir / "reproducibility.json").write_text(json.dumps(repro, indent=2, ensure_ascii=False))
-
-    best_cfg_payload = {
-        "selected_model": best_model,
-        "selected_config": asdict(EXPERIMENT_SPECS[best_model][0]),
-        "param_count": int(log_agg.loc[best_model, "param_count"]),
-        "total_cpu_seconds_11folds": round(float(log_agg.loc[best_model, "total_cpu_seconds"]), 3),
-        "selection_cliff": float(summary.loc[best_model, "selection_cliff"]),
-        "aug_month_cliff": float(summary.loc[best_model, "aug_month_cliff"]),
-        "aug_weekly_cliff": float(summary.loc[best_model, "aug_weekly_cliff"]),
-        "month_mean_cliff": float(summary.loc[best_model, "cliff_month"]),
-        "weekly_mean_cliff": float(summary.loc[best_model, "cliff_weekly"]),
-        "september_train_logs": sep_logs,
-        "submission_sha256": repro["submission_sha256"],
-        "elapsed_seconds": round(time.time() - t0, 2),
-    }
-    (out_dir / "best_config.json").write_text(json.dumps(best_cfg_payload, indent=2, ensure_ascii=False))
-    print(f"[DONE] Total elapsed: {time.time() - t0:.1f}s | Submission saved to {sub_path}", flush=True)
-
-
-
-MULTISEED_SEEDS: tuple[int, ...] = (42, 1024, 2024)
-MULTISEED_MODELS: tuple[str, ...] = (
-    "base_periodic_only",
-    "a4_resid_periodic_nonorm",
-    "a4_resid_periodic",
-    "a4_resid_periodic_nonorm_no_cross_target",
-    "a4_resid_periodic_nonorm_diag",
-)
-
-
 def run_multiseed_study(
     ledger: pd.DataFrame,
     actual: pd.DataFrame,
@@ -508,16 +384,20 @@ def run_multiseed_study(
     windows: dict,
     out_dir: Path = OUT,
     seeds: tuple[int, ...] = MULTISEED_SEEDS,
-) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.DataFrame]]:
-    """Run multi-seed verification (42, 1024, 2024) on core models and compute seed-averaged predictions."""
-    from dataclasses import replace
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, pd.DataFrame]]:
+    """Run multi-seed verification (42, 1024, 2024) on core models.
 
+    Saves per-seed and seed-averaged fold metrics (`multiseed_fold_metrics.csv`),
+    summary (`multiseed_summary.csv`), complete daily backtest predictions
+    (`multiseed_daily_backtest.csv`), and September forecasts (`multiseed_september.csv`).
+    """
     all_specs = {**BASE_ONLY_SPECS, **EXPERIMENT_SPECS}
     fold_rows = []
-    # pred_store[(model, fold)] = list of DataFrames across seeds
+    daily_frames = []
     pred_store: dict[tuple[str, str], list[pd.DataFrame]] = {}
 
     for fold, (family, dates) in windows.items():
+        t_fold = time.time()
         cutoff = dates[0] - pd.Timedelta(days=1)
         truth = actual.loc[dates, ["purchase", "redeem"]]
         panel = daily_panel(ledger, cutoff, grouped=False, clean=True)
@@ -542,9 +422,12 @@ def run_multiseed_study(
                         **f.last_train_stats,
                     )
                 )
+                daily_frames.append(
+                    pred.join(truth, rsuffix="_actual").assign(fold=fold, model=mname, seed=str(sd))
+                )
                 pred_store.setdefault((mname, fold), []).append(pred)
 
-            # Seed-averaged prediction for learned models (same architecture averaged over 3 seeds)
+            # Seed-averaged prediction for learned models (same architecture averaged over seeds)
             if not base_cfg.base_only:
                 avg_pred = sum(pred_store[(mname, fold)]) / len(seed_list)
                 err = (avg_pred / truth - 1.0).abs()
@@ -563,11 +446,16 @@ def run_multiseed_study(
                         cpu_seconds=float(np.sum([r["cpu_seconds"] for r in fold_rows[-len(seed_list):]])),
                     )
                 )
+                daily_frames.append(
+                    avg_pred.join(truth, rsuffix="_actual").assign(fold=fold, model=mname, seed="seed_avg")
+                )
+        print(f"[MULTISEED FOLD] {fold:18s} done in {time.time() - t_fold:.1f}s", flush=True)
 
     ms_folds = pd.DataFrame(fold_rows)
+    ms_daily = pd.concat(daily_frames)
     ms_folds.to_csv(out_dir / "multiseed_fold_metrics.csv", index=False, float_format="%.6f")
+    ms_daily.to_csv(out_dir / "multiseed_daily_backtest.csv", float_format="%.4f")
 
-    # Summarize per-seed, 3-seed mean/std, and seed_avg
     mature = [k for k, (_, d) in windows.items() if d[-1] <= pd.Timestamp("2014-07-31")]
     sum_rows = []
     for (mname, sd), grp in ms_folds.groupby(["model", "seed"], sort=False):
@@ -622,7 +510,172 @@ def run_multiseed_study(
             sep_frames[f"{mname}__s42"] = preds_m[0]
             sep_frames[f"{mname}__avg"] = avg_sep
     sep_out.to_csv(out_dir / "multiseed_september.csv", float_format="%.2f")
-    return ms_folds, ms_summary, sep_frames
+    return ms_folds, ms_summary, ms_daily, sep_frames
+
+
+def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
+    t0 = time.time()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sub_path.parent.mkdir(parents=True, exist_ok=True)
+
+    repro = collect_reproducibility(raw_dir)
+    ledger, actual = load_ledger(raw_dir)
+    macro = load_macro_series(raw_dir)
+    windows = fold_windows()
+
+    # Phase A: Full single-seed (seed=42) 11-fold ablation sweep
+    all_specs = {**BASE_ONLY_SPECS, **EXPERIMENT_SPECS}
+    all_m, all_d, train_log = run_backtest(ledger, actual, macro, windows, all_specs)
+    train_log.to_csv(out_dir / "train_log.csv", index=False)
+
+    learned_m = all_m.loc[all_m["model"].isin(EXPERIMENT_SPECS.keys())].copy()
+    dev_total = development_scores(learned_m, windows, col="cliff")
+    best_single_model = str(dev_total.idxmax())
+    best_single_score = float(dev_total[best_single_model])
+    print(f"[SINGLE-SEED SELECT] Best seed=42 model: {best_single_model} (selection_cliff={best_single_score:.2f})", flush=True)
+
+    controls = load_fixed_controls(windows, list(all_m.columns), out_dir=out_dir)
+    full_metrics = pd.concat([all_m, controls], ignore_index=True)
+    full_metrics.to_csv(out_dir / "fold_metrics.csv", index=False, float_format="%.6f")
+    all_d.to_csv(out_dir / "daily_backtest.csv", float_format="%.4f")
+
+    summary = full_metrics.groupby(["model", "family"]).mean(numeric_only=True).unstack("family")
+    summary.columns = ["_".join(k) for k in summary.columns]
+    summary["selection_cliff"] = development_scores(full_metrics, windows, col="cliff")
+    summary["selection_p_cliff"] = development_scores(full_metrics, windows, col="purchase_cliff")
+    summary["selection_r_cliff"] = development_scores(full_metrics, windows, col="redeem_cliff")
+
+    aug_m = full_metrics.loc[full_metrics["fold"] == "month_2014-08"].set_index("model")
+    aug_w = full_metrics.loc[full_metrics["fold"] == "weekly_2014-08-02"].set_index("model")
+    summary["aug_month_cliff"] = aug_m["cliff"]
+    summary["aug_month_p_cliff"] = aug_m["purchase_cliff"]
+    summary["aug_month_r_cliff"] = aug_m["redeem_cliff"]
+    summary["aug_weekly_cliff"] = aug_w["cliff"]
+
+    log_agg = train_log.groupby("model").agg(
+        param_count=("param_count", "max"),
+        mean_train_samples=("train_samples", "mean"),
+        mean_final_loss=("final_loss", "mean"),
+        total_cpu_seconds=("cpu_seconds", "sum"),
+    )
+    summary = summary.join(log_agg)
+
+    # Phase B: Multi-seed (42, 1024, 2024) verification & seed-averaged prediction study
+    _, ms_summary, _, sep_frames = run_multiseed_study(ledger, actual, macro, windows, out_dir=out_dir)
+    ms_avg_only = ms_summary[ms_summary["seed"] == "seed_avg"].set_index("model")
+    best_ms_model = str(ms_avg_only["selection_cliff"].idxmax())
+    best_ms_score = float(ms_avg_only.loc[best_ms_model, "selection_cliff"])
+    print(f"[MULTISEED SELECT] Best 3-seed-avg model: {best_ms_model} (selection_cliff={best_ms_score:.2f})", flush=True)
+
+    # Final unified selection (strictly on <= 2014-07-31 mature windows, no cross-model ensembling)
+    cutoff_sep = actual.index[-1]
+    panels_sep: dict[tuple[bool, bool], pd.DataFrame] = {}
+
+    def _predict_sep_single(model_name: str) -> pd.DataFrame:
+        cfg = all_specs[model_name][0]
+        key = (cfg.grouped, cfg.clean)
+        if key not in panels_sep:
+            panels_sep[key] = daily_panel(ledger, cutoff_sep, grouped=cfg.grouped, clean=cfg.clean)
+        pred, _ = ITransformerForecaster(cfg, macro_df=macro).predict(panels_sep[key], SUBMISSION_DATES)
+        return pred
+
+    if best_ms_score >= best_single_score:
+        final_model = best_ms_model
+        final_mode = "3seed_avg"
+        final_sep = sep_frames[f"{best_ms_model}__avg"]
+        final_sel = best_ms_score
+        final_aug = float(ms_avg_only.loc[best_ms_model, "aug_month_cliff"])
+        final_aug_w = float(ms_avg_only.loc[best_ms_model, "aug_weekly_cliff"])
+        final_mon = float(ms_avg_only.loc[best_ms_model, "cliff_month"])
+        final_wk = float(ms_avg_only.loc[best_ms_model, "cliff_weekly"])
+    else:
+        final_model = best_single_model
+        final_mode = "single_seed42"
+        final_sep = _predict_sep_single(best_single_model)
+        final_sel = best_single_score
+        final_aug = float(summary.loc[best_single_model, "aug_month_cliff"])
+        final_aug_w = float(summary.loc[best_single_model, "aug_weekly_cliff"])
+        final_mon = float(summary.loc[best_single_model, "cliff_month"])
+        final_wk = float(summary.loc[best_single_model, "cliff_weekly"])
+
+    summary["selected_single_seed42"] = summary.index == best_single_model
+    summary["selected"] = summary.index == final_model
+    summary = summary.sort_values("selection_cliff", ascending=False)
+    summary.to_csv(out_dir / "summary.csv", float_format="%.6f")
+
+    ab_rows = []
+    for name, (_, parent, group) in EXPERIMENT_SPECS.items():
+        if parent is None:
+            continue
+        ab_rows.append(
+            {
+                "model": name,
+                "parent": parent,
+                "group": group,
+                "param_count": int(log_agg.loc[name, "param_count"]),
+                "parent_param_count": int(log_agg.loc[parent, "param_count"]) if parent in log_agg.index else 0,
+                "total_cpu_seconds": round(float(log_agg.loc[name, "total_cpu_seconds"]), 3),
+                "delta_selection_cliff": float(summary.loc[name, "selection_cliff"] - summary.loc[parent, "selection_cliff"]),
+                "delta_aug_month": float(summary.loc[name, "aug_month_cliff"] - summary.loc[parent, "aug_month_cliff"]),
+                "delta_month_mean": float(summary.loc[name, "cliff_month"] - summary.loc[parent, "cliff_month"]),
+                "delta_weekly_mean": float(summary.loc[name, "cliff_weekly"] - summary.loc[parent, "cliff_weekly"]),
+            }
+        )
+    pd.DataFrame(ab_rows).to_csv(out_dir / "ablation.csv", index=False, float_format="%.4f")
+
+    # Write final September submission & comparison table
+    write_submission(final_sep.reset_index(), sub_path, raw_dir / "comp_predict_table.csv")
+
+    panel_base = daily_panel(ledger, cutoff_sep, grouped=False, clean=True)
+    comp = calendar_inputs(panel_base, SUBMISSION_DATES)[1][
+        ["weekday", "is_workday", "is_holiday", "is_makeup_workday", "days_to_holiday"]
+    ].copy()
+
+    def _load_sub_col(path: Path, prefix: str) -> pd.DataFrame:
+        df = pd.read_csv(path, header=None, names=["report_date", f"{prefix}_purchase", f"{prefix}_redeem"])
+        df["report_date"] = pd.to_datetime(df["report_date"], format="%Y%m%d")
+        return df.set_index("report_date")
+
+    comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv", "stage52"))
+    comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage61/tabpfn_ts.csv", "tabpfn_ts"))
+    comp = comp.join(_load_sub_col(ROOT / "results/submissions/ci_prreg/best.csv", "ci_prreg"))
+    comp = comp.join(_load_sub_col(ROOT / "results/submissions/chronos2/best.csv", "chronos2"))
+    comp = comp.join(sep_frames["base_periodic_only__single"].add_prefix("base_periodic_"))
+    comp = comp.join(_predict_sep_single("m1_official_base").add_prefix("official_base_"))
+    comp = comp.join(_predict_sep_single("m2_light_base").add_prefix("light_base_"))
+    comp = comp.join(_predict_sep_single("a6_enhanced").add_prefix("enhanced_"))
+    comp = comp.join(sep_frames["a4_resid_periodic_nonorm__s42"].add_prefix("itransformer_pre_fix_s42_"))
+    comp = comp.join(sep_frames["a4_resid_periodic_nonorm_no_cross_target__avg"].add_prefix("nonorm_no_cross_target_avg_"))
+    comp = comp.join(final_sep.add_prefix("itransformer_best_"))
+    comp.to_csv(out_dir / "september_comparison.csv", float_format="%.2f")
+
+    repro["submission_sha256"] = sha256_file(sub_path)
+    (out_dir / "reproducibility.json").write_text(json.dumps(repro, indent=2, ensure_ascii=False))
+
+    best_cfg_payload = {
+        "selected_model": final_model,
+        "selection_mode": final_mode,
+        "seeds": list(MULTISEED_SEEDS) if final_mode == "3seed_avg" else [42],
+        "selected_config": asdict(EXPERIMENT_SPECS[final_model][0]),
+        "param_count": int(log_agg.loc[final_model, "param_count"]),
+        "selection_cliff": final_sel,
+        "aug_month_cliff": final_aug,
+        "aug_weekly_cliff": final_aug_w,
+        "month_mean_cliff": final_mon,
+        "weekly_mean_cliff": final_wk,
+        "single_seed42_best_model": best_single_model,
+        "single_seed42_selection_cliff": best_single_score,
+        "pre_fix_selected_model": "a4_resid_periodic_nonorm",
+        "pre_fix_selection_cliff_seed42": float(summary.loc["a4_resid_periodic_nonorm", "selection_cliff"]),
+        "submission_sha256": repro["submission_sha256"],
+        "elapsed_seconds": round(time.time() - t0, 2),
+    }
+    (out_dir / "best_config.json").write_text(json.dumps(best_cfg_payload, indent=2, ensure_ascii=False))
+    print(
+        f"[DONE] Selected {final_model} ({final_mode}, selection_cliff={final_sel:.2f}) | "
+        f"sha256={repro['submission_sha256'][:12]} | Total elapsed: {time.time() - t0:.1f}s",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

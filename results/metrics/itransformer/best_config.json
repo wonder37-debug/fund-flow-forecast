@@ -39,8 +39,10 @@
   "aug_weekly_cliff": 152.24615954767745,
   "month_mean_cliff": 141.42924082412563,
   "weekly_mean_cliff": 154.17233075766922,
+  "single_seed42_best_model": "a4_resid_periodic_nonorm_no_cross_target",
+  "single_seed42_selection_cliff": 143.86714346271606,
   "pre_fix_selected_model": "a4_resid_periodic_nonorm",
-  "pre_fix_selection_cliff_seed42": 143.39885316666667,
+  "pre_fix_selection_cliff_seed42": 143.39885325385808,
   "submission_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3",
-  "elapsed_seconds": 140.5
+  "elapsed_seconds": 442.24
 }
