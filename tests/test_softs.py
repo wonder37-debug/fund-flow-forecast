@@ -2,12 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("torch")
-from experiments.softs import make_batch
-from src.models.softs import CONFIGS, causal_groups, samples
 
 
 def test_inputs_and_training_labels_ignore_post_cutoff_amounts_and_rates():
+    pytest.importorskip("torch")
+    from experiments.softs import make_batch
+    from src.models.softs import CONFIGS
+
     history = pd.date_range("2014-01-01", periods=150, name="report_date")
     fields = ["purchase", "redeem", "consume", "transfer"]
     frame = pd.DataFrame(np.arange(600).reshape(-1, 4), index=history, columns=fields)
@@ -23,6 +24,9 @@ def test_inputs_and_training_labels_ignore_post_cutoff_amounts_and_rates():
 
 
 def test_standardization_uses_only_origin_and_last_label_matures():
+    pytest.importorskip("torch")
+    from src.models.softs import samples
+
     arr = np.arange(80, dtype=float)[:, None]
     cal = np.arange(110)[:, None]
     x, future, y, center, scale = samples(arr, cal, 1, 28, 30)
@@ -35,6 +39,9 @@ def test_standardization_uses_only_origin_and_last_label_matures():
 
 
 def test_later_threshold_crossing_does_not_reclassify_history():
+    pytest.importorskip("torch")
+    from src.models.softs import causal_groups
+
     ledger = pd.DataFrame(dict(user_id=[1, 1], report_date=pd.date_range("2014-01-01", periods=2),
                                purchase=[10, 20], redeem=[1, 5_000_000], consume=[0, 0], transfer=[1, 5_000_000]))
     grouped = causal_groups(ledger.iloc[::-1])
@@ -43,9 +50,16 @@ def test_later_threshold_crossing_does_not_reclassify_history():
 def test_published_results_match_daily_predictions_and_mature_selection():
     import json
     from experiments.chronos2 import development_scores
-    from experiments.softs import OUT, ROOT, fold_windows, sha256_file, summarize_fold
+    from experiments.stage4 import ROOT, fold_windows, summarize_fold
+    from experiments.chronos2 import sha256_file
+
+    OUT = ROOT / "results/metrics/softs"
 
     manifest = json.loads((OUT / "best_config.json").read_text())
+    assert {"experiments/softs.py", "src/models/softs.py", "experiments/softs_cache.py",
+            "experiments/stage4.py", "src/evaluation.py"} <= manifest["sha256"].keys()
+    group = manifest["configs"]["groups"]
+    assert manifest["configs"]["groups_no_calendar"] == dict(group, calendar=False)
     daily = pd.read_csv(OUT / "daily_predictions.csv", parse_dates=["date"])
     metrics = pd.read_csv(OUT / "fold_metrics.csv").dropna(subset=["seed"]).set_index(["model", "fold", "seed"])
     windows = fold_windows()
@@ -62,3 +76,27 @@ def test_published_results_match_daily_predictions_and_mature_selection():
     assert sha256_file(submission) == manifest["submission_sha256"]
     dates = pd.read_csv(submission, header=None)[0].astype(str)
     assert dates.tolist() == pd.date_range("2014-09-01", periods=30).strftime("%Y%m%d").tolist()
+
+
+@pytest.mark.parametrize("changed", ["experiments", "models", "dependency"])
+def test_cache_signature_tracks_each_source(tmp_path, changed):
+    from experiments.softs_cache import cache_signature
+
+    paths = {}
+    for folder in ("experiments", "models", "dependency"):
+        directory = tmp_path / folder
+        directory.mkdir()
+        paths[folder] = directory / "softs.py"
+        paths[folder].write_text("original")
+    manifest = {}
+    original = cache_signature(manifest, paths.values(), tmp_path)
+    assert len(manifest["sha256"]) == 3
+    cache = tmp_path / "cache"
+    checkpoint = cache / original / "completed.json"
+    checkpoint.parent.mkdir(parents=True)
+    checkpoint.write_text("{}")
+    assert (cache / cache_signature({}, paths.values(), tmp_path) / checkpoint.name).exists()
+    paths[changed].write_text("changed")
+    updated = cache_signature({}, paths.values(), tmp_path)
+    assert updated != original
+    assert not (cache / updated / checkpoint.name).exists()

@@ -35,12 +35,12 @@ CONFIGS = {
                        layers=2, epochs=20, lr=.0003),
     "mini_v1_pit": Config(kind="mini", history=None, width=32, core=16, epochs=120, lr=.005),
     "light_full": replace(LIGHT, history=None),
-    "light": LIGHT, "calendar": CAL, "groups": GROUP, "groups_split": SPLIT,
+    "light": LIGHT, "calendar": CAL, "groups": GROUP, "groups_no_calendar": replace(GROUP, calendar=False), "groups_split": SPLIT,
     "financial": replace(SPLIT, financial=True),
     "independent": replace(SPLIT, independent=True),
     "width32": replace(SPLIT, width=32),
 }
-PARENTS = {"light": "light_full", "calendar": "light", "groups": "calendar",
+PARENTS = {"groups_no_calendar": "light", "light": "light_full", "calendar": "light", "groups": "calendar",
            "groups_split": "groups", "financial": "groups_split",
            "independent": "groups_split", "width32": "groups_split"}
 SEEDS = (42, 1024, 2024)

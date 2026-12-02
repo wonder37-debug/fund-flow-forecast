@@ -1,7 +1,6 @@
 """Run Stage 6.4 with an unmodified, pinned upstream SOFTS checkout."""
 import argparse
 from dataclasses import asdict
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -12,6 +11,7 @@ import pandas as pd
 import torch
 
 from experiments.chronos2 import RAW, development_scores, sha256_file
+from experiments.softs_cache import cache_signature
 from experiments.stage35_gemini import DEFAULT_ARCHIVE, load_pipeline
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
 from experiments.stage52_members import calendar_features, periodic_windows
@@ -93,8 +93,12 @@ def run(upstream):
              ROOT / "experiments/stage52_members.py", ROOT / "src/features/calendar.py",
              ROOT / "configs/holiday_calendar.json", ROOT / "src/data/champion.py", ROOT / "src/models/chronos2.py",
              *(RAW / f for f in ["user_balance_table.csv", "mfd_day_share_interest.csv", "mfd_bank_shibor.csv"])]
-    manifest["sha256"] = {p.name: sha256_file(p) for p in paths}
-    signature = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    paths.extend(ROOT / name for name in (
+        "experiments/softs_cache.py", "experiments/chronos2.py", "experiments/stage35_gemini.py", "experiments/stage4.py",
+        "experiments/stage4_models.py", "src/data/inputs.py", "src/evaluation.py",
+        "src/submission.py", "src/models/baselines.py"))
+    signature = cache_signature(manifest, paths, ROOT)
+    manifest["cache_signature"] = signature
     cache = ROOT / "data/cache/softs" / signature
     cache.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -149,7 +153,7 @@ def run(upstream):
     summary.to_csv(OUT / "summary.csv")
     pd.concat([metrics, combined.loc[combined.seed.isna()]], ignore_index=True).to_csv(OUT / "fold_metrics.csv", index=False)
     paired = metrics.pivot(index=["fold", "family", "seed"], columns="model", values="cliff")
-    pd.DataFrame({f"{child}-{parent}": paired[child]-paired[parent] for child,parent in PARENTS.items()}).to_csv(OUT / "ablation.csv")
+    pd.DataFrame({f"{child}-{parent}": paired[child]-paired[parent] for child,parent in [*PARENTS.items(), ("groups", "groups_no_calendar")]}).to_csv(OUT / "ablation.csv")
     print(summary.sort_values("development", ascending=False))
 
 

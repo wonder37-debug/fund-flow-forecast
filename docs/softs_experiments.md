@@ -1,6 +1,21 @@
 # Stage 6.4 · SOFTS 独立模型研究
 
-## 结果与判断
+## 修复后结论
+
+继续保留 Stage 5.2。唯一新增对照 `groups_no_calendar` 保留相同样本、分群、网络、参数和三个 seed，只将未来日历输入置零。按原成熟窗规则它以 138.098 分入选，仅高于有日历分群的 138.066 分。8 月两个留出反而分别低 0.29 和 1.86 分。两种方案的差距不足以据此宣称日历有稳定收益。当前 [9 月候选](../results/submissions/softs/best.csv) 来自无日历分群；[初版候选](../results/submissions/softs/groups_original.csv) 保留原字节。均无线上成绩。
+
+| 近 120 天、相同训练预算 | 成熟窗 | 全自然月 / 全周窗 | 8 月自然月 / 30 天 |
+|---|---:|---:|---:|
+| 总额、无未来日历 | 133.878 | 131.54 / 130.06 | 152.21 / 154.16 |
+| 总额、有未来日历 | 131.972 | 128.77 / 126.43 | 152.38 / 156.84 |
+| 分群、无未来日历 | 138.098 | 133.66 / 133.01 | 151.57 / 154.92 |
+| 分群、有未来日历 | 138.066 | 132.28 / 131.14 | 151.86 / 156.77 |
+
+无日历时分群提高成熟分 4.22，有日历时提高 6.09。固定分群后引入日历的差值为 −0.032，固定总额时为 −1.91。11 折及各 seed 的差值见 [ablation.csv](../results/metrics/softs/ablation.csv)。成熟窗高度重叠，以上为这批窗口的配对差值。
+
+官方配置和轻量配置的成熟窗分数分别为 89.36 和 133.88。本实验直接训练锁定版本的官方网络，但同时改变了训练历史、lookback、层数和宽度、优化器、损失、batch 及训练轮数；这个比较只能支持**本任务中两个完整配置的排名**。单独的同条件宽度消融仅覆盖分群拆分配置的 16 与 32。原始 10 个配置、旧逐日预测和训练日志可在 [初版提交 1fb8d10](https://github.com/wonder37-debug/fund-flow-forecast/tree/1fb8d1001d03eef19178698434238d5df4a156d9/results/metrics/softs) 核对。
+
+## 初版结果与判断（10 个配置）
 
 **不建议用本次 SOFTS 替换 Stage 5.2。** 入选的 `groups` 用近 120 天训练、每次输入 28 天，在已知未来日历条件下分别预测大小额用户申购和赎回。其成熟窗指数代理 138.07，优于原 MiniSOFTS 单成员 7.23 分，仍落后 Stage 5.2 14.50 分。8 月两个留出低于原 MiniSOFTS 单成员，在全部周窗上的严重误差日加权比例也更高（27.5% 对 23.5%）。9 月文件作为研究候选留档，尚无线上成绩。
 
@@ -31,7 +46,7 @@
 | 同容量关闭跨通道交互 | −0.30 | −0.45 | −0.23 |
 | 分群拆分上将宽度 16 增至 32 | +3.63 | +10.73 | +6.30 |
 
-近期训练历史和分群的收益与 ChampionBaseline 的近期水平、Chronos-2 的分群方向一致。TabPFN-TS 上有效的金融指标在此架构几乎没有增益；Chronos-2 上有效的消费拆分也未迁移。STAR 相对独立通道的开发收益只有 0.30 分，按单 seed 比较方向也会变化。以上是给定父配置上的边际结果，尚未检验日历与分群的完整交叉组合。
+近期训练历史和分群的收益与 ChampionBaseline 的近期水平、Chronos-2 的分群方向一致。TabPFN-TS 上有效的金融指标在此架构几乎没有增益；Chronos-2 上有效的消费拆分也未迁移。STAR 相对独立通道的开发收益只有 0.30 分，按单 seed 比较方向也会变化。以上是给定父配置上的边际结果，初版缺少的无日历分群对照已在上方补齐。
 
 入选配置三个单 seed 的开发分按 42 / 1024 / 2024 依次为 135.67 / 134.80 / 130.94，平均预测为 138.07。MiniSOFTS 重训的单 seed 为 131.55 / 131.15 / 131.13，官方模型为 86.46 / 87.53 / 90.56。三 seed 能观察初始化及抽样敏感性；五个成熟窗在日期上重叠，不足以据此估计独立泛化误差。
 
@@ -68,13 +83,34 @@ Gemini V1 归档的 MiniSOFTS 以 Linear(28,32) 编码历史。一个 Linear 和
 
 ## 复现与产物
 
-在项目根目录使用现有 Stage 6.1 非 PyTorch 依赖、项目归档及 GPU 环境。无需安装 CUDA 版 PyTorch。
+从项目根目录运行。需要本地 `Purchase Redemption Data` 下的交易流水、两张金融表及提交样例，以及 `tianchi_fund_flow_archive/02_v1_v2_algorithms_and_code/tianchi_fund_flow_pipeline_v1.py`。仓库不分发这份归档和原始数据。复用 D 盘 GPU 解释器、Stage 6.1 非 PyTorch 依赖目录及项目 .venv 的 LightGBM/CatBoost。实测 Python 3.13.5、torch 2.8.0+cu128、numpy 2.2.6、pandas 2.2.3、lightgbm 4.6.0、catboost 1.2.8。仅首次需要 clone；如 Stage 6.1 依赖存放在 `data/cache/stage61-deps`，将下面的 PYTHONPATH 指向该目录。可用以下探针先确认 torch 实际来自 GPU 环境。
 
 ```powershell
 git clone https://github.com/Secilia-Cxy/SOFTS.git .venv/official-softs
 git -C .venv/official-softs checkout f5d35fd7c3e716b6383ce6d3cc42c131e32c3c44
 $env:PYTHONPATH=(Resolve-Path .venv/stage61-deps).Path
+D:/ML/gpu-env/Scripts/python -c "import torch; print(torch.__file__, torch.__version__, torch.cuda.is_available())"
 D:/ML/gpu-env/Scripts/python -c "import site,runpy;site.addsitedir('.venv/Lib/site-packages');runpy.run_module('experiments.softs',run_name='__main__')"
 ```
 
 [逐日预测](../results/metrics/softs/daily_predictions.csv)含三个 seed、等权预测与真值。[逐折指标](../results/metrics/softs/fold_metrics.csv)、[同折同 seed 消融差](../results/metrics/softs/ablation.csv)、[汇总](../results/metrics/softs/summary.csv)、[逐轮训练日志](../results/metrics/softs/training.jsonl)、[配置和指纹](../results/metrics/softs/best_config.json)及[9 月预测](../results/submissions/softs/best.csv)可分别核对。
+
+## 新缓存全量复跑核对
+
+初版以文件名作键，两个 softs.py 只留下一个摘要。修复后以相对仓库根目录的路径作键，另计入缓存函数、选窗评分、Gemini 加载器、业务列定义及提交写出等源码。官方代码锁定到上文的 commit，启动时检查 models 和 layers 无已跟踪修改。新签名见 best_config.json 的 cache_signature。同一条复现命令使用 data/cache/softs/<签名> 断点；配置或指纹变化时写入独立目录。回归测试分别改动两个同名文件和一个依赖，校验旧断点只在输入未改时命中。
+
+最终签名 `90eea523cbbf8ba83a31b786b491238b75488083b8c14c37f0a516e88aa9ac99` 下从空目录训练 11 × 11 × 3 次，并为 9 月候选训练 3 次。最终 366 条日志的 CUDA event 合计 134.62 秒，同步 wall time 合计 134.83 秒，峰值已分配显存 22.19 MiB，仅统计这一轮。与初版 Git 提交按模型、折、seed 和日期对齐后结果如下。
+
+| 核对项 | 结果 |
+|---|---|
+| 13,320 条原逐日记录（每配置含三 seed 与平均预测） | 9 个配置逐值相同。官方模型 1,332 行有差异，申购 / 赎回最大绝对差 7,822.00 / 10,596.33 分。所有真值相同。 |
+| 506 条原逐折记录（含固定对照） | 462 条相同；差异仅见官方模型的 44 条，综合 cliff 最大绝对差 0.001259，成熟窗开发分由 89.358688 变为 89.358793。原 7 组消融逐折差值均相同。 |
+| 9 月文件 | 原有日历分群 SHA256 为 `6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51`，新入选的无日历分群为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`。两份文件来自不同配置。 |
+
+固定 seed 的官方 GPU 重训未达到逐位复现，本次没有定位具体产生差异的算子。缓存回放和清空缓存后的重新训练是两种不同验证。
+
+## 测试覆盖与环境
+
+- 本地 GPU 环境实际执行了模型训练和预测。用相同解释器运行 `tests/test_softs.py` 共 7 项通过：截止日扰动、样本内标准化、分群历史不回写、已发布产物重算、三种缓存失效情形。这些 pytest 断言本身在 CPU 上执行。
+- 本地项目环境用 `$env:MPLBACKEND='Agg'` 和 `.venv/Scripts/python -m pytest -q -rs` 运行全量测试。要复现 GPU 环境专项测试，沿用上文 PYTHONPATH，执行 `D:/ML/gpu-env/Scripts/python -c "import site;site.addsitedir('.venv/Lib/site-packages');import pytest;raise SystemExit(pytest.main(['tests/test_softs.py','-q','-rs']))"`。
+- 初版 [GitHub Linux 日志](https://github.com/wonder37-debug/fund-flow-forecast/actions/runs/46653508534/job/142663686138) 为 247 passed、2 skipped。初版 SOFTS 文件在收集时因缺少 torch 整模块跳过。修复后的 Linux CI 只安装 requirements-stage3.txt，在独立步骤中运行已发布预测与选型重算、三个缓存测试；其余步骤通过 -rs 输出跳过原因。三个使用 SOFTS 模块的测试在缺少 torch 时逐项跳过。CI 无竞赛流水、私有归档和 GPU，不承担训练复现。

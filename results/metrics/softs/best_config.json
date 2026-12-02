@@ -100,6 +100,21 @@
       "financial": false,
       "independent": false
     },
+    "groups_no_calendar": {
+      "kind": "light",
+      "lookback": 28,
+      "history": 120,
+      "width": 16,
+      "core": 8,
+      "layers": 1,
+      "epochs": 32,
+      "lr": 0.003,
+      "calendar": false,
+      "groups": true,
+      "split": false,
+      "financial": false,
+      "independent": false
+    },
     "groups_split": {
       "kind": "light",
       "lookback": 28,
@@ -162,18 +177,29 @@
     }
   },
   "sha256": {
-    "softs.py": "b9bfb6d491029e0f3a037dec2203483d7613ebe2b047fac10a238a49e3ca039e",
-    "tianchi_fund_flow_pipeline_v1.py": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
-    "stage52_members.py": "923abff4690569c7b51f208dde65c1238712a5832d37a3f0baeb67bcd796e5d4",
-    "calendar.py": "87ad8b52682bcddf19c8c12c3d9e2ddf091c0c7dc9140fd002e02eb27238dbe8",
-    "holiday_calendar.json": "e590c378df853a03e0b1df9dc8c44a25dda7ec15441e0b600eeece1cd7a3a68b",
-    "champion.py": "cdb021179f2a4a44ce90f1828018a391120a0cc3c4ab9eb60bb51804b80502e9",
-    "chronos2.py": "0409588623554e8b4f708512410346c754bb521555efcc9e6184fcb520431417",
-    "user_balance_table.csv": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
-    "mfd_day_share_interest.csv": "1bad7036a0aad3b90ef8d699795d7b1015b89f22408e0e638e125b2f1887599d",
-    "mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3"
+    "experiments/softs.py": "df918b9b1cc5fd516d454a246c52b91cd417ba2afb0185b0860d8491e05557c9",
+    "src/models/softs.py": "9670227cb35a6f7b92973db8df7833a1ac61d5d9667f2b348573185b055b6502",
+    "tianchi_fund_flow_archive/02_v1_v2_algorithms_and_code/tianchi_fund_flow_pipeline_v1.py": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
+    "experiments/stage52_members.py": "923abff4690569c7b51f208dde65c1238712a5832d37a3f0baeb67bcd796e5d4",
+    "src/features/calendar.py": "87ad8b52682bcddf19c8c12c3d9e2ddf091c0c7dc9140fd002e02eb27238dbe8",
+    "configs/holiday_calendar.json": "e590c378df853a03e0b1df9dc8c44a25dda7ec15441e0b600eeece1cd7a3a68b",
+    "src/data/champion.py": "cdb021179f2a4a44ce90f1828018a391120a0cc3c4ab9eb60bb51804b80502e9",
+    "src/models/chronos2.py": "0409588623554e8b4f708512410346c754bb521555efcc9e6184fcb520431417",
+    "Purchase Redemption Data/user_balance_table.csv": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+    "Purchase Redemption Data/mfd_day_share_interest.csv": "1bad7036a0aad3b90ef8d699795d7b1015b89f22408e0e638e125b2f1887599d",
+    "Purchase Redemption Data/mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3",
+    "experiments/softs_cache.py": "bcc34737ff43a7b39424ca6a124b5c5517d36c81ed9234389415a68455f659ac",
+    "experiments/chronos2.py": "50936b07a2e17840a48e15e82e36fc0cbd11410a7c2d521b2abde3acbdc96f24",
+    "experiments/stage35_gemini.py": "335ae34e820ade958ae77991352be5e62de31bd57092c799e1685e314e88066f",
+    "experiments/stage4.py": "b28e5d9012d9bf4fd657153249f990242dd430ef7add9d60f380433092dd080a",
+    "experiments/stage4_models.py": "2e7c94aa17d04641a38700e43bc031c4b34c77e5b8766a8496f82738c304480c",
+    "src/data/inputs.py": "1ce1a2ab4c0f2e095a222e219bd3982e1374120e379637cd84a975db93462456",
+    "src/evaluation.py": "58d0b68be3aff203655c617ed79cc66d9d4847ab4706f60af2f58d0b4910e237",
+    "src/submission.py": "b0f1f657d2fa3848838851a272903ab02617a0e4439f87b8401d9aae70e7729f",
+    "src/models/baselines.py": "69ec11793ba6005686f2cc59ae8ab9259d2db441246a38f464d6922cca86dce8"
   },
-  "best": "groups",
+  "cache_signature": "90eea523cbbf8ba83a31b786b491238b75488083b8c14c37f0a516e88aa9ac99",
+  "best": "groups_no_calendar",
   "selected_config": {
     "kind": "light",
     "lookback": 28,
@@ -183,11 +209,11 @@
     "layers": 1,
     "epochs": 32,
     "lr": 0.003,
-    "calendar": true,
+    "calendar": false,
     "groups": true,
     "split": false,
     "financial": false,
     "independent": false
   },
-  "submission_sha256": "6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51"
+  "submission_sha256": "8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd"
 }

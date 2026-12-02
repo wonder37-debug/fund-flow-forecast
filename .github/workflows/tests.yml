@@ -23,5 +23,7 @@ jobs:
             requirements-stage3.txt
       - name: Install dependencies
         run: python -m pip install -r requirements-stage3.txt
-      - name: Run tests
-        run: python -m pytest -q
+      - name: Run SOFTS cache and published-result checks
+        run: python -m pytest -q -rs tests/test_softs.py -k "cache_signature or published_results"
+      - name: Run remaining tests and report optional dependency skips
+        run: python -m pytest -q -rs -k "not (test_softs and (cache_signature or published_results))"
