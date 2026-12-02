@@ -138,6 +138,20 @@ EXPERIMENT_SPECS: dict[str, tuple[ITransformerConfig, str | None, str]] = {
         "a4_resid_periodic",
         "ablation_norm",
     ),
+    "a4_resid_periodic_nonorm_no_cross_target": (
+        ITransformerConfig(
+            use_calendar=True, transform="resid_periodic", use_norm=False, attention_mode="no_cross_target"
+        ),
+        "a4_resid_periodic_nonorm",
+        "ablation_attention_matched",
+    ),
+    "a4_resid_periodic_nonorm_diag": (
+        ITransformerConfig(
+            use_calendar=True, transform="resid_periodic", use_norm=False, attention_mode="diagonal"
+        ),
+        "a4_resid_periodic_nonorm",
+        "ablation_attention_diag",
+    ),
     "a4_resid_champion": (
         ITransformerConfig(use_calendar=True, transform="resid_champion"),
         "base_champion_only",
@@ -474,6 +488,141 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
     }
     (out_dir / "best_config.json").write_text(json.dumps(best_cfg_payload, indent=2, ensure_ascii=False))
     print(f"[DONE] Total elapsed: {time.time() - t0:.1f}s | Submission saved to {sub_path}", flush=True)
+
+
+
+MULTISEED_SEEDS: tuple[int, ...] = (42, 1024, 2024)
+MULTISEED_MODELS: tuple[str, ...] = (
+    "base_periodic_only",
+    "a4_resid_periodic_nonorm",
+    "a4_resid_periodic",
+    "a4_resid_periodic_nonorm_no_cross_target",
+    "a4_resid_periodic_nonorm_diag",
+)
+
+
+def run_multiseed_study(
+    ledger: pd.DataFrame,
+    actual: pd.DataFrame,
+    macro: pd.DataFrame,
+    windows: dict,
+    out_dir: Path = OUT,
+    seeds: tuple[int, ...] = MULTISEED_SEEDS,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.DataFrame]]:
+    """Run multi-seed verification (42, 1024, 2024) on core models and compute seed-averaged predictions."""
+    from dataclasses import replace
+
+    all_specs = {**BASE_ONLY_SPECS, **EXPERIMENT_SPECS}
+    fold_rows = []
+    # pred_store[(model, fold)] = list of DataFrames across seeds
+    pred_store: dict[tuple[str, str], list[pd.DataFrame]] = {}
+
+    for fold, (family, dates) in windows.items():
+        cutoff = dates[0] - pd.Timedelta(days=1)
+        truth = actual.loc[dates, ["purchase", "redeem"]]
+        panel = daily_panel(ledger, cutoff, grouped=False, clean=True)
+
+        for mname in MULTISEED_MODELS:
+            base_cfg = all_specs[mname][0]
+            seed_list = (seeds[0],) if base_cfg.base_only else seeds
+            for sd in seed_list:
+                cfg = replace(base_cfg, seed=sd)
+                f = ITransformerForecaster(cfg, macro_df=macro)
+                pred, _ = f.predict(panel, dates)
+                err = (pred / truth - 1.0).abs()
+                fold_rows.append(
+                    dict(
+                        fold=fold,
+                        family=family,
+                        model=mname,
+                        seed=str(sd),
+                        purchase_mape=float(err["purchase"].mean()),
+                        redeem_mape=float(err["redeem"].mean()),
+                        **summarize_fold(truth.to_numpy(), pred.to_numpy()),
+                        **f.last_train_stats,
+                    )
+                )
+                pred_store.setdefault((mname, fold), []).append(pred)
+
+            # Seed-averaged prediction for learned models (same architecture averaged over 3 seeds)
+            if not base_cfg.base_only:
+                avg_pred = sum(pred_store[(mname, fold)]) / len(seed_list)
+                err = (avg_pred / truth - 1.0).abs()
+                fold_rows.append(
+                    dict(
+                        fold=fold,
+                        family=family,
+                        model=mname,
+                        seed="seed_avg",
+                        purchase_mape=float(err["purchase"].mean()),
+                        redeem_mape=float(err["redeem"].mean()),
+                        **summarize_fold(truth.to_numpy(), avg_pred.to_numpy()),
+                        param_count=fold_rows[-1]["param_count"],
+                        train_samples=fold_rows[-1]["train_samples"],
+                        final_loss=float(np.mean([r["final_loss"] for r in fold_rows[-len(seed_list):]])),
+                        cpu_seconds=float(np.sum([r["cpu_seconds"] for r in fold_rows[-len(seed_list):]])),
+                    )
+                )
+
+    ms_folds = pd.DataFrame(fold_rows)
+    ms_folds.to_csv(out_dir / "multiseed_fold_metrics.csv", index=False, float_format="%.6f")
+
+    # Summarize per-seed, 3-seed mean/std, and seed_avg
+    mature = [k for k, (_, d) in windows.items() if d[-1] <= pd.Timestamp("2014-07-31")]
+    sum_rows = []
+    for (mname, sd), grp in ms_folds.groupby(["model", "seed"], sort=False):
+        mat_grp = grp.loc[grp["fold"].isin(mature)]
+        sel_c = float(mat_grp.groupby("family")["cliff"].mean().mean())
+        sel_p = float(mat_grp.groupby("family")["purchase_cliff"].mean().mean())
+        sel_r = float(mat_grp.groupby("family")["redeem_cliff"].mean().mean())
+        aug_m = float(grp.loc[grp["fold"] == "month_2014-08", "cliff"].iloc[0])
+        aug_w = float(grp.loc[grp["fold"] == "weekly_2014-08-02", "cliff"].iloc[0])
+        mon_m = float(grp.loc[grp["family"] == "month", "cliff"].mean())
+        wk_m = float(grp.loc[grp["family"] == "weekly", "cliff"].mean())
+        sum_rows.append(
+            dict(
+                model=mname,
+                seed=sd,
+                param_count=int(grp["param_count"].max()),
+                selection_cliff=sel_c,
+                selection_p_cliff=sel_p,
+                selection_r_cliff=sel_r,
+                aug_month_cliff=aug_m,
+                aug_weekly_cliff=aug_w,
+                cliff_month=mon_m,
+                cliff_weekly=wk_m,
+                total_cpu_seconds=round(float(grp["cpu_seconds"].sum()), 3),
+            )
+        )
+    ms_summary = pd.DataFrame(sum_rows)
+    ms_summary.to_csv(out_dir / "multiseed_summary.csv", index=False, float_format="%.6f")
+
+    # September predictions for each seed + seed_avg
+    cutoff_sep = actual.index[-1]
+    panel_sep = daily_panel(ledger, cutoff_sep, grouped=False, clean=True)
+    sep_frames: dict[str, pd.DataFrame] = {}
+    sep_out = pd.DataFrame(index=SUBMISSION_DATES)
+    sep_out.index.name = "report_date"
+    for mname in MULTISEED_MODELS:
+        base_cfg = all_specs[mname][0]
+        seed_list = (seeds[0],) if base_cfg.base_only else seeds
+        preds_m = []
+        for sd in seed_list:
+            cfg = replace(base_cfg, seed=sd)
+            pred, _ = ITransformerForecaster(cfg, macro_df=macro).predict(panel_sep, SUBMISSION_DATES)
+            preds_m.append(pred)
+            sep_out[f"{mname}_s{sd}_purchase"] = pred["purchase"]
+            sep_out[f"{mname}_s{sd}_redeem"] = pred["redeem"]
+        if base_cfg.base_only:
+            sep_frames[f"{mname}__single"] = preds_m[0]
+        else:
+            avg_sep = sum(preds_m) / len(preds_m)
+            sep_out[f"{mname}_avg_purchase"] = avg_sep["purchase"]
+            sep_out[f"{mname}_avg_redeem"] = avg_sep["redeem"]
+            sep_frames[f"{mname}__s42"] = preds_m[0]
+            sep_frames[f"{mname}__avg"] = avg_sep
+    sep_out.to_csv(out_dir / "multiseed_september.csv", float_format="%.2f")
+    return ms_folds, ms_summary, sep_frames
 
 
 if __name__ == "__main__":

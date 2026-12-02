@@ -47,7 +47,8 @@ class ITransformerConfig:
     d_ff: int = 64
     dropout: float = 0.2
     use_norm: bool = True
-    use_attention: bool = True  # False => exact diagonal mask (zero cross-channel mixing, identical params)
+    use_attention: bool = True  # Legacy flag: False maps to attention_mode="diagonal"
+    attention_mode: str = "full"  # "full", "no_cross_target" (blocks target<->target, keeps calendar), or "diagonal"
     # Training
     lookback: int = 28
     epochs: int = 35
@@ -67,6 +68,11 @@ class ITransformerConfig:
     transform: str = "direct"  # "direct", "resid_periodic", "resid_champion"
     base_only: bool = False  # Pure statistical base control
     holiday_alpha: float = 0.55
+
+    def effective_attention_mode(self) -> str:
+        if self.attention_mode != "full":
+            return self.attention_mode
+        return "full" if self.use_attention else "diagonal"
 
     def slice_history(self, df: pd.DataFrame) -> pd.DataFrame:
         if self.history_window == "all":
@@ -91,9 +97,10 @@ def _build_torch_itransformer(
     import torch.nn as nn
 
     class InvertedEncoderLayer(nn.Module):
-        def __init__(self, d_model: int, n_heads: int, d_ff: int, dropout: float, use_attention: bool):
+        def __init__(self, d_model: int, n_heads: int, d_ff: int, dropout: float, attention_mode: str, n_targets: int):
             super().__init__()
-            self.use_attention = use_attention
+            self.attention_mode = attention_mode
+            self.n_targets = n_targets
             self.attn = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
             self.norm1 = nn.LayerNorm(d_model)
             self.norm2 = nn.LayerNorm(d_model)
@@ -109,10 +116,23 @@ def _build_torch_itransformer(
         def forward(self, x: torch.Tensor) -> torch.Tensor:
             n_tok = x.shape[1]
             attn_mask = None
-            if not self.use_attention:
-                # Exact diagonal mask: each variate token attends ONLY to itself (zero cross-channel mixing)
+            if self.attention_mode == "diagonal":
+                # Exact diagonal mask: each variate token attends ONLY to itself
                 attn_mask = torch.full((n_tok, n_tok), float("-inf"), device=x.device, dtype=x.dtype)
                 attn_mask.fill_diagonal_(0.0)
+            elif self.attention_mode == "no_cross_target":
+                # Each target token attends to itself + all covariate tokens (j >= n_targets),
+                # never to other target tokens; covariate tokens attend only to covariate tokens
+                # so multi-layer encoders cannot leak target_i -> covariate -> target_j.
+                attn_mask = torch.zeros((n_tok, n_tok), device=x.device, dtype=x.dtype)
+                for i in range(min(self.n_targets, n_tok)):
+                    for j in range(min(self.n_targets, n_tok)):
+                        if i != j:
+                            attn_mask[i, j] = float("-inf")
+                if n_tok > self.n_targets:
+                    attn_mask[self.n_targets :, : self.n_targets] = float("-inf")
+            elif self.attention_mode != "full":
+                raise ValueError(f"Unknown attention_mode: {self.attention_mode}")
             attn_out, _ = self.attn(x, x, x, attn_mask=attn_mask, need_weights=False)
             x = self.norm1(x + self.drop(attn_out))
             x = self.norm2(x + self.ffn(x))
@@ -134,7 +154,7 @@ def _build_torch_itransformer(
 
             self.layers = nn.ModuleList(
                 [
-                    InvertedEncoderLayer(cfg.d_model, cfg.n_heads, cfg.d_ff, cfg.dropout, cfg.use_attention)
+                    InvertedEncoderLayer(cfg.d_model, cfg.n_heads, cfg.d_ff, cfg.dropout, cfg.effective_attention_mode(), n_targets)
                     for _ in range(cfg.e_layers)
                 ]
             )

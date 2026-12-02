@@ -16,5 +16,10 @@
     "mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3",
     "comp_predict_table.csv": "3feab0724a02f3fdf3e4ddb255d11aa66a2f2911904e80f4c5ac99ab9e893e7a"
   },
-  "submission_sha256": "2c2597e9da532bbe7eb3b1e11f6d64b323b6e3da414bb4abf14ad442dee40d7e"
+  "submission_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3",
+  "multiseed_seeds": [
+    42,
+    1024,
+    2024
+  ]
 }

@@ -1,5 +1,11 @@
 {
-  "selected_model": "a4_resid_periodic_nonorm",
+  "selected_model": "a4_resid_periodic_nonorm_no_cross_target",
+  "selection_mode": "3seed_avg",
+  "seeds": [
+    42,
+    1024,
+    2024
+  ],
   "selected_config": {
     "d_model": 32,
     "n_heads": 2,
@@ -8,6 +14,7 @@
     "dropout": 0.2,
     "use_norm": false,
     "use_attention": true,
+    "attention_mode": "no_cross_target",
     "lookback": 28,
     "epochs": 35,
     "batch_size": 16,
@@ -27,49 +34,13 @@
     "holiday_alpha": 0.55
   },
   "param_count": 11583,
-  "total_cpu_seconds_11folds": 6.4,
-  "selection_cliff": 143.39885325385808,
-  "aug_month_cliff": 155.9676906636155,
-  "aug_weekly_cliff": 153.957100486369,
-  "month_mean_cliff": 138.30970411028798,
-  "weekly_mean_cliff": 152.146923427907,
-  "september_train_logs": [
-    {
-      "model": "a4_resid_periodic_nonorm",
-      "param_count": 11518,
-      "train_samples": 127,
-      "final_loss": 0.060248,
-      "cpu_seconds": 1.0395
-    },
-    {
-      "model": "m1_official_base",
-      "param_count": 272798,
-      "train_samples": 370,
-      "final_loss": 0.421932,
-      "cpu_seconds": 4.9991
-    },
-    {
-      "model": "m2_light_base",
-      "param_count": 10526,
-      "train_samples": 127,
-      "final_loss": 0.477185,
-      "cpu_seconds": 0.6313
-    },
-    {
-      "model": "base_periodic_only",
-      "param_count": 0,
-      "train_samples": 0,
-      "final_loss": 0.0,
-      "cpu_seconds": 0.0
-    },
-    {
-      "model": "a6_enhanced",
-      "param_count": 11518,
-      "train_samples": 127,
-      "final_loss": 0.020966,
-      "cpu_seconds": 1.0915
-    }
-  ],
-  "submission_sha256": "2c2597e9da532bbe7eb3b1e11f6d64b323b6e3da414bb4abf14ad442dee40d7e",
-  "elapsed_seconds": 295.64
+  "selection_cliff": 146.7955643088613,
+  "aug_month_cliff": 153.32474965620054,
+  "aug_weekly_cliff": 152.24615954767745,
+  "month_mean_cliff": 141.42924082412563,
+  "weekly_mean_cliff": 154.17233075766922,
+  "pre_fix_selected_model": "a4_resid_periodic_nonorm",
+  "pre_fix_selection_cliff_seed42": 143.39885316666667,
+  "submission_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3",
+  "elapsed_seconds": 140.5
 }

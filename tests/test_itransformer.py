@@ -210,3 +210,81 @@ def test_stage65_artifacts_exist_and_consistent():
     assert int(df_sub["report_date"].iloc[0]) == 20140901
     assert int(df_sub["report_date"].iloc[-1]) == 20140930
     assert (df_sub["purchase"] > 0).all() and (df_sub["redeem"] > 0).all()
+
+
+@pytest.mark.skipif(not HAS_TORCH, reason="PyTorch not installed in core CI environment")
+def test_no_cross_target_attention_blocks_targets_preserves_calendar():
+    """Verify no_cross_target mask blocks target<->target mixing (even at e_layers=2) while preserving calendar access."""
+    import torch
+    from src.models.itransformer import _build_torch_itransformer
+
+    cfg_full = ITransformerConfig(
+        d_model=16, n_heads=2, e_layers=2, d_ff=32, dropout=0.0,
+        use_norm=False, attention_mode="full", use_calendar=True,
+    )
+    cfg_nct = ITransformerConfig(
+        d_model=16, n_heads=2, e_layers=2, d_ff=32, dropout=0.0,
+        use_norm=False, attention_mode="no_cross_target", use_calendar=True,
+    )
+    assert count_model_parameters(14, 7, 2, 10, cfg_full) == count_model_parameters(14, 7, 2, 10, cfg_nct)
+
+    torch.manual_seed(7)
+    model = _build_torch_itransformer(14, 7, 2, 10, cfg_nct)
+    model.eval()
+    x_past = torch.randn(2, 14, 2)
+    x_fut = torch.randn(2, 7, 10)
+    with torch.no_grad():
+        y0 = model(x_past, x_fut)
+        # 1. Perturb target 1 -> target 0 output must be strictly invariant
+        x_p1 = x_past.clone()
+        x_p1[:, :, 1] += 10.0
+        y1 = model(x_p1, x_fut)
+        assert torch.allclose(y0[:, :, 0], y1[:, :, 0], atol=1e-6)
+        assert not torch.allclose(y0[:, :, 1], y1[:, :, 1], atol=1e-4)
+
+        # 2. Perturb target 0 -> target 1 output must be strictly invariant
+        x_p0 = x_past.clone()
+        x_p0[:, :, 0] -= 10.0
+        y2 = model(x_p0, x_fut)
+        assert torch.allclose(y0[:, :, 1], y2[:, :, 1], atol=1e-6)
+
+        # 3. Perturb future calendar -> both targets MUST respond (calendar accessibility preserved)
+        x_f_pert = x_fut.clone()
+        x_f_pert[:, :, 0] += 5.0
+        y3 = model(x_past, x_f_pert)
+        assert not torch.allclose(y0[:, :, 0], y3[:, :, 0], atol=1e-5)
+        assert not torch.allclose(y0[:, :, 1], y3[:, :, 1], atol=1e-5)
+
+
+def test_stage65_multiseed_and_prefix_artifacts():
+    """Verify multi-seed (42, 1024, 2024) artifacts, matched no_cross_target control, and pre-fix snapshots (torch-free)."""
+    from pathlib import Path
+    import pandas as pd
+
+    root = Path(__file__).resolve().parents[1]
+    out = root / "results/metrics/itransformer"
+    sub = root / "results/submissions/itransformer"
+
+    for fn in [
+        "multiseed_summary.csv",
+        "multiseed_fold_metrics.csv",
+        "multiseed_september.csv",
+        "pre_fix_summary.csv",
+        "pre_fix_best_config.json",
+    ]:
+        assert (out / fn).exists(), f"Missing artifact: {fn}"
+    assert (sub / "best_pre_fix_seed42.csv").exists()
+
+    ms = pd.read_csv(out / "multiseed_summary.csv")
+    for m in [
+        "a4_resid_periodic_nonorm",
+        "a4_resid_periodic",
+        "a4_resid_periodic_nonorm_no_cross_target",
+        "a4_resid_periodic_nonorm_diag",
+    ]:
+        seeds_present = set(ms.loc[ms["model"] == m, "seed"].astype(str))
+        assert {"42", "1024", "2024", "seed_avg"}.issubset(seeds_present), f"Incomplete seeds for {m}: {seeds_present}"
+
+    ab = pd.read_csv(out / "ablation.csv").set_index("model")
+    assert ab.loc["a4_resid_periodic_nonorm_no_cross_target", "param_count"] == ab.loc["a4_resid_periodic_nonorm_no_cross_target", "parent_param_count"]
+    assert ab.loc["a4_resid_periodic_nonorm_diag", "param_count"] == ab.loc["a4_resid_periodic_nonorm_diag", "parent_param_count"]

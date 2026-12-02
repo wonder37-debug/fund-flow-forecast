@@ -13,6 +13,8 @@ a3_decomp_grouped_split,a3_decomp_grouped,ablation_decomp,23166,23166,13.3060,1.
 a4_resid_periodic,base_periodic_only,ablation_residual,11583,0,6.2950,-30.7850,-11.8515,-21.9060,-18.3988
 a4_resid_periodic_no_attn,a4_resid_periodic,ablation_attention,11583,11583,6.9420,0.7695,4.2293,-2.2065,2.7781
 a4_resid_periodic_nonorm,a4_resid_periodic,ablation_norm,11583,11583,6.4000,29.7868,19.4918,19.4341,22.9562
+a4_resid_periodic_nonorm_no_cross_target,a4_resid_periodic_nonorm,ablation_attention_matched,11583,11583,6.8090,0.4683,-0.0371,0.6894,-0.0453
+a4_resid_periodic_nonorm_diag,a4_resid_periodic_nonorm,ablation_attention_diag,11583,11583,6.1730,-12.7280,-0.2499,-5.8251,-13.0423
 a4_resid_champion,base_champion_only,ablation_residual,11583,0,6.6030,-31.5172,1.9848,-23.2505,-11.1673
 a4_resid_periodic_grouped_split,a4_resid_periodic,ablation_residual,23166,11583,13.7940,10.1546,13.1608,6.6344,6.5433
 a5_cap_small,a4_resid_periodic,ablation_capacity,3759,11583,6.1260,4.9786,-6.7492,1.0068,1.1274
