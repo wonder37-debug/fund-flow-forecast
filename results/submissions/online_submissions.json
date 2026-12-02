@@ -217,6 +217,292 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "champion_champion",
+      "model": "champion_champion",
+      "csv_path": "results/submissions/champion/champion.csv",
+      "csv_sha256": "640e550572e5b871c203be260aac4f9c8118c0bafa39be54f2226f1298d72573",
+      "artifact_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
+      "config_path": "experiments/champion.py",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "champion_repair_best",
+      "model": "champion_repair_best",
+      "csv_path": "results/submissions/champion_repair/best.csv",
+      "csv_sha256": "261feb3b8e4400a5c261c4c064355258795bb57198926bc611ddcf8a8c42799d",
+      "artifact_commit": "210e0d626b1a6b38cd04a15d91fe628aaf295235",
+      "config_path": "experiments/champion_repair.py",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "chronos2_best",
+      "model": "chronos2_best",
+      "csv_path": "results/submissions/chronos2/best.csv",
+      "csv_sha256": "b5cdf76b904e157b8f7d88fcba7fa0046e17eccb562a3bea6512398c129071ab",
+      "artifact_commit": "12f1aa52ec0e5b9e0739f723a14e70ff0ba11407",
+      "config_path": "results/metrics/chronos2/best_config.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "ci_prreg_best",
+      "model": "ci_prreg_best",
+      "csv_path": "results/submissions/ci_prreg/best.csv",
+      "csv_sha256": "4ab048bce12877c97cf3c0f0228309e401246a2c8f59444842b4084cd9fe3bfb",
+      "artifact_commit": "b1d9dea72bbe209214214b4a9c7f775ff9eeaaab",
+      "config_path": "results/metrics/ci_prreg/best_config.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "global_tft_best",
+      "model": "global_tft_best",
+      "csv_path": "results/submissions/global_tft/best.csv",
+      "csv_sha256": "600b6719354e84b3cabc74d7efc8ed7290f6eb9d52d71b97bc65ff2217ea0516",
+      "artifact_commit": "9860a443f1721251bedea3cb2dc13ff33f293743",
+      "config_path": "configs/global_tft.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "global_tft_followup",
+      "model": "global_tft_followup",
+      "csv_path": "results/submissions/global_tft/followup.csv",
+      "csv_sha256": "ac5ebd3876083fb9bfa453576a36e45ee9aadb60af79e666a9fd5798d128ff0b",
+      "artifact_commit": "f50a6bed3758a0b65087db2e96e61ef95503a2b4",
+      "config_path": "configs/global_tft_followup.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "global_tft_followup_final",
+      "model": "global_tft_followup_final",
+      "csv_path": "results/submissions/global_tft/followup_final.csv",
+      "csv_sha256": "5ae54e7bfc7742dbb59b33c7f38d119f09d2f363f7989f5f9818390f4ca65282",
+      "artifact_commit": "f50a6bed3758a0b65087db2e96e61ef95503a2b4",
+      "config_path": "configs/global_tft_refit.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "itransformer_3seed",
+      "model": "itransformer_3seed",
+      "csv_path": "results/submissions/itransformer/best.csv",
+      "csv_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3",
+      "artifact_commit": "77628c50e50a181bc7f68303b1e21df943817431",
+      "config_path": "results/metrics/itransformer/best_config.json",
+      "online": {
+        "status": "submitted",
+        "score": 125.5343,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "itransformer_best_pre_fix_seed42",
+      "model": "itransformer_best_pre_fix_seed42",
+      "csv_path": "results/submissions/itransformer/best_pre_fix_seed42.csv",
+      "csv_sha256": "2c2597e9da532bbe7eb3b1e11f6d64b323b6e3da414bb4abf14ad442dee40d7e",
+      "artifact_commit": "77628c50e50a181bc7f68303b1e21df943817431",
+      "config_path": "results/metrics/itransformer/pre_fix_best_config.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "submissions_phase1-default",
+      "model": "submissions_phase1-default",
+      "csv_path": "results/submissions/phase1-default.csv",
+      "csv_sha256": "3b225a00b3f31eeaab4e041b058b6cef490a46ecfe7e8bfc38861d73509fee7e",
+      "artifact_commit": "f83f4037c927ae7e440b054b162f1d801f73f654",
+      "config_path": null,
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "submissions_phase1-fixed30-rolling90",
+      "model": "submissions_phase1-fixed30-rolling90",
+      "csv_path": "results/submissions/phase1-fixed30-rolling90.csv",
+      "csv_sha256": "3b225a00b3f31eeaab4e041b058b6cef490a46ecfe7e8bfc38861d73509fee7e",
+      "artifact_commit": "f83f4037c927ae7e440b054b162f1d801f73f654",
+      "config_path": null,
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "softs_best",
+      "model": "softs_best",
+      "csv_path": "results/submissions/softs/best.csv",
+      "csv_sha256": "8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd",
+      "artifact_commit": "50ab03c838ab77ec5f17e60b86d8ed29a9f0cf3c",
+      "config_path": "results/metrics/softs/best_config.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "softs_groups_original",
+      "model": "softs_groups_original",
+      "csv_path": "results/submissions/softs/groups_original.csv",
+      "csv_sha256": "6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51",
+      "artifact_commit": "50ab03c838ab77ec5f17e60b86d8ed29a9f0cf3c",
+      "config_path": "docs/softs_experiments.md",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "stage3.5_phase3_backup_tree50",
+      "model": "stage3.5_phase3_backup_tree50",
+      "csv_path": "results/submissions/stage3.5/phase3_backup_tree50.csv",
+      "csv_sha256": "ee1529ba1fe9a4132d03ae021e22563d18fb31a3df11cc569aa213cbea37b6ae",
+      "artifact_commit": "4c066c50d1062b7787fb401bf0e4b99c663370da",
+      "config_path": "results/submissions/stage3.5/manifest.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "stage3.5_phase3_backup_v1_shape",
+      "model": "stage3.5_phase3_backup_v1_shape",
+      "csv_path": "results/submissions/stage3.5/phase3_backup_v1_shape.csv",
+      "csv_sha256": "7dd2e99fc11bcba739ad245ea995f983e9f05795df33a23e4bb4f19660a507ec",
+      "artifact_commit": "4c066c50d1062b7787fb401bf0e4b99c663370da",
+      "config_path": "results/submissions/stage3.5/manifest.json",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "tabpfn_ts",
+      "model": "tabpfn_ts",
+      "csv_path": "results/submissions/stage61/tabpfn_ts.csv",
+      "csv_sha256": "51d363d956d9ecc43d584af769afb3d0b274e98b3608de6bb70a3e339b45f6c7",
+      "artifact_commit": "2b83616aa6529630d76352ebc8ff02c446041721",
+      "config_path": "results/metrics/stage61/manifest.json",
+      "online": {
+        "status": "submitted",
+        "score": 112.2319,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "stage7_monthday_redeem",
+      "model": "stage7_monthday_redeem",
+      "csv_path": "results/submissions/stage7/monthday_redeem.csv",
+      "csv_sha256": "6307e0b1e7ed272959887070664616d50dd20b1b18ed61c7c9358c04770e5017",
+      "artifact_commit": null,
+      "config_path": "experiments/stage7.py",
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    }
+  ],
+  "model_scores_without_verified_csv": [
+    {
+      "model": "chuanyu_repro",
+      "score": 127.5714,
+      "score_source": "user_reported",
+      "experiment_record": "docs/stage4_experiments.md",
+      "csv_path": null,
+      "csv_sha256": null
+    },
+    {
+      "model": "Chronos-2",
+      "score": 99.1412,
+      "score_source": "user_reported",
+      "csv_path": null,
+      "csv_sha256": null
+    },
+    {
+      "model": "CI/PRReg",
+      "score": 104.7471,
+      "score_source": "user_reported",
+      "csv_path": null,
+      "csv_sha256": null
+    },
+    {
+      "model": "SOFTS",
+      "score": 97.0927,
+      "score_source": "user_reported",
+      "csv_path": null,
+      "csv_sha256": null
     }
   ]
 }

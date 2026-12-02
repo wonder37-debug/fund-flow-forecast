@@ -85,6 +85,10 @@ uv pip install --python $python -r requirements-stage3.txt
 
 阶段 3.5 复现 Gemini V1、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
 
+## Stage 7 自主预测研究
+
+Stage 7 保留 Stage 5.2 为线上基线，发布一个仅调整赎回的候选。其自然月、周滑窗、月中起报指数代理分别提高 1.22、0.37、3.42 分，8 月整月下降 3.42 分。[研究报告](docs/stage7_research.md) · [9 月候选](results/submissions/stage7/monthday_redeem.csv)
+
 ## 阶段四预测
 
 当前最高线上成绩为 Stage 5.2 混合方案的 **141.0157**（用户报告），比 Stage 5.1 高 **0.1083 分**。申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[实际提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [线上台账](results/submissions/online_submissions.json)
