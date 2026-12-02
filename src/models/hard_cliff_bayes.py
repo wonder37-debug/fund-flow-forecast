@@ -34,14 +34,32 @@ _GH_P = np.exp(-0.5 * _GH_Z ** 2)
 _GH_P = _GH_P / _GH_P.sum()
 
 
-def expected_hard_cliff(k: float, bias: float, sigma: float, cliff: float = 0.3) -> float:
-    """Exact expected single-day cliff score (0..10) for y_hat = k * mu, log(Y/mu) ~ N(bias, sigma^2)."""
+def expected_hard_cliff(
+    k: float,
+    bias: float,
+    sigma: float,
+    cliff: float = 0.3,
+    cliff_type: str = "linear",
+) -> float:
+    """Expected single-day cliff score (0..10) for y_hat = k * mu, log(Y/mu) ~ N(bias, sigma^2).
+
+    `cliff_type`:
+      - "linear": `max(0, 1 - rel / 0.30) * 10`
+      - "exp": `10 * exp(-rel / 0.25)` if `rel <= 0.30` else `0` (exact match to `experiments/stage4.py::cliff_points`)
+    """
     if sigma <= 1e-6:
         rel = abs(k * np.exp(-bias) - 1.0)
+        if cliff_type == "exp":
+            return float(10.0 * np.exp(-rel / 0.25) if rel <= cliff else 0.0)
         return float(max(0.0, 1.0 - rel / cliff) * 10.0)
     z = bias + sigma * _GH_Z
     rel = np.abs(k * np.exp(-z) - 1.0)
-    sc = np.maximum(0.0, 1.0 - rel / cliff) * 10.0
+    if cliff_type == "exp":
+        sc = np.where(rel <= cliff, 10.0 * np.exp(-rel / 0.25), 0.0)
+    elif cliff_type == "linear":
+        sc = np.maximum(0.0, 1.0 - rel / cliff) * 10.0
+    else:
+        raise ValueError(f"Unknown cliff_type: {cliff_type}")
     return float(np.dot(_GH_P, sc))
 
 
@@ -50,15 +68,15 @@ def bayes_optimal_cliff_multiplier(
     sigma: float = 0.15,
     cliff: float = 0.3,
     k_bounds: tuple[float, float] = (0.78, 1.22),
+    cliff_type: str = "linear",
 ) -> float:
     """Solve k* = argmax_k E[Cliff(k * mu, Y)] for log(Y / mu) ~ N(bias, sigma^2)."""
     sigma = float(np.clip(sigma, 1e-4, 0.60))
     bias = float(np.clip(bias, -0.25, 0.25))
-    # Search centered around exp(bias)
     lo = max(k_bounds[0], float(np.exp(bias) * 0.80))
     hi = min(k_bounds[1], float(np.exp(bias) * 1.20))
     res = minimize_scalar(
-        lambda k: -expected_hard_cliff(k, bias, sigma, cliff=cliff),
+        lambda k: -expected_hard_cliff(k, bias, sigma, cliff=cliff, cliff_type=cliff_type),
         bounds=(lo, hi),
         method="bounded",
         options={"xatol": 1e-5},
@@ -70,6 +88,7 @@ def bayes_optimal_cliff_multiplier(
 class BayesDecoderConfig:
     """Configuration for strictly causal conditional error estimation & Bayes decoding."""
     use_bias: bool = False  # False => pure variance-aware shift (bias=0); True => shrunk bias + variance
+    cliff_type: str = "linear"  # "linear" or "exp" (exact match to experiments/stage4.py::cliff_points)
     sigma_shrink: float = 12.0  # Empirical Bayes shrinkage of regime sigma toward global sigma
     bias_shrink: float = 25.0  # Strong shrinkage of regime bias toward 0.0
     sigma_scale: float = 1.0  # Optional conservative damping of sigma (1.0 = exact empirical)
@@ -114,8 +133,8 @@ def fit_causal_bayes_multipliers(
     horizon = len(fut_cal)
     if len(df) < cfg.min_hist_days:
         # Fallback to mild conservative prior sigma when no earlier fold residuals exist
-        k_p = np.full(horizon, bayes_optimal_cliff_multiplier(0.0, 0.14 * cfg.sigma_scale), dtype=float)
-        k_r = np.full(horizon, bayes_optimal_cliff_multiplier(0.0, 0.16 * cfg.sigma_scale), dtype=float)
+        k_p = np.full(horizon, bayes_optimal_cliff_multiplier(0.0, 0.14 * cfg.sigma_scale, cliff_type=cfg.cliff_type), dtype=float)
+        k_r = np.full(horizon, bayes_optimal_cliff_multiplier(0.0, 0.16 * cfg.sigma_scale, cliff_type=cfg.cliff_type), dtype=float)
         return k_p, k_r, {"n_hist_days": len(df), "fallback": True}
 
     # Deduplicate overlapping rolling-fold dates by taking mean log-residual per date
@@ -148,7 +167,7 @@ def fit_causal_bayes_multipliers(
             else:
                 sig = g_sig
                 bias = (len(vals) * g_bias / (len(vals) + cfg.bias_shrink)) if cfg.use_bias else 0.0
-            k_star = bayes_optimal_cliff_multiplier(bias=bias, sigma=sig * cfg.sigma_scale)
+            k_star = bayes_optimal_cliff_multiplier(bias=bias, sigma=sig * cfg.sigma_scale, cliff_type=cfg.cliff_type)
             reg_params[reg] = {"n": n, "sigma": round(sig, 4), "bias": round(bias, 4), "k_star": round(k_star, 4)}
 
         diag["regimes"][key] = reg_params
