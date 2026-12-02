@@ -1,0 +1,3 @@
+# Standalone dependencies for Stage 6.5 iTransformer experiments (not required by core CI)
+-r requirements-stage3.txt
+torch>=2.5.0
