@@ -1,0 +1,28 @@
+{
+  "deterministic": true,
+  "torch_required": true,
+  "device": "cpu",
+  "reproduce_command": "python3 -m experiments.itransformer --raw \"Purchase Redemption Data\"",
+  "requirements_file": "requirements-itransformer.txt",
+  "multiseed_seeds": [
+    42,
+    1024,
+    2024
+  ],
+  "dependencies": {
+    "torch": "2.15.0+cpu",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.9.1",
+    "statsmodels": "0.15.0",
+    "pytest": "9.2.0"
+  },
+  "data_sha256": {
+    "user_balance_table.csv": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+    "mfd_day_share_interest.csv": "1bad7036a0aad3b90ef8d699795d7b1015b89f22408e0e638e125b2f1887599d",
+    "mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3",
+    "comp_predict_table.csv": "3feab0724a02f3fdf3e4ddb255d11aa66a2f2911904e80f4c5ac99ab9e893e7a"
+  },
+  "submission_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3"
+}
