@@ -480,6 +480,26 @@
       "model": "timesfm_direct_total_consensus50",
       "csv_path": "results/submissions/stage7/timesfm_direct_total_consensus50.csv",
       "csv_sha256": "5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93",
+      "artifact_commit": "3ea8244385c94e66d092e585feac9f8b794cd65e",
+      "code_commit": "3ea8244385c94e66d092e585feac9f8b794cd65e",
+      "config_path": "experiments/stage7_extension.py",
+      "offline": {
+        "fold_metrics_path": "results/metrics/stage7/extension/research_folds.csv",
+        "confirmation_path": "results/metrics/stage7/extension/monday_folds.csv"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 132.3999,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "stage7_diverse_halflevel_50",
+      "model": "diverse_halflevel_50",
+      "csv_path": "results/submissions/stage7/diverse_halflevel_50.csv",
+      "csv_sha256": "3d49736a4af155f471cd4d270fa886b216e2dfe347186100b93e90ec9d42fe58",
       "config_path": "experiments/stage7_extension.py",
       "offline": {
         "fold_metrics_path": "results/metrics/stage7/extension/research_folds.csv",
@@ -494,14 +514,13 @@
       }
     },
     {
-      "id": "stage7_diverse_halflevel_50",
-      "model": "diverse_halflevel_50",
-      "csv_path": "results/submissions/stage7/diverse_halflevel_50.csv",
-      "csv_sha256": "3d49736a4af155f471cd4d270fa886b216e2dfe347186100b93e90ec9d42fe58",
-      "config_path": "experiments/stage7_extension.py",
+      "id": "stage7_long_weekend_settlement",
+      "model": "long_weekend_settlement",
+      "csv_path": "results/submissions/stage7/long_weekend_settlement.csv",
+      "csv_sha256": "0c16e124aebbf87bcd75861b97ce9e2f3e99637c79b6504cb6cc02f9752af2e2",
+      "config_path": "experiments/stage7_settlement.py",
       "offline": {
-        "fold_metrics_path": "results/metrics/stage7/extension/research_folds.csv",
-        "confirmation_path": "results/metrics/stage7/extension/monday_folds.csv"
+        "fold_metrics_path": "results/metrics/stage7/reassessment/settlement_folds.csv"
       },
       "online": {
         "status": "unknown",

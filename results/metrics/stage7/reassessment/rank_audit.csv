@@ -1,0 +1,9 @@
+family,criterion,n,spearman,concordant,discordant,tied,proxy_winner
+month,cliff,9,0.7,28,8,0,stage7_timesfm_direct_total_consensus50
+month,linear_cliff,9,0.48333333333333334,24,12,0,stage7_timesfm_direct_total_consensus50
+month,weighted_mape,9,0.33333333333333337,23,13,0,stage7_timesfm_direct_total_consensus50
+month,bad_day_rate,9,0.7333333333333334,29,7,0,stage7_timesfm_direct_total_consensus50
+weekly,cliff,9,0.6166666666666666,27,9,0,stage7_timesfm_direct_total_consensus50
+weekly,linear_cliff,9,0.4666666666666666,25,11,0,stage7_timesfm_direct_total_consensus50
+weekly,weighted_mape,9,0.6166666666666666,27,9,0,stage7_timesfm_direct_total_consensus50
+weekly,bad_day_rate,9,0.9333333333333332,33,3,0,v1_purchase_half

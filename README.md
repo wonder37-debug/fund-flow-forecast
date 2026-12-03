@@ -87,7 +87,7 @@ uv pip install --python $python -r requirements-stage3.txt
 
 ## Stage 7 自主预测研究
 
-Stage 5.2 Hybrid 保持线上最高分 141.0157。Stage 7 首选候选沿用其申购，由 Chronos-2 提供赎回日形状，TimesFM 2.5 参与约束月均。与 Hybrid 相比，自然月、周窗、8 月整月和新增四个周一起点的指数代理分别提高 3.63、3.55、1.12、9.06 分。线上成绩未知。[扩展研究和提交顺序](docs/stage7_extension.md) · [首选 CSV](results/submissions/stage7/timesfm_direct_total_consensus50.csv) · [首轮研究](docs/stage7_research.md)
+Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。仅保留一份新的探索候选，只调整 9 月 5、8、9 日的申购和赎回，线上成绩未知。[续研报告与提交依据](docs/stage7_reassessment.md) · [新候选 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
 
 ## 阶段四预测
 

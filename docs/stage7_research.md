@@ -2,7 +2,7 @@
 
 **保留 Stage 5.2 Hybrid 的线上纪录 141.0157。** 首轮只导出一个待验证候选 `monthday_redeem.csv`。它保留全部申购预测，赎回取原模型的 75% 和消费、转出分项估计的 25%。三个窗口组的两种积分代理、MAPE 和大误差日比例都改善，但最近的自然月退步，尚无新增线上成绩。[候选 CSV](../results/submissions/stage7/monthday_redeem.csv) · [成绩与文件台账](../results/submissions/online_submissions.json)
 
-后续扩展到 27 个历史起点，补充用户分群和两种预训练模型的真实 GPU 推理。最新提交优先级与首轮结果分别留档。[扩展研究报告](stage7_extension.md)
+后续扩展到 27 个历史起点，补充用户分群和两种预训练模型的真实 GPU 推理。扩展首选真实线上得 132.3999，续研重新检验了原验证口径，并从原始流水训练新模型。[扩展研究报告](stage7_extension.md) · [最新研究与候选](stage7_reassessment.md)
 
 ## 预测瓶颈与评分依据
 
