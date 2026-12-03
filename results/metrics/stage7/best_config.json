@@ -1,0 +1,25 @@
+{
+  "selected_model": "ens_bayes_var_exp",
+  "best_raw_ensemble": "ens_equal_model",
+  "selection_cliff": 157.56454732378245,
+  "aug_month_cliff": 166.36563841463345,
+  "month_mean_cliff": 156.66407589070246,
+  "weekly_mean_cliff": 161.1282519482742,
+  "total_zero_days_11f": 115,
+  "frozen_opt_weights_purchase": {
+    "stage52_hybrid": 0.5855,
+    "stage4_lgbm": 0.0,
+    "ledger_m2e": 0.0,
+    "b2_lgbm_hard_cliff": 0.3016,
+    "itransformer": 0.1129
+  },
+  "frozen_opt_weights_redeem": {
+    "stage52_hybrid": 0.0718,
+    "stage4_lgbm": 0.1292,
+    "ledger_m2e": 0.3462,
+    "b2_lgbm_hard_cliff": 0.092,
+    "itransformer": 0.3608
+  },
+  "submission_sha256": "b9717ba4480b0af6ea0c306a723af704ed1df54603901f1f8dc5bbab69bd7b95",
+  "elapsed_seconds": 2.54
+}

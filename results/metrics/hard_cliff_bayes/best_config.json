@@ -1,0 +1,24 @@
+{
+  "selected_model": "ledger_m2e_bayes_var",
+  "selection_cliff": 159.86300959893654,
+  "aug_month_cliff": 167.04210752377756,
+  "month_mean_cliff": 161.03224018621967,
+  "weekly_mean_cliff": 158.90382576902337,
+  "total_zero_days_11f": 120,
+  "bayes_var_config": {
+    "use_bias": false,
+    "sigma_shrink": 12.0,
+    "bias_shrink": 25.0,
+    "sigma_scale": 1.0,
+    "min_hist_days": 21
+  },
+  "bayes_full_config": {
+    "use_bias": true,
+    "sigma_shrink": 12.0,
+    "bias_shrink": 25.0,
+    "sigma_scale": 1.0,
+    "min_hist_days": 21
+  },
+  "submission_sha256": "8b0f4e752a69dd9c864234d22c083da63dc42b408952c8796d03aea56968b73e",
+  "elapsed_seconds": 1.82
+}
