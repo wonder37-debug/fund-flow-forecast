@@ -1,0 +1,54 @@
+{
+  "decision": "promote_challenger",
+  "recommended_model": "p_only_itransformer_w10",
+  "recommended_submission_path": "results/submissions/stage71/recommended_p_only_itransformer_w10.csv",
+  "recommended_submission_sha256": "c148f30d2f3487709a71bf8e0b390d267d786b90c077685f5ab13900cf3d840e",
+  "top_offline_challenger": "local_regime_both",
+  "top_offline_selection_cliff": 155.2692674994521,
+  "champion_stage52_selection_cliff": 152.56866108509445,
+  "champion_stage52_aug_month_cliff": 169.32894849193792,
+  "champion_stage52_zero_days_11f": 107,
+  "local_regime_rules_learned_pre_aug": {
+    "purchase__workday": {
+      "challenger": "b2_lgbm_hard_cliff",
+      "weight": 0.15
+    },
+    "purchase__weekend": {
+      "challenger": "b2_lgbm_hard_cliff",
+      "weight": 0.15
+    },
+    "purchase__month_edge": {
+      "challenger": "ledger_m2e",
+      "weight": 0.15
+    },
+    "purchase__holiday": {
+      "challenger": "itransformer",
+      "weight": 0.15
+    },
+    "redeem__workday": {
+      "challenger": "ledger_m2e",
+      "weight": 0.15
+    },
+    "redeem__weekend": {
+      "challenger": "itransformer",
+      "weight": 0.15
+    },
+    "redeem__month_edge": {
+      "challenger": "ledger_m2e",
+      "weight": 0.15
+    },
+    "redeem__holiday": {
+      "challenger": "b2_lgbm_hard_cliff",
+      "weight": 0.15
+    }
+  },
+  "chrono_oos_mean_delta_vs_s52": 0.47678683219370444,
+  "true_family_taxonomy": {
+    "stage52_hybrid": "tree_calendar_family",
+    "stage4_lgbm": "tree_calendar_family",
+    "ledger_m2e": "ledger_family",
+    "b2_lgbm_hard_cliff": "ledger_family",
+    "itransformer": "itransformer_family"
+  },
+  "elapsed_seconds": 2.43
+}
