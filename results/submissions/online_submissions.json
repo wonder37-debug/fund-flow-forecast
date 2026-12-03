@@ -66,7 +66,7 @@
       },
       "online": {
         "status": "submitted",
-        "score": 112.4350,
+        "score": 112.435,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -126,7 +126,7 @@
       "artifact_location": "local_archive",
       "online": {
         "status": "submitted",
-        "score": 133.7200,
+        "score": 133.72,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -217,6 +217,130 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "stage61_tabpfn_ts",
+      "model": "tabpfn_ts",
+      "submitted_filename": "tabpfn_ts.csv",
+      "csv_path": "results/submissions/stage61/tabpfn_ts.csv",
+      "code_commit": "a3b9c9d",
+      "artifact_commit": "a3b9c9d",
+      "online": {
+        "status": "submitted",
+        "score": 112.2319,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "51d363d956d9ecc43d584af769afb3d0b274e98b3608de6bb70a3e339b45f6c7"
+    },
+    {
+      "id": "stage62_chronos2",
+      "model": "chronos2_best",
+      "submitted_filename": "best.csv",
+      "csv_path": "results/submissions/chronos2/best.csv",
+      "code_commit": "2b39ed3",
+      "artifact_commit": "2b39ed3",
+      "online": {
+        "status": "submitted",
+        "score": 99.1412,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "b5cdf76b904e157b8f7d88fcba7fa0046e17eccb562a3bea6512398c129071ab"
+    },
+    {
+      "id": "stage63_ci_prreg",
+      "model": "ci_prreg_best",
+      "submitted_filename": "best.csv",
+      "csv_path": "results/submissions/ci_prreg/best.csv",
+      "code_commit": "f9fa846",
+      "artifact_commit": "f9fa846",
+      "online": {
+        "status": "submitted",
+        "score": 104.7471,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "4ab048bce12877c97cf3c0f0228309e401246a2c8f59444842b4084cd9fe3bfb"
+    },
+    {
+      "id": "stage64_softs",
+      "model": "softs_best",
+      "submitted_filename": "best.csv",
+      "csv_path": "results/submissions/softs/best.csv",
+      "code_commit": "50ab03c",
+      "artifact_commit": "50ab03c",
+      "online": {
+        "status": "submitted",
+        "score": 97.0927,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd"
+    },
+    {
+      "id": "stage65_itransformer",
+      "model": "itransformer_multiseed_avg",
+      "submitted_filename": "best.csv",
+      "csv_path": "results/submissions/itransformer/best.csv",
+      "code_commit": "033bb1d",
+      "artifact_commit": "033bb1d",
+      "online": {
+        "status": "submitted",
+        "score": 125.5343,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "1377a2c3ab283fd93763debc97d64a4291b23d18e51ea607d027727ae7f968c3"
+    },
+    {
+      "id": "stage7_stage52_anchored",
+      "model": "ens_stage52_anchored",
+      "submitted_filename": "stage52_anchored.csv",
+      "csv_path": "results/submissions/stage7/stage52_anchored.csv",
+      "code_commit": "cd37cdd",
+      "artifact_commit": "cd37cdd",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 154.4,
+        "aug_holdout_cliff": 167.31,
+        "note": "Offline proxy score only; not equivalent to real online leaderboard performance."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 136.495,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "53a3efc21a986d8b7cebaa4e082cf955217b7ca5cfc9f695b1f9db591f704dc1"
+    },
+    {
+      "id": "stage71_p_only_itransformer_w10",
+      "model": "p_only_itransformer_w10",
+      "submitted_filename": "recommended_p_only_itransformer_w10.csv",
+      "csv_path": "results/submissions/stage71/recommended_p_only_itransformer_w10.csv",
+      "code_commit": "2905a9b",
+      "artifact_commit": "2905a9b",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 153.42,
+        "aug_holdout_cliff": 169.32,
+        "note": "Offline proxy score only; online result 140.8667 (-0.1490 vs Stage 5.2 Hybrid 141.0157). Stage 5.2 Hybrid retained as champion."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 140.8667,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "c148f30d2f3487709a71bf8e0b390d267d786b90c077685f5ab13900cf3d840e"
     }
   ]
 }

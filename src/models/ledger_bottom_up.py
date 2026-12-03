@@ -404,7 +404,9 @@ class LedgerBottomUpForecaster:
             share_ratio = 0.983
         share_ratio = float(np.clip(share_ratio, 0.85, 1.05))
 
-        # Precompute cross-holiday multipliers on aggregate ledger (less noisy than per-cohort holidays)
+        # Precompute cross-holiday multipliers on aggregate ledger (less noisy than per-cohort holidays).
+        # When `use_turnover=True`, compute redeem holiday multipliers on turnover rates (col / yBalance)
+        # so the multiplier scale matches the turnover-rate series being forecasted.
         if self.config.use_cross_holiday:
             agg_cal = cal_all.loc[agg_df.index]
             hol_cols = (
@@ -412,8 +414,14 @@ class LedgerBottomUpForecaster:
                 if self.config.decomp_mode == "accounting"
                 else ["total_purchase_amt", "total_redeem_amt"]
             )
+            hol_df = agg_df[hol_cols].copy()
+            if self.config.use_turnover:
+                r_hol_cols = list(REDEEM_SUBCOLS) if self.config.decomp_mode == "accounting" else ["total_redeem_amt"]
+                ybal_agg = agg_df["yBalance"].clip(lower=1.0)
+                for rc in r_hol_cols:
+                    hol_df[rc] = agg_df[rc] / ybal_agg
             cross_mults = compute_cross_holiday_multipliers(
-                agg_df, agg_cal, hol_cols, prior_k=self.config.holiday_prior_k
+                hol_df, agg_cal, hol_cols, prior_k=self.config.holiday_prior_k
             )
         else:
             cross_mults = None
@@ -467,6 +475,13 @@ class LedgerBottomUpForecaster:
                         val = max(cur_bal * rate_preds[col][t], 0.0)
                         comp_r_arrays[col][t] = val
                         rt += val
+                    # Stock conservation: daily redemption cannot exceed available balance + inflow
+                    avail = max(cur_bal + p_direct[t] + sh_t, 1.0)
+                    if rt > avail:
+                        scale_r = avail / rt
+                        for col in r_cols:
+                            comp_r_arrays[col][t] *= scale_r
+                        rt = avail
                     r_total_c[t] = rt
                     cur_bal = max(cur_bal + p_direct[t] + sh_t - rt, 1.0)
                 for col in r_cols:

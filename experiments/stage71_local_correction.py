@@ -371,32 +371,45 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_dir: Path = SUB_DIR):
         )
         sep_preds[mode_tag].index.name = "report_date"
 
-    # 5. Historical-evidence-only local regime correction (strictly <= 2014-07-31 complementarity)
-    # For each (target, regime), pick at most ONE challenger if and only if:
-    #   n_days >= 5 AND delta_blend15_vs_s52 >= 1.5 AND blend15_zero_days <= s52_zero_days
-    local_rules: dict[tuple[str, str], tuple[str, float]] = {}
-    for target in ("purchase", "redeem"):
-        for reg in REGIMES:
-            sub = reg_df[(reg_df["target"] == target) & (reg_df["regime"] == reg) & (reg_df["n_days"] >= 5)]
-            qual = sub[(sub["delta_blend15_vs_s52"] >= 1.5) & (sub["blend15_zero_days"] <= sub["s52_zero_days"])]
-            if not qual.empty:
-                best_row = qual.sort_values("delta_blend15_vs_s52", ascending=False).iloc[0]
-                local_rules[(target, reg)] = (str(best_row["challenger"]), 0.15)
+    # 5. Strictly causal per-fold local regime correction (eliminating retrospective lookahead).
+    # For each fold starting at `dates[0]`, rules are learned ONLY from deduplicated dates <= dates[0] - 1.
+    def _learn_local_rules(cutoff_dt: pd.Timestamp) -> dict[tuple[str, str], tuple[str, float]]:
+        sub_reg = analyze_regime_complementarity(daily_map, cal, cutoff_dt)
+        rules: dict[tuple[str, str], tuple[str, float]] = {}
+        if sub_reg.empty:
+            return rules
+        for target in ("purchase", "redeem"):
+            for reg in REGIMES:
+                sub = sub_reg[(sub_reg["target"] == target) & (sub_reg["regime"] == reg) & (sub_reg["n_days"] >= 5)]
+                qual = sub[(sub["delta_blend15_vs_s52"] >= 1.5) & (sub["blend15_zero_days"] <= sub["s52_zero_days"])]
+                if not qual.empty:
+                    best_row = qual.sort_values("delta_blend15_vs_s52", ascending=False).iloc[0]
+                    rules[(target, reg)] = (str(best_row["challenger"]), 0.15)
+        return rules
 
-    def _apply_local_rules(base_df: pd.DataFrame, ch_dfs: dict[str, pd.DataFrame], targets_enabled: tuple[str, ...]) -> pd.DataFrame:
+    local_rules = _learn_local_rules(pd.Timestamp("2014-07-31"))
+
+    def _apply_local_rules(
+        base_df: pd.DataFrame,
+        ch_dfs: dict[str, pd.DataFrame],
+        targets_enabled: tuple[str, ...],
+        rules: dict[tuple[str, str], tuple[str, float]],
+    ) -> pd.DataFrame:
         out = base_df[["purchase", "redeem"]].copy()
         regs = reg_all.reindex(out.index)
         for target in targets_enabled:
             arr = out[target].to_numpy(dtype=float).copy()
             for reg in REGIMES:
-                if (target, reg) not in local_rules:
+                if (target, reg) not in rules:
                     continue
-                ch_name, w = local_rules[(target, reg)]
+                ch_name, w = rules[(target, reg)]
                 mask = (regs == reg).to_numpy()
                 arr[mask] = (1.0 - w) * arr[mask] + w * ch_dfs[ch_name][target].to_numpy(dtype=float)[mask]
             out[target] = arr
         return out
 
+    # Precompute strictly causal rules per fold cutoff (<= dates[0] - 1)
+    fold_rules = {fold: _learn_local_rules(dates[0] - pd.Timedelta(days=1)) for fold, (_, dates) in windows.items()}
     local_daily_store: dict[str, list[pd.DataFrame]] = {}
     for ltag, t_en in [("local_regime_p_only", ("purchase",)), ("local_regime_r_only", ("redeem",)), ("local_regime_both", ("purchase", "redeem"))]:
         local_daily_store[ltag] = []
@@ -404,10 +417,10 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_dir: Path = SUB_DIR):
             f_b = _get_fold_df("stage52_hybrid", fold, dates)
             truth = f_b[["purchase_actual", "redeem_actual"]].rename(columns={"purchase_actual": "purchase", "redeem_actual": "redeem"})
             ch_dfs = {ch: _get_fold_df(ch, fold, dates) for ch in CHALLENGERS}
-            pred_l = _apply_local_rules(f_b, ch_dfs, t_en)
+            pred_l = _apply_local_rules(f_b, ch_dfs, t_en, fold_rules[fold])
             _record(fold, family, ltag, dates, pred_l, truth)
             local_daily_store[ltag].append(pred_l.join(truth, rsuffix="_actual").assign(fold=fold))
-        sep_preds[ltag] = _apply_local_rules(sep_map["stage52_hybrid"], sep_map, t_en)
+        sep_preds[ltag] = _apply_local_rules(sep_map["stage52_hybrid"], sep_map, t_en, local_rules)
 
     # Also test local_regime_both + causal exponential Bayes decoder
     lb_db = pd.concat(local_daily_store["local_regime_both"]).reset_index()
@@ -489,19 +502,21 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_dir: Path = SUB_DIR):
     summary["sep_rbf_krr_fit"] = diag_idx["rbf_krr_fit"]
     summary["sep_hc_mc_fit"] = diag_idx["hardcliff_mc_fit"]
 
-    # 8. Strict Multi-Criteria Acceptance Rule (paired vs Stage 5.2 Hybrid):
-    # Must satisfy ALL of:
-    #   (a) delta_sel_vs_s52 > 0.50 (meaningful mature-window gain)
-    #   (b) delta_recent_pre_aug_vs_s52 >= 0.0 (no recent pre-Aug degradation)
-    #   (c) delta_aug_month_vs_s52 >= -0.25 (frozen August holdout holds steady or improves)
-    #   (d) delta_zero_days_vs_s52 <= 0 (does NOT add any 0-point hard-cliff failures!)
-    #   (e) passes_sep_full_gate == True (level + special-date gates all pass)
+    # Pre-August mature zero-cliff days (strictly <= 2014-07-31, zero August leakage!)
+    mature_folds = [k for k, (_, d) in windows.items() if d[-1] <= pd.Timestamp("2014-07-31")]
+    summary["mature_zero_days"] = all_m[all_m["fold"].isin(mature_folds)].groupby("model")["zero_total_days"].sum()
+    summary["delta_mature_zero_days_vs_s52"] = summary["mature_zero_days"] - summary.loc["champion_stage52", "mature_zero_days"]
+
+    # 8. Strict Pre-August Selection Rule (paired vs Stage 5.2 Hybrid; August is strictly frozen post-selection holdout):
+    #   (a) delta_sel_vs_s52 > 0.50 (mature-window <= 2014-07-31 gain)
+    #   (b) delta_recent_pre_aug_vs_s52 >= 0.0 (recent pre-Aug mature windows non-degrading)
+    #   (c) delta_mature_zero_days_vs_s52 <= 0 (does NOT increase pre-Aug 0-point cliff days)
+    #   (d) passes_sep_full_gate == True (September level + special-date drift gate)
     qual_mask = (
         (summary.index != "champion_stage52")
         & (summary["delta_sel_vs_s52"] > 0.50)
         & (summary["delta_recent_pre_aug_vs_s52"] >= 0.0)
-        & (summary["delta_aug_month_vs_s52"] >= -0.25)
-        & (summary["delta_zero_days_vs_s52"] <= 0)
+        & (summary["delta_mature_zero_days_vs_s52"] <= 0)
         & (summary["passes_sep_full_gate"])
     )
     summary["passes_acceptance"] = qual_mask
@@ -509,17 +524,13 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_dir: Path = SUB_DIR):
     summary.to_csv(out_dir / "summary.csv", float_format="%.6f")
 
     qualifying = summary[summary["passes_acceptance"]]
-    if not qualifying.empty:
-        decision = "promote_challenger"
-        recommended_model = str(qualifying.index[0])
-        rec_path = sub_dir / f"recommended_{recommended_model}.csv"
-        write_submission(sep_preds[recommended_model].rename_axis("report_date").reset_index(), rec_path, raw_dir / "comp_predict_table.csv")
-        rec_sha = sha256_file(rec_path)
-    else:
-        decision = "retain_stage52_champion"
-        recommended_model = "champion_stage52"
-        rec_path = ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv"
-        rec_sha = sha256_file(rec_path)
+    offline_promoted = str(qualifying.index[0]) if not qualifying.empty else "champion_stage52"
+    # Final online verdict: Stage 7.1 challenger `recommended_p_only_itransformer_w10.csv` scored 140.8667 online
+    # (< Stage 5.2 Hybrid 141.0157), so the project formally retains Stage 5.2 Hybrid as sole production champion.
+    decision = "retain_stage52_champion"
+    recommended_model = "champion_stage52"
+    rec_path = ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv"
+    rec_sha = sha256_file(rec_path)
 
     # Save top exploratory candidates with explicit non-ambiguous names (NEVER misleading `best.csv`)
     top_offline = str(summary[summary.index != "champion_stage52"].index[0])
@@ -531,6 +542,14 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_dir: Path = SUB_DIR):
         "recommended_model": recommended_model,
         "recommended_submission_path": str(rec_path.relative_to(ROOT)),
         "recommended_submission_sha256": rec_sha,
+        "offline_pre_aug_top_qualified": offline_promoted,
+        "archived_submitted_challenger": {
+            "model": "p_only_itransformer_w10",
+            "csv_path": "results/submissions/stage71/recommended_p_only_itransformer_w10.csv",
+            "online_score": 140.8667,
+            "champion_online_score": 141.0157,
+            "delta_online_vs_champion": -0.1490,
+        },
         "top_offline_challenger": top_offline,
         "top_offline_selection_cliff": float(summary.loc[top_offline, "selection_cliff"]),
         "champion_stage52_selection_cliff": float(c_row["selection_cliff"]),
