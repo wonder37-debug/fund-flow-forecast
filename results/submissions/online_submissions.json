@@ -388,12 +388,13 @@
       "model": "softs_best",
       "csv_path": "results/submissions/softs/best.csv",
       "csv_sha256": "8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd",
+      "code_commit": "50ab03c838ab77ec5f17e60b86d8ed29a9f0cf3c",
       "artifact_commit": "50ab03c838ab77ec5f17e60b86d8ed29a9f0cf3c",
       "config_path": "results/metrics/softs/best_config.json",
       "online": {
-        "status": "unknown",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 97.0927,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
       }
@@ -403,12 +404,13 @@
       "model": "softs_groups_original",
       "csv_path": "results/submissions/softs/groups_original.csv",
       "csv_sha256": "6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51",
+      "code_commit": "1fb8d1001d03eef19178698434238d5df4a156d9",
       "artifact_commit": "50ab03c838ab77ec5f17e60b86d8ed29a9f0cf3c",
       "config_path": "docs/softs_experiments.md",
       "online": {
-        "status": "unknown",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 97.0927,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
       }
@@ -472,6 +474,42 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "stage7_timesfm_direct_total_consensus50",
+      "model": "timesfm_direct_total_consensus50",
+      "csv_path": "results/submissions/stage7/timesfm_direct_total_consensus50.csv",
+      "csv_sha256": "5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93",
+      "config_path": "experiments/stage7_extension.py",
+      "offline": {
+        "fold_metrics_path": "results/metrics/stage7/extension/research_folds.csv",
+        "confirmation_path": "results/metrics/stage7/extension/monday_folds.csv"
+      },
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "stage7_diverse_halflevel_50",
+      "model": "diverse_halflevel_50",
+      "csv_path": "results/submissions/stage7/diverse_halflevel_50.csv",
+      "csv_sha256": "3d49736a4af155f471cd4d270fa886b216e2dfe347186100b93e90ec9d42fe58",
+      "config_path": "experiments/stage7_extension.py",
+      "offline": {
+        "fold_metrics_path": "results/metrics/stage7/extension/research_folds.csv",
+        "confirmation_path": "results/metrics/stage7/extension/monday_folds.csv"
+      },
+      "online": {
+        "status": "unknown",
+        "score": null,
+        "score_source": null,
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
@@ -493,13 +531,6 @@
     {
       "model": "CI/PRReg",
       "score": 104.7471,
-      "score_source": "user_reported",
-      "csv_path": null,
-      "csv_sha256": null
-    },
-    {
-      "model": "SOFTS",
-      "score": 97.0927,
       "score_source": "user_reported",
       "csv_path": null,
       "csv_sha256": null

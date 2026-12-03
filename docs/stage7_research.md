@@ -1,6 +1,8 @@
 # Stage 7 资金流预测研究
 
-**保留 Stage 5.2 Hybrid 的线上纪录 141.0157。** 本轮只导出一个待验证候选 `monthday_redeem.csv`。它保留全部申购预测，赎回取原模型的 75% 和消费、转出分项估计的 25%。三个窗口组的两种积分代理、MAPE 和大误差日比例都改善，但最近的自然月退步，尚无新增线上成绩。[候选 CSV](../results/submissions/stage7/monthday_redeem.csv) · [成绩与文件台账](../results/submissions/online_submissions.json)
+**保留 Stage 5.2 Hybrid 的线上纪录 141.0157。** 首轮只导出一个待验证候选 `monthday_redeem.csv`。它保留全部申购预测，赎回取原模型的 75% 和消费、转出分项估计的 25%。三个窗口组的两种积分代理、MAPE 和大误差日比例都改善，但最近的自然月退步，尚无新增线上成绩。[候选 CSV](../results/submissions/stage7/monthday_redeem.csv) · [成绩与文件台账](../results/submissions/online_submissions.json)
+
+后续扩展到 27 个历史起点，补充用户分群和两种预训练模型的真实 GPU 推理。最新提交优先级与首轮结果分别留档。[扩展研究报告](stage7_extension.md)
 
 ## 预测瓶颈与评分依据
 
@@ -8,7 +10,7 @@
 
 公开赛页本次只返回导航。参赛实现记载了逐日相对误差、积分加权汇总和 0.30 阈值，缺少可核实的完整积分曲线。沿用项目 45% 申购、55% 赎回权重，指数代理在误差 e ≤ 0.30 时取 10 exp(−e/0.25)，否则为零。线性代理取 10 max(1−e/0.30,0)。两者均按每折日均乘 30 统一量纲。另看 MAPE 和误差超过 30% 的加权日比例。M4 组合预测研究和公开赛题实现分别提示了低自由度融合和日历分解，本轮用固定四分之一权重与可学习权重做匹配比较。[竞赛入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [参赛实现](https://github.com/wangfin/Financial_forecast) · [M4 组合方法论文](https://www.sciencedirect.com/science/article/pii/S0169207019301542)
 
-原 11 折中，Stage 4 的自然月指数代理为 148.70，线上 136.9298。TabPFN-TS 为 147.50 / 112.2319，最终三 seed iTransformer 为 141.43 / 125.5343，Hybrid 为 152.57 / 141.0157。仅 TabPFN 与 iTransformer 的排序就发生反转。同一个 9 月上的多个模型共享误差来源，难以从这些成绩估计通用的代理分换算公式。Chronos-2、CI/PRReg、SOFTS 的用户报告分分别为 99.1412、104.7471、97.0927，依用户说明跳过文件归属。台账单列这类记录。TFT 最终五 seed 文件的成绩未知。没有用线上分值拟合参数或模拟隐藏标签。
+原 11 折中，Stage 4 的自然月指数代理为 148.70，线上 136.9298。TabPFN-TS 为 147.50 / 112.2319，最终三 seed iTransformer 为 141.43 / 125.5343，Hybrid 为 152.57 / 141.0157。仅 TabPFN 与 iTransformer 的排序就发生反转。同一个 9 月上的多个模型共享误差来源，难以从这些成绩估计通用的代理分换算公式。Chronos-2、CI/PRReg 的用户报告分分别为 99.1412、104.7471，台账单列文件归属待核实的记录。用户随后确认 SOFTS 原版和修复版均为 97.0927，台账已分别绑定两份文件。TFT 最终五 seed 文件的成绩未知。没有用线上分值拟合参数或模拟隐藏标签。
 
 ## 基线与验证
 

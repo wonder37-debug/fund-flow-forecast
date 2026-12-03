@@ -87,7 +87,7 @@ uv pip install --python $python -r requirements-stage3.txt
 
 ## Stage 7 自主预测研究
 
-Stage 7 保留 Stage 5.2 为线上基线，发布一个仅调整赎回的候选。其自然月、周滑窗、月中起报指数代理分别提高 1.22、0.37、3.42 分，8 月整月下降 3.42 分。[研究报告](docs/stage7_research.md) · [9 月候选](results/submissions/stage7/monthday_redeem.csv)
+Stage 5.2 Hybrid 保持线上最高分 141.0157。Stage 7 首选候选沿用其申购，由 Chronos-2 提供赎回日形状，TimesFM 2.5 参与约束月均。与 Hybrid 相比，自然月、周窗、8 月整月和新增四个周一起点的指数代理分别提高 3.63、3.55、1.12、9.06 分。线上成绩未知。[扩展研究和提交顺序](docs/stage7_extension.md) · [首选 CSV](results/submissions/stage7/timesfm_direct_total_consensus50.csv) · [首轮研究](docs/stage7_research.md)
 
 ## 阶段四预测
 
