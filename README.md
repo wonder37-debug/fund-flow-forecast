@@ -95,6 +95,7 @@ uv pip install --python $python -r requirements-stage3.txt
 | Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
 | Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
 | Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
+| Stage 8 (`blend_s8_tweedie_1stage_both_w25`) | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 139.0858 | -1.9299 | 未超越冠军；Stage 8.1 未产生合格挑战者，保留 Stage 5.2 |
 | Stage 4 (`mixed_base_lgbm_leaf12`) | `results/submissions/stage4/mixed_base_lgbm_leaf12.csv` | 136.9298 | -4.0859 | 树模型基线 |
 | Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释冠军信号导致明显退化 |
 | Stage 6.5 (`iTransformer` 3-seed) | `results/submissions/itransformer/best.csv` | 125.5343 | -15.4814 | Stage 6 独立模型最高 |
@@ -110,6 +111,13 @@ uv pip install --python $python -r requirements-stage3.txt
 - **Stage B（贝叶斯硬悬崖解码与可微硬悬崖 LGBM）**：[实验报告](docs/hard_cliff_bayes_experiments.md) · `src/models/hard_cliff_bayes.py` · `experiments/hard_cliff_bayes.py`
 - **Stage C / Stage 7（分目标异构集成与指数型硬悬崖校准）**：[实验报告](docs/stage7_ensemble_experiments.md) · `experiments/stage7_ensemble.py`（实测 `stage52_anchored.csv` 真实线上 `136.4950`）
 - **Stage 7.1（冠军保留、分目标低权重消融与因果局部修正）**：[实验报告](docs/stage71_local_correction_experiments.md) · `experiments/stage71_local_correction.py`（实测 `recommended_p_only_itransformer_w10.csv` 真实线上 `140.8667`，未超越 `141.0157`，正式停止对现有模型的融合与后处理优化）
+
+## 阶段 8 / 8.1 用户级行为建模与微观—宏观协同研究归档
+
+`feature/user-level-behavior-forecast`（PR #17）完成了原始用户明细账本上的严格 PIT 直推多步预测（Two-Part、单阶段 Tweedie）及 Stage 8.1 微观—宏观协同与目标对齐研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
+
+- **Stage 8（用户级交易概率与条件金额建模）**：[实验报告](docs/stage8_user_level_experiments.md) · `src/models/stage8_user_level.py` · `experiments/stage8_user_level.py`（实测 `recommended_blend_s8_tweedie_1stage_both_w25.csv` 真实线上 `139.0858`，未能超越 `141.0157`）
+- **Stage 8.1（用户级 Tweedie 优化与微观—宏观协同预测）**：[实验报告](docs/stage81_micro_macro_experiments.md) · `src/models/stage81_micro_macro.py` · `experiments/stage81_micro_macro.py`（未产生合格挑战者，正式保留 **Stage 5.2 Hybrid `141.0157`** 为唯一已验证线上冠军）
 
 ## 实验材料
 

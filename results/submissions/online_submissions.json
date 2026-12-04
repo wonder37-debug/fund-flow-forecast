@@ -341,6 +341,28 @@
         "leaderboard": null
       },
       "csv_sha256": "c148f30d2f3487709a71bf8e0b390d267d786b90c077685f5ab13900cf3d840e"
+    },
+    {
+      "id": "stage8_blend_tweedie_both_w25",
+      "model": "blend_s8_tweedie_1stage_both_w25",
+      "submitted_filename": "recommended_blend_s8_tweedie_1stage_both_w25.csv",
+      "csv_path": "results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv",
+      "code_commit": "26bdfe5",
+      "artifact_commit": "26bdfe5",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 156.25,
+        "aug_reused_cliff": 169.51,
+        "note": "Offline proxy score only; online result 139.0858 (-1.9299 vs Stage 5.2 Hybrid 141.0157). Systematic level underprediction & holiday drift diagnosed for Stage 8.1."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 139.0858,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "4f2b94d24a731cc38ae84f29f91df6b8f76b8c7e778734d3353263edce8dc7c8"
     }
   ]
 }
