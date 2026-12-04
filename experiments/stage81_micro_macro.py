@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import resource
+from experiments.process_memory import peak_rss_bytes
 import time
 from pathlib import Path
 from typing import Any
@@ -454,7 +454,7 @@ def run_stage81(raw_dir: Path = RAW_DEFAULT, out_dir: Path = OUT) -> dict[str, A
         decision = "retain_stage52_champion"
         recommended_model = "ref_stage52_hybrid"
 
-    peak_mem = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+    peak_mem = peak_rss_bytes()
     payload = {
         "decision": decision,
         "recommended_model": recommended_model,
