@@ -82,3 +82,67 @@ def test_stage81_rejects_non_future_dates() -> None:
     cfg = Stage81Config(name="guard_test")
     with pytest.raises(ValueError, match="strictly after cutoff"):
         forecast_fold_stage81(ctx, pd.Timestamp("2014-05-31"), pd.date_range("2014-05-31", periods=3), cfg)
+
+
+def test_agg_calibration_inner_train_no_label_window_overlap() -> None:
+    """Inner calibration training must exclude snapshots whose label window overlaps val_tdates."""
+    cutoff = pd.Timestamp("2014-05-31")
+    future_dates = pd.date_range("2014-06-01", "2014-06-05", freq="D")
+    # With offsets (31, 45), val_tc = 2014-04-30, offset 45 has label_end = 2014-05-16 > val_tc
+    # So NO non-overlapping inner training snapshot exists -> kappa must fall back to 1.0
+    ctx = Stage81Context(_synthetic_bundle(seed=11))
+    cfg_overlap_only = Stage81Config(
+        name="overlap_only",
+        train_snapshot_offsets=(31, 45),
+        agg_calibration=True,
+        neg_sample_rate=0.5,
+        n_estimators=15,
+        min_child_samples=5,
+    )
+    _, diag_overlap = forecast_fold_stage81(ctx, cutoff, future_dates, cfg_overlap_only)
+    assert diag_overlap["cal_kappa_dp"] == 1.0
+    assert diag_overlap["cal_kappa_r"] == 1.0
+
+    # With offsets (31, 45, 62), offset 62 ends <= 2014-04-29 <= val_tc -> valid non-overlapping inner calibration
+    cfg_valid = Stage81Config(
+        name="valid_non_overlap",
+        train_snapshot_offsets=(31, 45, 62),
+        agg_calibration=True,
+        neg_sample_rate=0.5,
+        n_estimators=15,
+        min_child_samples=5,
+    )
+    _, diag_valid = forecast_fold_stage81(ctx, cutoff, future_dates, cfg_valid)
+    assert 0.85 <= diag_valid["cal_kappa_dp"] <= 1.25
+    assert 0.85 <= diag_valid["cal_kappa_r"] <= 1.25
+
+
+def test_agg_calibration_inner_window_no_overlap() -> None:
+    """When all older snapshots overlap val_tc (e.g. offsets=(31, 45)), inner training must be empty (kappa=1.0)."""
+    cutoff = pd.Timestamp("2014-05-31")
+    future_dates = pd.date_range("2014-06-01", "2014-06-05", freq="D")
+    ctx = Stage81Context(_synthetic_bundle(seed=11))
+    cfg_overlap = Stage81Config(
+        name="overlap_only",
+        train_snapshot_offsets=(31, 45),
+        agg_calibration=True,
+        neg_sample_rate=0.5,
+        n_estimators=15,
+        min_child_samples=5,
+    )
+    _, diag_overlap = forecast_fold_stage81(ctx, cutoff, future_dates, cfg_overlap)
+    assert diag_overlap["cal_kappa_dp"] == 1.0
+    assert diag_overlap["cal_kappa_r"] == 1.0
+
+    cfg_valid = Stage81Config(
+        name="valid_non_overlap",
+        train_snapshot_offsets=(31, 45, 61),
+        agg_calibration=True,
+        neg_sample_rate=0.5,
+        n_estimators=15,
+        min_child_samples=5,
+    )
+    pred, diag_valid = forecast_fold_stage81(ctx, cutoff, future_dates, cfg_valid)
+    assert len(pred) == 5
+    assert 0.85 <= diag_valid["cal_kappa_dp"] <= 1.25
+    assert 0.85 <= diag_valid["cal_kappa_r"] <= 1.25

@@ -342,8 +342,8 @@ def build_stage81_panel(
     panel["turnover_rel_macro"] = (panel["turnover_r_30"] / m_turn).astype(np.float32)
     panel["bal_x_macro_hol_r"] = (panel["log_bal"] * panel["macro_hol_mult_r"]).astype(np.float32)
 
-    if len(ctx._panel_cache) > 20:
-        ctx._panel_cache.clear()
+    while len(ctx._panel_cache) > 10:
+        ctx._panel_cache.pop(next(iter(ctx._panel_cache)))
     ctx._panel_cache[cache_key] = panel
     return panel
 
@@ -472,6 +472,7 @@ def forecast_fold_stage81(
                 seed=cfg.seed,
             ).copy()
             part["snap_cutoff"] = tc
+            part["snap_label_end"] = tdates[-1]
             parts.append(part)
         tr = pd.concat(parts, ignore_index=True)
 
@@ -517,7 +518,8 @@ def forecast_fold_stage81(
         kappa = 1.0
         if cfg.agg_calibration and len(valid_snaps) >= 2:
             val_tc, val_tdates = valid_snaps[0]  # most recent snapshot strictly <= cutoff
-            inner_mask = tr["snap_cutoff"] < val_tc
+            # Strictly require the ENTIRE label window of inner training snapshots to end <= val_tc
+            inner_mask = (tr["snap_label_end"] <= val_tc) & (tr["date"] <= val_tc)
             if inner_mask.sum() > 200:
                 val_panel = build_stage81_panel(ctx, val_tc, val_tdates, include_labels=False)
                 X_val = val_panel[feat_cols].to_numpy(dtype=np.float32)
