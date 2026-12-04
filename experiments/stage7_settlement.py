@@ -189,11 +189,14 @@ def run(members_path=None):
     output = pd.concat(preds).rename_axis('date')
     output.to_csv(OUT / 'settlement_daily.csv')
     candidate = output[(output.model == 'long_weekend_settlement') & (output.fold == 'september')]
-    write_submission(
+    replayed = write_submission(
         candidate.rename_axis('report_date').reset_index(),
-        ROOT / 'results/submissions/stage7/long_weekend_settlement.csv',
+        ROOT / 'data/cache/stage7_settlement/long_weekend_settlement.csv',
         SAMPLE,
     )
+    released = ROOT / 'results/submissions/stage7/long_weekend_settlement.csv'
+    if replayed.read_bytes() != released.read_bytes():
+        raise ValueError('Settlement replay differs from the scored submission')
     pd.DataFrame(fits).to_csv(OUT / 'settlement_fits.csv', index=False)
     pd.DataFrame(logs).to_csv(OUT / 'settlement_folds.csv', index=False)
 

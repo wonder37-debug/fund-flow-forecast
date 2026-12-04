@@ -71,6 +71,23 @@ def adjustment(events, start, dates):
     return adjusted
 
 
+def move_volume(base, delta, dates):
+    # Keep a complete month's credits funded by the debits actually available.
+    # For truncated months only debits and credits inside the issued horizon are observable.
+    forecast = base + delta
+    for month in dates.to_period('M').unique():
+        mask = dates.to_period('M') == month
+        for j in range(base.shape[1]):
+            values = forecast[mask, j]
+            missing = -values[values < 0].sum()
+            if missing > 0:
+                credits = np.maximum(delta[mask, j], 0)
+                if credits.sum() > 0:
+                    values -= credits * min(missing / credits.sum(), 1.0)
+                forecast[mask, j] = np.maximum(values, 0)
+    return forecast
+
+
 def run():
     OUT.mkdir(parents=True, exist_ok=True)
     tx = pd.read_parquet(
@@ -123,7 +140,7 @@ def run():
         )
         preds = {'hybrid': base}
         for variant, group in events.groupby('variant'):
-            preds[variant] = np.maximum(base + adjustment(group, dates[0], dates), 0)
+            preds[variant] = move_volume(base, adjustment(group, dates[0], dates), dates)
         for name, pred in preds.items():
             output.append(pd.DataFrame(pred, index=dates, columns=TARGETS).assign(fold=fold, model=name))
             if family != 'deploy':

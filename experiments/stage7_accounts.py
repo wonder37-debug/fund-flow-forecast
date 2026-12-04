@@ -8,10 +8,12 @@ import pandas as pd
 from experiments.stage7 import ROOT
 from src.features.calendar import build_calendar
 from src.models.chronos2 import periodic_median_base
+from src.submission import SUBMISSION_DATES
 
 OUT = ROOT / 'results/metrics/stage7/reassessment'
 CHANNELS = ['total_purchase_amt', 'consume_amt', 'transfer_amt']
 EXTRA_FLOWS = ['purchase_bank_amt', 'purchase_bal_amt', 'tftocard_amt', 'tftobal_amt']
+ORIGINS = pd.date_range('2013-12-01', SUBMISSION_DATES[0], freq='MS')
 
 
 def load_data():
@@ -92,7 +94,7 @@ def run(direct=False):
         y, new = account_truth(tx, start, x.index)
         bank.append((start + pd.Timedelta(days=27), x, scale, y, new))
     outputs, logs = [], []
-    for start in pd.date_range('2013-12-01', '2014-09-01', freq='MS'):
+    for start in ORIGINS:
         dates = pd.date_range(start, start + pd.offsets.MonthEnd(0))
         past = [row for row in bank if row[0] < start]
         x, scale = snapshot(tx, daily, start, direct)
@@ -131,6 +133,9 @@ def run(direct=False):
                 multiplier = model.predict(x.reindex(columns=cols, fill_value=0), prediction_type='Exponent')
                 predicted.append(multiplier * scale[:, j])
             preds[variant] = np.stack(predicted, axis=1)
+        truth = None
+        if start < SUBMISSION_DATES[0] and start + pd.Timedelta(days=27) <= daily.index.max():
+            truth = account_truth(tx, start, x.index)
         for variant, accounts in preds.items():
             amounts = (accounts.sum(axis=0) + newcomers) / 28 * shape
             outputs.append(
@@ -155,8 +160,8 @@ def run(direct=False):
                     'known_pred': accounts[:, j].sum(),
                     'new_pred': newcomers[j],
                 }
-                if start <= daily.index[-1] - pd.Timedelta(days=27):
-                    actual, new = account_truth(tx, start, x.index)
+                if truth is not None:
+                    actual, new = truth
                     rec.update(
                         known_actual=actual[:, j].sum(),
                         new_actual=new[j],

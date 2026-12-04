@@ -87,7 +87,7 @@ uv pip install --python $python -r requirements-stage3.txt
 
 ## Stage 7 自主预测研究
 
-Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。仅保留一份新的探索候选，只调整 9 月 5、8、9 日的申购和赎回，线上成绩未知。[续研报告与提交依据](docs/stage7_reassessment.md) · [新候选 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
+Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。长周末候选仅调整 9 月 5、8、9 日的申购和赎回，实测 **134.0828**，低于 Hybrid **6.9329** 分。[续研报告与提交依据](docs/stage7_reassessment.md) · [已评分长周末 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
 
 ## 当前冠军与线上成绩摘要
 
@@ -101,6 +101,7 @@ Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的�
 | Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
 | Stage 4 (`mixed_base_lgbm_leaf12`) | `results/submissions/stage4/mixed_base_lgbm_leaf12.csv` | 136.9298 | -4.0859 | 树模型基线 |
 | Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释冠军信号导致明显退化 |
+| Stage 7 长周末 | `results/submissions/stage7/long_weekend_settlement.csv` | 134.0828 | -6.9329 | 仅三个日期有差异 |
 | Stage 7 赎回组合 | `results/submissions/stage7/timesfm_direct_total_consensus50.csv` | 132.3999 | -8.6158 | 申购与冠军逐分相同 |
 | Stage 6.5 (`iTransformer` 3-seed) | `results/submissions/itransformer/best.csv` | 125.5343 | -15.4814 | Stage 6 独立模型最高 |
 | Stage 6.1–6.4 独立模型 | `tabpfn_ts` / `ci_prreg` / `chronos2` / `softs` | 112.23 / 104.75 / 99.14 / 97.09 | -28.78 ~ -43.92 | 独立研究归档 |

@@ -140,12 +140,15 @@ def weekday_correction(baseline, history, dates):
     return np.exp(effect.clip(-.12, .12).to_numpy())
 
 
+def daily_transfers(transactions):
+    per_account = transactions.groupby(['report_date', 'user_id']).transfer_amt.sum()
+    return pd.DataFrame({'transfer_amt': per_account, 'ordinary_transfer': per_account.clip(upper=1_000_000)}).groupby(level='report_date').sum()
+
+
 def run(baseline):
     history = pd.read_parquet(ROOT / 'data/processed/daily.parquet').set_index('report_date').sort_index()
-    transactions = pd.read_parquet(ROOT / 'data/processed/transactions.parquet', columns=['report_date', 'transfer_amt'])
-    # Fixed at 10,000 yuan per user-day. Summation within a date uses no later information.
-    transactions['ordinary_transfer'] = transactions.transfer_amt.clip(upper=1_000_000)
-    sums = transactions.groupby('report_date')[['transfer_amt', 'ordinary_transfer']].sum()
+    transactions = pd.read_parquet(ROOT / 'data/processed/transactions.parquet', columns=['report_date', 'user_id', 'transfer_amt'])
+    sums = daily_transfers(transactions)
     np.testing.assert_array_equal(sums.loc[history.index, 'transfer_amt'], history.transfer_amt)
     history['ordinary_transfer'] = sums.ordinary_transfer
     history['excess_transfer'] = history.transfer_amt - history.ordinary_transfer

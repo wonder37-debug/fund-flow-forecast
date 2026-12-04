@@ -28,10 +28,11 @@ class StockPanel:
             'inconsistent_rows': int((tx.tBalance - tx.yBalance != flows).sum()),
             'row_abs_residual': int((tx.tBalance - tx.yBalance - flows).abs().sum()),
         }
-        total = flows.groupby(tx.report_date).sum()
+        total = flows.groupby(tx.report_date).sum().reindex(self.dates, fill_value=0)
         diff = self.stock.sum(axis=1)[1:] - self.stock.sum(axis=1)[:-1] - total.to_numpy()[1:]
         self.identity.update(
-            stock_net_daily_mae=float(np.abs(diff).mean()), stock_net_max_abs=float(np.abs(diff).max())
+            stock_net_daily_mae=float(np.abs(diff).mean()) if len(diff) else 0.0,
+            stock_net_max_abs=float(np.abs(diff).max(initial=0)),
         )
 
     def state(self, k, grouped):
@@ -75,7 +76,16 @@ def reconcile(values, net):
     turnover = sums.sum()
     net = np.clip(net, -0.95 * turnover, 0.95 * turnover)
     desired = np.array([(turnover + net) / 2, (turnover - net) / 2])
-    return values * desired / sums
+    result = np.empty_like(values, dtype=float)
+    positive = sums > 0
+    result[:, positive] = values[:, positive] * desired[positive] / sums[positive]
+    result[:, ~positive] = desired[~positive] / len(values)
+    return result
+
+
+def previous_flows(daily, start):
+    dates = pd.date_range(end=start - pd.Timedelta(days=1), periods=28)
+    return daily[TARGETS].reindex(dates, fill_value=0)
 
 
 def run():
@@ -107,7 +117,7 @@ def run():
         early | WINDOWS | shifted_windows() | new_windows() | monday_windows()
     ).items():
         k = (dates[0] - panel.dates[0]).days
-        past = daily.iloc[k - 28 : k]
+        past = previous_flows(daily, dates[0])
         weekday = past.groupby(past.index.weekday)[TARGETS].mean().loc[dates.weekday].to_numpy()
         parents = {'weekday': weekday}
         if family != 'earlier':

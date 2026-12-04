@@ -24,7 +24,7 @@ def test_score_and_limited_event_export():
     entry = indexed['long_weekend_settlement']
     path = ROOT / entry['csv_path']
     assert hashlib.sha256(path.read_bytes()).hexdigest() == entry['csv_sha256']
-    assert entry['online']['score'] is None
+    assert entry['online']['score'] == 134.0828 and entry['online']['score_source'] == 'user_reported'
     candidate = pd.read_csv(path, header=None)
     np.testing.assert_array_equal(candidate[0], base[0])
     modified = (base[[1, 2]] != candidate[[1, 2]]).any(axis=1)
@@ -90,6 +90,12 @@ def test_balance_constraint_and_future_invariance():
 def test_account_training_label_cutoffs():
     for name in ('account', 'direct'):
         rows = pd.read_csv(OUT / f'{name}_fits.csv', parse_dates=['origin', 'last_train_label'])
+        expected = pd.MultiIndex.from_product([
+            pd.date_range('2013-12-01','2014-09-01',freq='MS'),
+            ['direct'] if name == 'direct' else ['recent','activity','enriched'],
+            ['total_purchase_amt','consume_amt','transfer_amt'],
+        ])
+        assert rows.set_index(['origin','model','channel'],verify_integrity=True).index.sort_values().equals(expected.sort_values())
         assert (rows.last_train_label < rows.origin).all()
         assert rows.loc[rows.origin == pd.Timestamp('2014-09-01'), 'known_actual'].isna().all()
         assert rows.loc[rows.origin < pd.Timestamp('2014-09-01'), 'known_actual'].notna().all()

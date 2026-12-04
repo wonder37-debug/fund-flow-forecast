@@ -24,7 +24,8 @@ def shared_movements(tx):
             sums = np.bincount(2 * days + side[ids], weights=tx[channel], minlength=2 * len(dates))
             panel = pd.DataFrame(sums.reshape(-1, 2), index=dates)
             typical = panel.groupby(panel.index.weekday).transform(lambda s: s.shift().rolling(6).median())
-            error = np.log(panel / typical).loc['2014-05':'2014-08']
+            error = np.log(panel.where(panel > 0) / typical.where(typical > 0)).loc['2014-05':'2014-08']
+            error = error[np.isfinite(error).all(axis=1)]
             for subset in ('all', 'ordinary'):
                 mask = ~cal.is_holiday & ~cal.is_makeup_workday
                 e = error if subset == 'all' else error[mask.loc[error.index]]
@@ -34,8 +35,8 @@ def shared_movements(tx):
                         'channel': channel,
                         'subset': subset,
                         'days': len(e),
-                        'correlation': e[0].corr(e[1]),
-                        'same_sign': (np.sign(e[0]) == np.sign(e[1])).mean(),
+                        'correlation': e[0].corr(e[1]) if len(e) >= 2 and e.nunique().min() > 1 else np.nan,
+                        'same_sign': (np.sign(e[0]) == np.sign(e[1])).mean() if len(e) >= 2 else np.nan,
                     }
                 )
     return pd.DataFrame(metrics)
@@ -52,7 +53,11 @@ def score_accounts(daily):
     parent['origin'] = parent.date.dt.to_period('M').dt.to_timestamp()
     frames.append(parent.assign(model='hybrid'))
     for (start, model), g in pd.concat(frames).groupby(['origin', 'model']):
-        if g.date.max() <= daily.index.max():
+        end = start + pd.offsets.MonthEnd(0)
+        if end <= daily.index.max() and start < pd.Timestamp('2014-09-01'):
+            expected = pd.date_range(start,end)
+            if not pd.DatetimeIndex(g.date).sort_values().equals(expected):
+                raise ValueError(f'Incomplete month or duplicate dates: {start}, {model}')
             logs.append(
                 dict(
                     origin=start,

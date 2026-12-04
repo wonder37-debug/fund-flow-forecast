@@ -37,6 +37,17 @@ MATCHES = [
 ]
 
 
+def check_fold_metrics(frame, model):
+    metrics = ['cliff', 'linear_cliff', 'weighted_mape', 'bad_day_rate']
+    bad_rows, bad_cols = np.where(~np.isfinite(frame[metrics].to_numpy(dtype=float)))
+    if len(bad_rows):
+        raise ValueError(f'Invalid metric for {model}, {frame.fold.iloc[bad_rows[0]]}, {metrics[bad_cols[0]]}')
+
+
+def relative_error(prediction, actual):
+    return np.abs(prediction - actual) / actual
+
+
 def rank_audit():
     scores = {
         r['id']: r
@@ -52,6 +63,7 @@ def rank_audit():
             raise ValueError(f'Unmatched historical folds: {key}')
         if hashlib.sha256((ROOT / record['csv_path']).read_bytes()).hexdigest() != record['csv_sha256']:
             raise ValueError(f'Unexpected scored artifact: {key}')
+        check_fold_metrics(d, key)
         for family, g in d.groupby('family'):
             rows.append(
                 dict(
@@ -160,7 +172,7 @@ def support():
     # Every monotone scoring curve is a nonnegative mixture of threshold successes.
     cdf = []
     for (fold, m), g in d.groupby(['fold', 'model']):
-        error = np.abs(g.redeem.to_numpy() / truth.loc[g.date, 'redeem'].to_numpy() - 1)
+        error = relative_error(g.redeem.to_numpy(), truth.loc[g.date, 'redeem'].to_numpy())
         for threshold in np.arange(1, 31) / 100:
             cdf.append(
                 {

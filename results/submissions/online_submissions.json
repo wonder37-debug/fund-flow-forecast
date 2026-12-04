@@ -538,14 +538,16 @@
       "model": "long_weekend_settlement",
       "csv_path": "results/submissions/stage7/long_weekend_settlement.csv",
       "csv_sha256": "0c16e124aebbf87bcd75861b97ce9e2f3e99637c79b6504cb6cc02f9752af2e2",
+      "artifact_commit": "086e6ef3c39c851cd9d19bd53bea4d223b12eefb",
+      "code_commit": "086e6ef3c39c851cd9d19bd53bea4d223b12eefb",
       "config_path": "experiments/stage7_settlement.py",
       "offline": {
         "fold_metrics_path": "results/metrics/stage7/reassessment/settlement_folds.csv"
       },
       "online": {
-        "status": "unknown",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 134.0828,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
       }
