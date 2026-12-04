@@ -4,9 +4,11 @@
 
 ## 25 胜 2 负为什么不足以选出线上赢家
 
-对照 PR 的 `3ea8244` 版本与本地文件，已评分 TimesFM 候选的 SHA256 为 `5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93`。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。全部 30 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
+对照 PR 的 `3ea8244` 版本与本地文件，已评分 TimesFM 候选的 SHA256 为 `5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93`。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。合入 PR #15 后，全部 32 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
 
 天池公开页此次仍只显示导航。本地《资金流入流出预测_实践指导书》第 4 页给出了每日相对误差、申购和赎回权重 45% 和 55%、误差超过 30% 不得分；未找到可核验的完整积分映射。用同一批文件已确认、同一组 11 折均可对齐的九个方案复算排序。四个自然月上，指数代理与线上排名的 Spearman 为 0.70，36 对模型中 8 对逆序。线性代理、负 MAPE、负大误差日比例分别为 0.48、0.33、0.73。**四种自然月口径都选中了线上只得 132.3999 的方案。** 七个周窗的大误差日比例相关更高（0.93），选中的是 Stage 5.1，九个线上分共享同一个 9 月，不足以据此更换选型指标。[竞赛入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [逐模型输入](../results/metrics/stage7/reassessment/rank_pairs_input.csv) · [排序审计](../results/metrics/stage7/reassessment/rank_audit.csv)
+
+合入最新 main 后沿用同一方法，将 Stage C（136.4950）、Stage 7.1（140.8667），以及 main 在 `98dbdfd` 中绑定文件的 Chronos-2（99.1412）、CI/PRReg（104.7471）加入比较。扩展为 13 个方案后，自然月指数代理与线上排序的 Spearman 降至 **0.36**，78 对中有 **29 对逆序**。自然月和滚动窗的四种指标全部选中 Chronos-2。协议、积分函数和原九个方案都相同，候选池的构成就足以改变赢家。数字同时保留在原九项和整合十三项两组结果中。Chronos-2 与 CI/PRReg 的文件归属沿用 main 台账，本轮用户补报的是 TimesFM 候选的分数。[合入的线上记录](https://github.com/wonder37-debug/fund-flow-forecast/pull/15) · [两组排序对照](../results/metrics/stage7/reassessment/rank_audit.csv)
 
 对赎回单独检查每日误差是否落在 1% 到 30% 的各道门槛内，先在每折求命中率，再按 27 折等权。TimesFM 候选在 30 道门槛中的 29 道都较高；12% 处提高 6.40 个百分点，1% 处低 0.24 个百分点。这削弱了“换一个常见积分函数即可解释历史排序”的猜想。27 折的 813 个预测位置实际只有 146 个不同日期，几个起点可以同时受益于同一天的行情。反复研究过的 8 月、事后选择的两个同类节日均作为探索证据。实证时间序列研究也显示，在非平稳数据上，评估区间及其时间次序会影响对未来表现的判断。[误差门槛逐折结果](../results/metrics/stage7/reassessment/redeem_thresholds.csv) · [Cerqueira 等的预测评估研究](https://arxiv.org/abs/1905.11744)
 
@@ -49,6 +51,8 @@
 | 四个周一起点 | 148.06 | 150.09 | 19.64% → 19.36% |
 | 4 月热身折（单列） | 33.98 | 37.92 | 51.18% → 49.18% |
 
+另以 main 的 Stage A 明细账本模型作同窗对照。逐日计算其完整模型相对关闭跨假日倍率模型的申购、赎回预测比值，只在本轮候选允许的日期作用于同一 Hybrid。四个自然月代理分别为 Hybrid **152.57**、Stage A 倍率 **153.21**、本轮交易前移后移 **154.52**。三个方案沿用同一组端午标签。[Stage A 报告](ledger_bottom_up_experiments.md) · [11 折匹配结果](../results/metrics/stage7/reassessment/ledger_holiday_folds.csv)
+
 **只有清明和端午两次同形事件。** 在 4 月 1 日起报的清明三个受影响日，加权 MAPE 从 94.7% 降至 74.6%，绝对误差仍大。5 月 26 日起报的端午三个受影响日从 29.3% 降至 18.1%。反例是 4 月 8 日才起报时，窗口只含清明复工日，当折代理反而低 **7.11 分**。8 月和原七个滚动窗均没有触发调整。多折重现端午收益不能用来扩大事件样本数。[全套匹配对照](../results/metrics/stage7/reassessment/settlement_folds.csv) · [逐日金额](../results/metrics/stage7/reassessment/settlement_daily.csv)
 
 **本轮提交优先级 1，仅供探索。** `long_weekend_settlement.csv` 相对 Hybrid 的三处修改如下。整月申购提高 0.85%，赎回提高 1.03%。其余 27 天逐分相同。最大风险是中秋的消费场景和节后交易响应有别于端午；两次历史先例无法给出可靠的胜率。其余全月替换方案继续保留为研究记录。文件 SHA256 为 `0c16e124aebbf87bcd75861b97ce9e2f3e99637c79b6504cb6cc02f9752af2e2`。[提交文件](../results/submissions/stage7/long_weekend_settlement.csv)
@@ -61,20 +65,20 @@
 
 ## 复现与证据边界
 
-在本地完成已有数据流水线后运行下列命令。原 Stage 7、扩展及本轮结果可并存。GPU 训练使用 Python 3.13.5、CatBoost 1.2.8、seed 42、深度 5、220 棵树、学习率 0.045；GPU 浮点归约可能造成重训的末位差异。聚合模型的输出保存在 `results/metrics/stage7/reassessment/`，包括部署预测、逐折评价、训练规模与截至日期，不含账户标识或权重。最后一个命令使用已核验的原成员缓存（SHA256 `587ce49365e9a5d5bc9b6b6fe2c8fc19342757cb98a2ea8bb0875bbb398d77c1`）；本地有原 Gemini 归档时也可省略参数重训。[前轮基线复现](stage7_research.md) · [聚合结果目录](../results/metrics/stage7/reassessment/)
+在本地完成已有数据流水线后运行下列命令。原 Stage 7、扩展及本轮结果可并存。GPU 训练使用 Python 3.13.5、CatBoost 1.2.8、seed 42、深度 5、220 棵树、学习率 0.045；GPU 浮点归约可能造成重训的末位差异。聚合模型的输出保存在 `results/metrics/stage7/reassessment/`，包括部署预测、逐折评价、训练规模与截至日期，不含账户标识或权重。节日实验使用已核验的原成员缓存（SHA256 `587ce49365e9a5d5bc9b6b6fe2c8fc19342757cb98a2ea8bb0875bbb398d77c1`）；本地有原 Gemini 归档时也可省略参数重训。[前轮基线复现](stage7_research.md) · [聚合结果目录](../results/metrics/stage7/reassessment/)
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
-& $python -m experiments.stage7_validity
 & $python -m experiments.stage7_accounts
 & $python -m experiments.stage7_accounts --direct
 & $python -m experiments.stage7_account_diagnostics
 & $python -m experiments.stage7_recurrence
 & $python -m experiments.stage7_stock
 & $python -m experiments.stage7_settlement --members data/cache/stage52_members_v2.csv
+& $python -m experiments.stage7_validity
 & $python -m pytest -q -rs
 ```
 
-完整文件身份审计在本地包含历史 Gemini 私有归档；30 份文件中 28 份也逐字节核对了 Git 暂存版本，另两份仅在本地核对。没有原始流水或历史私有文件时，可以直接复查已发布的排名输入、逐日预测与逐折统计。Windows 本机全量测试 314 项通过，保留一条既有 matplotlib 弃用提示。新增测试核查已评分列、三日候选、节日日历、未来交易扰动、净流量约束和 GPU 训练标签截止日期。
+完整文件身份审计在本地包含历史 Gemini 私有归档；32 份文件中 30 份也逐字节核对了 Git 版本，另两份仅在本地核对。没有原始流水或历史私有文件时，可以直接复查已发布的排名输入、逐日预测与逐折统计。Windows 本机合入 main 后全量测试 327 项通过，保留一条既有 matplotlib 弃用提示。新增测试核查已评分列、三日候选、节日日历、未来交易扰动、净流量约束和 GPU 训练标签截止日期。
 
 当前最大的证据缺口是处于相似消费占比和余额阶段、同时覆盖同类假期的独立月份。重叠起点不能补足这种样本。后续若获得合法的新时期数据，优先冻结本轮规则，按整段月份和完整节日事件前向验证，再比较账户模型与总量模型；在当前数据上继续按平均代理分微调，无从验证这种改动能否提高真实线上成绩。

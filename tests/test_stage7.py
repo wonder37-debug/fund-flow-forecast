@@ -11,7 +11,7 @@ from experiments.stage7 import BASE, OUT, ROOT, TARGETS, WINDOWS, shifted_window
 
 def test_stage7_fold_replay():
     daily = pd.read_csv(OUT / 'daily.csv', parse_dates=['date'])
-    metrics = pd.read_csv(OUT / 'fold_metrics.csv').set_index(['fold', 'model'], verify_integrity=True)
+    metrics = pd.read_csv(OUT / 'policy_fold_metrics.csv').set_index(['fold', 'model'], verify_integrity=True)
     history = pd.read_csv(ROOT / 'results/metrics/itransformer/multiseed_daily_backtest.csv')
     truth_cols = ['purchase_actual', 'redeem_actual']
     truth = pd.concat([history, pd.read_csv(OUT / 'shifted_seeds.csv')])[['report_date', *truth_cols]].drop_duplicates()

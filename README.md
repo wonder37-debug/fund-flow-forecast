@@ -47,7 +47,7 @@ $python = '.\.venv\Scripts\python.exe'
 & $python -m experiments.baselines
 ```
 
-数据流水线先在 `data/processed/` 生成 L1 用户明细、L2 群体日序列和 L3 全体用户日序列。EDA 读取本地数据，回测模型只接收训练截止日及以前的日级目标与未来已知日期。默认在 2014 年 4—7 月选型、8 月固定评估，随后生成 30 天的 9 月基线预测。加权 MAPE 用于离线模型比较，官方积分映射尚未确认。
+数据流水线先在 `data/processed/` 生成 L1 用户明细、L2 群体日序列和 L3 全体用户日序列。EDA 读取本地数据，回测模型只接收训练截止日及以前的日级目标与未来已知日期。默认在 2014 年 4—7 月选型、8 月固定评估，随后生成 30 天的 9 月基线预测。加权 MAPE 与 11 折硬悬崖评分均属于**离线代理指标**，与天池真实线上评分存在口径差异，不代表真实线上表现。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -89,17 +89,38 @@ uv pip install --python $python -r requirements-stage3.txt
 
 Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。仅保留一份新的探索候选，只调整 9 月 5、8、9 日的申购和赎回，线上成绩未知。[续研报告与提交依据](docs/stage7_reassessment.md) · [新候选 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
 
-## 阶段四预测
+## 当前冠军与线上成绩摘要
 
-当前最高线上成绩为 Stage 5.2 混合方案的 **141.0157**（用户报告），比 Stage 5.1 高 **0.1083 分**。申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[实际提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [线上台账](results/submissions/online_submissions.json)
+当前唯一冠军及默认推荐提交仍为 **Stage 5.2 Hybrid（真实线上成绩 `141.0157`）**，申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[冠军提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [完整线上成绩台账](results/submissions/online_submissions.json)
 
-Stage 5.1 的线上成绩为 **140.9074**（用户报告），较 Gemini V1 的 **140.6838** 提高 **0.2236 分**。已评测文件的 SHA256 为 `b92970fc771e00cc9d2c5960b17579fa801c018a1ea8ed369254c67046172930`。这次比较覆盖一个线上月份。[已评测 CSV](results/submissions/stage51/v1_purchase_half.csv) · [实验报告](docs/stage51_experiments.md) · [线上台账](results/submissions/online_submissions.json)
+| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对冠军 | 结论 |
+| --- | --- | ---: | ---: | --- |
+| **Stage 5.2 Hybrid（当前冠军）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **保留为默认冠军方案** |
+| Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
+| Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
+| Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
+| Stage 4 (`mixed_base_lgbm_leaf12`) | `results/submissions/stage4/mixed_base_lgbm_leaf12.csv` | 136.9298 | -4.0859 | 树模型基线 |
+| Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释冠军信号导致明显退化 |
+| Stage 7 赎回组合 | `results/submissions/stage7/timesfm_direct_total_consensus50.csv` | 132.3999 | -8.6158 | 申购与冠军逐分相同 |
+| Stage 6.5 (`iTransformer` 3-seed) | `results/submissions/itransformer/best.csv` | 125.5343 | -15.4814 | Stage 6 独立模型最高 |
+| Stage 6.1–6.4 独立模型 | `tabpfn_ts` / `ci_prreg` / `chronos2` / `softs` | 112.23 / 104.75 / 99.14 / 97.09 | -28.78 ~ -43.92 | 独立研究归档 |
 
-阶段四候选线上得分 **136.9298**，比 Gemini V1 的 **140.6838** 低 **3.7540 分**。 [已评测 CSV](results/submissions/stage4/mixed_base_lgbm_leaf12.csv) · [阶段四总结](docs/stage4_summary.md)
+> **口径声明**：上表仅列出用户实测的**真实线上成绩**。各实验报告中的 11 折离线评分属于**离线代理评分**，多锚点 9 月拟合属于**风险诊断评分**，均不得等同于真实线上预测效果。
+
+## 阶段 A / B / C / 7.1 研究归档
+
+`feature/ledger-bottom-up`（PR #15）完成了从用户明细账本自底向上建模到异构集成与局部残差修正的系统研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
+
+- **Stage A（明细账本拆解、周期用户分群与跨假期倍率）**：[实验报告](docs/ledger_bottom_up_experiments.md) · `src/models/ledger_bottom_up.py` · `experiments/ledger_bottom_up.py`
+- **Stage B（贝叶斯硬悬崖解码与可微硬悬崖 LGBM）**：[实验报告](docs/hard_cliff_bayes_experiments.md) · `src/models/hard_cliff_bayes.py` · `experiments/hard_cliff_bayes.py`
+- **Stage C / Stage 7（分目标异构集成与指数型硬悬崖校准）**：[实验报告](docs/stage7_ensemble_experiments.md) · `experiments/stage7_ensemble.py`（实测 `stage52_anchored.csv` 真实线上 `136.4950`）
+- **Stage 7.1（冠军保留、分目标低权重消融与因果局部修正）**：[实验报告](docs/stage71_local_correction_experiments.md) · `experiments/stage71_local_correction.py`（实测 `recommended_p_only_itransformer_w10.csv` 真实线上 `140.8667`，未超越 `141.0157`，正式停止对现有模型的融合与后处理优化）
 
 ## 实验材料
 
 - [Stage 6.1 TabPFN-TS 独立预测](docs/stage61_experiments.md)
+- [Stage A 明细账本自底向上实验](docs/ledger_bottom_up_experiments.md)、[Stage B 硬悬崖贝叶斯解码实验](docs/hard_cliff_bayes_experiments.md)
+- [Stage C 分目标异构集成实验](docs/stage7_ensemble_experiments.md)、[Stage 7.1 冠军保留与局部修正实验](docs/stage71_local_correction_experiments.md)
 - [数据字典](docs/data_dictionary.md)、[数据质量审计](docs/data_audit.md)
 - [EDA 报告](docs/eda_report.md)、[日历口径](docs/calendar.md)
 - [评估协议](docs/evaluation_protocol.md)、[阶段一结果](docs/stage1_summary.md)

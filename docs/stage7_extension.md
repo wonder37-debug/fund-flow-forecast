@@ -48,7 +48,7 @@
 
 ## 版本、设备与复现
 
-SOFTS 有日历分群的原版文件和无未来日历的修复版文件，用户确认线上成绩均为 **97.0927**。原版 `groups_original.csv` 的 SHA256 为 `6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51`，与初版提交 `1fb8d10` 的 `best.csv` Git blob 完全相同。修复版 `best.csv` 的 SHA256 为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`，来自 `50ab03c`。台账逐文件绑定成绩。Chronos-2、CI/PRReg 的已有线上分继续按模型级记录。
+SOFTS 有日历分群的原版文件和无未来日历的修复版文件，用户确认线上成绩均为 **97.0927**。原版 `groups_original.csv` 的 SHA256 为 `6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51`，与初版提交 `1fb8d10` 的 `best.csv` Git blob 完全相同。修复版 `best.csv` 的 SHA256 为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`，来自 `50ab03c`。台账逐文件绑定成绩。Chronos-2、CI/PRReg 的在当时按模型级记录；最新台账已按 main 的历史成绩记录关联到各自 best.csv，来源见续研报告。
 
 常规复算只需要日表、发布的原始逐日预测及比赛提交样例，在仓库根目录运行以下命令即可重建指标、候选与压力测试。首轮全部产物保留。
 

@@ -1,0 +1,23 @@
+{
+  "selected_model": "m2e_accounting_cohorts_turnover",
+  "selected_config": {
+    "decomp_mode": "accounting",
+    "use_cohorts": true,
+    "use_turnover": true,
+    "use_cross_holiday": false,
+    "recent_level_days": 42,
+    "dom_shrink": 12.0,
+    "periodic_dom_shrink": 4.0,
+    "holiday_prior_k": 1.5,
+    "stable_start": "2014-03-01"
+  },
+  "selection_cliff": 157.0272052014058,
+  "selection_p_cliff": 171.78494880293812,
+  "selection_r_cliff": 144.95268770924298,
+  "aug_month_cliff": 163.6143943630365,
+  "aug_weekly_cliff": 160.29793307548624,
+  "month_mean_cliff": 157.37130972302955,
+  "weekly_mean_cliff": 155.3308796370587,
+  "submission_sha256": "d3d10d77cce74b639c2d7dd8c53dbd362ec1fe42d0d059d9fff13ea59b9bba9d",
+  "elapsed_seconds": 105.77
+}

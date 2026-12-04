@@ -7,9 +7,11 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
-from experiments.stage7 import ROOT, WINDOWS
+from experiments.stage4 import summarize_fold
+from experiments.stage7 import ROOT, TARGETS, WINDOWS
 from experiments.stage7_accounts import OUT
 from experiments.stage7_offsets import EXT
+from experiments.stage7_settlement import long_weekend_dates
 from src.features.calendar import build_calendar
 
 M = ROOT / 'results/metrics'
@@ -23,6 +25,10 @@ MATCHES = [
     ('itransformer_3seed', EXT / 'archive_folds.csv', 'itransformer_standalone'),
     ('softs_best', EXT / 'archive_folds.csv', 'softs_standalone'),
     ('tabpfn_ts', EXT / 'archive_folds.csv', 'tabpfn_standalone'),
+    ('chronos2_best', EXT / 'archive_folds.csv', 'chronos_standalone'),
+    ('ci_prreg_best', EXT / 'archive_folds.csv', 'prreg_standalone'),
+    ('stage7_stage52_anchored', M / 'stage7/fold_metrics.csv', 'ens_stage52_anchored'),
+    ('stage71_p_only_itransformer_w10', M / 'stage71/fold_metrics.csv', 'p_only_itransformer_w10'),
     (
         'stage7_timesfm_direct_total_consensus50',
         EXT / 'research_folds.csv',
@@ -58,7 +64,11 @@ def rank_audit():
     table = pd.DataFrame(rows)
     table.to_csv(OUT / 'rank_pairs_input.csv', index=False)
     stats = []
-    for family, g in table.groupby('family'):
+    added = {'chronos2_best', 'ci_prreg_best', 'stage7_stage52_anchored', 'stage71_p_only_itransformer_w10'}
+    audit = pd.concat(
+        [table[~table.model.isin(added)].assign(sample='original'), table.assign(sample='integrated_main')]
+    )
+    for (sample, family), g in audit.groupby(['sample', 'family']):
         for metric in ['cliff', 'linear_cliff', 'weighted_mape', 'bad_day_rate']:
             signal = g[metric] * (-1 if metric in ['bad_day_rate', 'weighted_mape'] else 1)
             signs = [
@@ -68,6 +78,7 @@ def rank_audit():
             stats.append(
                 {
                     'family': family,
+                    'sample': sample,
                     'criterion': metric,
                     'n': len(g),
                     'spearman': signal.corr(g.online, method='spearman'),
@@ -78,6 +89,33 @@ def rank_audit():
                 }
             )
     pd.DataFrame(stats).to_csv(OUT / 'rank_audit.csv', index=False)
+
+
+def compare_ledger_holidays():
+    source = pd.read_csv(M / 'ledger_bottom_up/daily_backtest.csv', parse_dates=['report_date'])
+    source = source.set_index(['fold', 'model', 'report_date'], verify_integrity=True).sort_index()
+    local = pd.read_csv(OUT / 'settlement_daily.csv', parse_dates=['date'])
+    local = local.set_index(['fold', 'model', 'date'], verify_integrity=True).sort_index()
+    mask = long_weekend_dates(build_calendar('2013-07-01', '2014-10-07').set_index('report_date'))
+    logs = []
+    for fold, (family, dates) in WINDOWS.items():
+        if family == 'deploy':
+            continue
+        parent = local.loc[(fold, 'hybrid'), TARGETS].loc[dates].to_numpy()
+        without = source.loc[(fold, 'm2e_accounting_cohorts_turnover')].loc[dates]
+        with_holiday = source.loc[(fold, 'm3e_full_bottom_up')].loc[dates]
+        actual = without[['purchase_actual', 'redeem_actual']].to_numpy()
+        ratio = with_holiday[TARGETS].to_numpy() / without[TARGETS].to_numpy()
+        forecasts = {
+            'hybrid': parent,
+            'ledger_holiday_ratio': parent * np.where(mask.loc[dates].to_numpy()[:, None], ratio, 1),
+            'long_weekend_settlement': local.loc[(fold, 'long_weekend_settlement'), TARGETS]
+            .loc[dates]
+            .to_numpy(),
+        }
+        for name, pred in forecasts.items():
+            logs.append(dict(fold=fold, family=family, model=name, **summarize_fold(actual, pred)))
+    pd.DataFrame(logs).to_csv(OUT / 'ledger_holiday_folds.csv', index=False)
 
 
 def support():
@@ -139,3 +177,4 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     rank_audit()
     support()
+    compare_ledger_holidays()

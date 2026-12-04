@@ -256,12 +256,16 @@
       "artifact_commit": "12f1aa52ec0e5b9e0739f723a14e70ff0ba11407",
       "config_path": "results/metrics/chronos2/best_config.json",
       "online": {
-        "status": "unknown",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 99.1412,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "aliases": [
+        "stage62_chronos2"
+      ],
+      "binding_source": "main@98dbdfd:results/submissions/online_submissions.json"
     },
     {
       "id": "ci_prreg_best",
@@ -271,12 +275,16 @@
       "artifact_commit": "b1d9dea72bbe209214214b4a9c7f775ff9eeaaab",
       "config_path": "results/metrics/ci_prreg/best_config.json",
       "online": {
-        "status": "unknown",
-        "score": null,
-        "score_source": null,
+        "status": "submitted",
+        "score": 104.7471,
+        "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "aliases": [
+        "stage63_ci_prreg"
+      ],
+      "binding_source": "main@98dbdfd:results/submissions/online_submissions.json"
     },
     {
       "id": "global_tft_best",
@@ -336,7 +344,11 @@
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "aliases": [
+        "stage65_itransformer"
+      ],
+      "binding_source": "main@98dbdfd:results/submissions/online_submissions.json"
     },
     {
       "id": "itransformer_best_pre_fix_seed42",
@@ -397,7 +409,11 @@
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "aliases": [
+        "stage64_softs"
+      ],
+      "binding_source": "main@98dbdfd:results/submissions/online_submissions.json"
     },
     {
       "id": "softs_groups_original",
@@ -458,7 +474,11 @@
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "aliases": [
+        "stage61_tabpfn_ts"
+      ],
+      "binding_source": "main@98dbdfd:results/submissions/online_submissions.json"
     },
     {
       "id": "stage7_monthday_redeem",
@@ -529,6 +549,50 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "stage7_stage52_anchored",
+      "model": "ens_stage52_anchored",
+      "submitted_filename": "stage52_anchored.csv",
+      "csv_path": "results/submissions/stage7/stage52_anchored.csv",
+      "code_commit": "cd37cdd",
+      "artifact_commit": "cd37cdd",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 154.4,
+        "aug_holdout_cliff": 167.31,
+        "note": "Offline proxy score only; not equivalent to real online leaderboard performance."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 136.4950,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "53a3efc21a986d8b7cebaa4e082cf955217b7ca5cfc9f695b1f9db591f704dc1"
+    },
+    {
+      "id": "stage71_p_only_itransformer_w10",
+      "model": "p_only_itransformer_w10",
+      "submitted_filename": "recommended_p_only_itransformer_w10.csv",
+      "csv_path": "results/submissions/stage71/recommended_p_only_itransformer_w10.csv",
+      "code_commit": "2905a9b",
+      "artifact_commit": "2905a9b",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 153.42,
+        "aug_holdout_cliff": 169.32,
+        "note": "Offline proxy score only; online result 140.8667 (-0.1490 vs Stage 5.2 Hybrid 141.0157). Stage 5.2 Hybrid retained as champion."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 140.8667,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "c148f30d2f3487709a71bf8e0b390d267d786b90c077685f5ab13900cf3d840e"
     }
   ],
   "model_scores_without_verified_csv": [
@@ -537,20 +601,6 @@
       "score": 127.5714,
       "score_source": "user_reported",
       "experiment_record": "docs/stage4_experiments.md",
-      "csv_path": null,
-      "csv_sha256": null
-    },
-    {
-      "model": "Chronos-2",
-      "score": 99.1412,
-      "score_source": "user_reported",
-      "csv_path": null,
-      "csv_sha256": null
-    },
-    {
-      "model": "CI/PRReg",
-      "score": 104.7471,
-      "score_source": "user_reported",
       "csv_path": null,
       "csv_sha256": null
     }

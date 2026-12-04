@@ -198,10 +198,10 @@ def run(baseline):
     pd.DataFrame(decisions).to_csv(OUT / "online_weights.csv", index=False)
     metrics = pd.DataFrame(metrics)
     daily = pd.concat(daily).rename_axis('date').reset_index()
-    metrics.to_csv(OUT / 'fold_metrics.csv', index=False)
+    metrics.to_csv(OUT / 'policy_fold_metrics.csv', index=False)
     daily.to_csv(OUT / 'daily.csv', index=False)
     summary = metrics.groupby(['model', 'family']).mean(numeric_only=True)
-    summary.to_csv(OUT / 'summary.csv')
+    summary.to_csv(OUT / 'policy_summary.csv')
     candidate = daily[daily.fold.eq('september') & daily.model.eq('monthday_redeem')]
     write_submission(candidate.rename(columns={'date': 'report_date'}),
                      ROOT / 'results/submissions/stage7/monthday_redeem.csv', SAMPLE)
