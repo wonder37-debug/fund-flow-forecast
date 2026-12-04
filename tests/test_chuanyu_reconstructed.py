@@ -1,24 +1,44 @@
-"""Unit, anti-leakage, exact-reproduction & artifact tests for chuanyu_reconstructed."""
+"""Unit, anti-leakage, exact-reproduction, E2E & artifact tests for chuanyu_reconstructed."""
 from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
-from experiments.chuanyu_reconstructed import OFFICIAL_SHA256, OUT_DIR, SUB_DIR
-from experiments.stage4 import ROOT, summarize_fold
+from experiments.chuanyu_reconstructed import (
+    OFFICIAL_SHA256,
+    OUT_DIR,
+    SUB_DIR,
+    generate_september_submission,
+    load_daily_series,
+    load_daily_series_from_eda,
+)
+from experiments.stage4 import ROOT, fold_windows, summarize_fold
 from src.models.chuanyu_reconstructed import (
+    HOLIDAY_SPANS_2014,
+    MAKEUP_WORKDAYS_2014,
     ChuanyuConfig,
     P_COL,
     R_COL,
+    build_chuanyu_features,
     predict_chuanyu_window,
 )
 
 
-def test_chuanyu_strict_cutoff_anti_leakage():
-    """Perturbing all target labels strictly after cutoff must not change predictions."""
+@pytest.mark.parametrize(
+    ("cutoff_str", "pred_start", "pred_end"),
+    [
+        ("2014-04-30", "2014-05-01", "2014-05-31"),
+        ("2014-06-30", "2014-07-01", "2014-07-31"),
+        ("2014-07-31", "2014-08-01", "2014-08-31"),
+    ],
+)
+def test_chuanyu_strict_cutoff_anti_leakage(cutoff_str: str, pred_start: str, pred_end: str):
+    """Perturbing all target labels strictly after cutoff must not change features or predictions."""
     rng = np.random.default_rng(7)
     dates = pd.date_range("2014-03-01", "2014-08-31")
     base = pd.DataFrame(
@@ -29,11 +49,11 @@ def test_chuanyu_strict_cutoff_anti_leakage():
         index=dates,
     )
     perturbed = base.copy()
-    cutoff = pd.Timestamp("2014-07-31")
+    cutoff = pd.Timestamp(cutoff_str)
     perturbed.loc[perturbed.index > cutoff, [P_COL, R_COL]] *= 7.5
 
     cfg = ChuanyuConfig(name="chuanyu_reconstructed")
-    pred_dates = pd.date_range("2014-08-01", "2014-08-31")
+    pred_dates = pd.date_range(pred_start, pred_end)
     out_clean = predict_chuanyu_window(base, cutoff=cutoff, pred_dates=pred_dates, config=cfg)
     out_pert = predict_chuanyu_window(perturbed, cutoff=cutoff, pred_dates=pred_dates, config=cfg)
 
@@ -41,8 +61,76 @@ def test_chuanyu_strict_cutoff_anti_leakage():
     np.testing.assert_allclose(out_clean[R_COL].to_numpy(), out_pert[R_COL].to_numpy(), rtol=0.0, atol=1e-9)
 
 
+def test_chuanyu_calendar_and_distance_cap_rules():
+    """Verify holiday/makeup alignment with holiday_calendar.json and exact distance cap behavior."""
+    cal = json.loads((ROOT / "configs/holiday_calendar.json").read_text(encoding="utf-8"))
+    cal_holidays_2014 = [
+        (h["start"], h["end"])
+        for h in cal["holidays"]
+        if h["start"] >= "2014-04-01" and h["end"] <= "2014-10-07"
+    ]
+    assert HOLIDAY_SPANS_2014 == cal_holidays_2014
+
+    cal_makeups_2014 = [
+        d for d in cal["makeup_workdays"] if "2014-04-01" <= d <= "2014-10-07"
+    ]
+    assert MAKEUP_WORKDAYS_2014 == cal_makeups_2014
+
+    daily_df = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
+    d = build_chuanyu_features(daily_df, feature_start="2014-03-31", cutoff="2014-08-31")
+    # work/nowork distances are NOT capped; 2014-05-09 has 6 consecutive workdays since 2014-05-03
+    assert int(d.loc["2014-05-09", "dis_from_nowork"]) == 6
+    # holi/month distances > 5 ARE capped to 10
+    assert set(d.loc[d["dis_from_holiday"] > 5, "dis_from_holiday"].unique()) <= {10}
+    assert set(d.loc[d["dis_from_startofmonth"] > 5, "dis_from_startofmonth"].unique()) <= {10}
+    # No NaN or Inf in any periodic rate feature even with April denom=0 edge case
+    rate_cols = ["purchase_weekdayrate", "redeem_weekdayrate", "purchase_dayrate", "redeem_dayrate"]
+    assert np.isfinite(d.loc["2014-04-01":"2014-09-30", rate_cols].to_numpy(dtype=float)).all()
+
+
+def test_chuanyu_end_to_end_raw_aggregation_and_atomic_sha256_protection(tmp_path: Path):
+    """Test raw user_balance_table.csv aggregation -> train -> predict -> atomic temp-file SHA256 guard."""
+    daily_df = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
+    sub = daily_df.loc["2014-03-31":"2014-08-31"]
+    # Split each day across 2 synthetic users so groupby().sum() must reconstruct exact daily totals
+    rows = []
+    for dt, row in sub.iterrows():
+        ymd = dt.strftime("%Y%m%d")
+        p_half = int(row[P_COL]) // 2
+        r_half = int(row[R_COL]) // 2
+        rows.append({"user_id": 1, "report_date": ymd, P_COL: p_half, R_COL: r_half})
+        rows.append(
+            {
+                "user_id": 2,
+                "report_date": ymd,
+                P_COL: int(row[P_COL]) - p_half,
+                R_COL: int(row[R_COL]) - r_half,
+            }
+        )
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    pd.DataFrame(rows).to_csv(raw_dir / "user_balance_table.csv", index=False)
+
+    agg_df = load_daily_series(raw_dir)
+    out_csv = tmp_path / "chuanyu_reconstructed.csv"
+    out_df, sha = generate_september_submission(
+        agg_df, out_csv, expected_sha256=OFFICIAL_SHA256
+    )
+    assert len(out_df) == 30
+    assert sha == OFFICIAL_SHA256
+    assert hashlib.sha256(out_csv.read_bytes()).hexdigest() == OFFICIAL_SHA256
+
+    # Mismatch guard must NOT overwrite existing canonical file or leave temp files behind
+    sentinel = b"canonical-protected-content\n"
+    out_csv.write_bytes(sentinel)
+    with pytest.raises(RuntimeError, match="SHA256 mismatch"):
+        generate_september_submission(agg_df, out_csv, expected_sha256="0" * 64)
+    assert out_csv.read_bytes() == sentinel
+    assert not list(tmp_path.glob(".chuanyu_candidate_*.csv"))
+
+
 def test_chuanyu_reconstructed_exact_sha256_and_artifacts():
-    """Verify exact bit-for-bit SHA256 match with 143.5028 submission and daily->fold recomputation."""
+    """Verify exact bit-for-bit SHA256 match with 143.5028 submission and complete 11-fold daily->fold consistency."""
     sub_path = SUB_DIR / "chuanyu_reconstructed.csv"
     assert sub_path.exists(), "Missing chuanyu_reconstructed.csv"
     got_sha = hashlib.sha256(sub_path.read_bytes()).hexdigest()
@@ -54,12 +142,23 @@ def test_chuanyu_reconstructed_exact_sha256_and_artifacts():
     assert np.isfinite(df[["p", "r"]].to_numpy()).all()
     assert (df[["p", "r"]].to_numpy() > 0).all()
 
-    # Check exact daily -> fold metric recomputation
+    # Check complete 11-fold & exact date coverage across fold_metrics.csv and daily_backtest.csv
+    expected_windows = fold_windows()
+    expected_folds = set(expected_windows.keys())
+
     fm = pd.read_csv(OUT_DIR / "fold_metrics.csv")
     db = pd.read_csv(OUT_DIR / "daily_backtest.csv")
     fm_sel = fm[fm["model"] == "chuanyu_reconstructed"].set_index("fold")
-    assert len(fm_sel) == 11
-    for fold, grp in db[db["model"] == "chuanyu_reconstructed"].groupby("fold"):
+    db_sel = db[db["model"] == "chuanyu_reconstructed"]
+
+    assert len(fm_sel) == len(expected_folds) == 11
+    assert set(fm_sel.index) == expected_folds
+    assert set(db_sel["fold"].unique()) == expected_folds
+
+    for fold, grp in db_sel.groupby("fold"):
+        expected_dates = [str(d.date()) for d in expected_windows[fold][1]]
+        actual_dates = sorted(grp["report_date"].astype(str).tolist())
+        assert actual_dates == expected_dates, f"Date mismatch in fold {fold}"
         recomp = summarize_fold(
             grp[["purchase_actual", "redeem_actual"]].to_numpy(dtype=float),
             grp[["purchase", "redeem"]].to_numpy(dtype=float),

@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +42,14 @@ def load_daily_series(raw_dir: Path) -> pd.DataFrame:
         .sum()
     )
     df.index = pd.to_datetime(df.index.astype(str), format="%Y%m%d")
+    return df.sort_index()
+
+
+def load_daily_series_from_eda(eda_daily_path: Path) -> pd.DataFrame:
+    """Load pre-aggregated daily purchase/redeem totals from results/eda/daily_activity.csv."""
+    df = pd.read_csv(eda_daily_path, usecols=["report_date", "purchase", "redeem"])
+    df["report_date"] = pd.to_datetime(df["report_date"])
+    df = df.set_index("report_date").rename(columns={"purchase": P_COL, "redeem": R_COL})
     return df.sort_index()
 
 
@@ -173,8 +183,13 @@ def evaluate_variants(daily_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFram
     return summary_df, fold_df, daily_df_out
 
 
-def generate_september_submission(daily_df: pd.DataFrame, out_csv: Path) -> tuple[pd.DataFrame, str]:
-    """Generate September 2014 submission and verify bit-exact match with 143.5028 CSV."""
+def generate_september_submission(
+    daily_df: pd.DataFrame,
+    out_csv: Path,
+    *,
+    expected_sha256: str | None = None,
+) -> tuple[pd.DataFrame, str]:
+    """Generate September 2014 submission via temp file and verify SHA256 before replacing target."""
     cfg = ChuanyuConfig(name="chuanyu_reconstructed")
     sep_dates = pd.date_range("2014-09-01", "2014-09-30")
     pred = predict_chuanyu_window(
@@ -189,26 +204,55 @@ def generate_september_submission(daily_df: pd.DataFrame, out_csv: Path) -> tupl
     )
     assert len(out) == 30 and np.isfinite(out[[P_COL, R_COL]]).all().all() and (out[[P_COL, R_COL]] >= 0).all().all()
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(out_csv, index=False, header=False)
-    sha = hashlib.sha256(out_csv.read_bytes()).hexdigest()
+
+    # Write candidate to a temporary file first and validate SHA256 before replacing out_csv
+    fd, tmp_name = tempfile.mkstemp(prefix=".chuanyu_candidate_", suffix=".csv", dir=out_csv.parent)
+    tmp_path = Path(tmp_name)
+    try:
+        os.close(fd)
+        out.to_csv(tmp_path, index=False, header=False)
+        sha = hashlib.sha256(tmp_path.read_bytes()).hexdigest()
+        if expected_sha256 is not None and sha != expected_sha256:
+            raise RuntimeError(
+                f"SHA256 mismatch! Got {sha}, expected {expected_sha256}; "
+                f"canonical file {out_csv} left untouched."
+            )
+        os.replace(tmp_path, out_csv)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink()
+        raise
+
     return out, sha
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Reproduce and evaluate ChuanyuXue 143.5028 model.")
     parser.add_argument("--raw", type=Path, default=ROOT / "Purchase Redemption Data")
+    parser.add_argument(
+        "--daily-csv",
+        type=Path,
+        default=None,
+        help="Optional pre-aggregated daily CSV (e.g. results/eda/daily_activity.csv) when raw dir is absent.",
+    )
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     SUB_DIR.mkdir(parents=True, exist_ok=True)
 
-    daily_df = load_daily_series(args.raw)
+    if args.daily_csv is not None:
+        daily_df = load_daily_series_from_eda(args.daily_csv)
+    elif (args.raw / "user_balance_table.csv").exists():
+        daily_df = load_daily_series(args.raw)
+    else:
+        daily_df = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
+
     summary_df, fold_df, daily_bt = evaluate_variants(daily_df)
 
     sub_path = SUB_DIR / "chuanyu_reconstructed.csv"
-    sep_df, sha = generate_september_submission(daily_df, sub_path)
-    if sha != OFFICIAL_SHA256:
-        raise RuntimeError(f"SHA256 mismatch! Got {sha}, expected {OFFICIAL_SHA256}")
+    sep_df, sha = generate_september_submission(
+        daily_df, sub_path, expected_sha256=OFFICIAL_SHA256
+    )
 
     # Build September comparison table against Stage 5.2 Hybrid
     s52 = pd.read_csv(
