@@ -183,3 +183,15 @@
    - 实验脚本：`experiments/stage8_user_level.py`
    - 单元测试：`tests/test_stage8_user_level.py`（9 项测试全通过，覆盖 4 类模型严格 PIT 零泄漏、缺失语义、特征/群体消融、时序 OOS 因果性与 9 月漂移审计）
    - 完整实验数据：`results/metrics/stage8/`（含 Phase 1 EDA、11 折主表、消融表、跨度表、残差相关性、时序 OOS 选型表、融合表、9 月审计明细与 `decision_summary.json`）
+
+---
+
+## 5. 真实线上验证结果回填（2026-12-04）
+
+| 提交模型 | 文件路径 | 离线成熟期选型 Cliff | 真实线上成绩 | 相对冠军差值 |
+| :--- | :--- | ---: | ---: | ---: |
+| Stage 5.2 Hybrid（当前冠军） | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | 152.57 | **141.0157** | 0.0000 |
+| Stage 7.1（PR #15） | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 153.42 | 140.8667 | -0.1490 |
+| Stage 8 挑战者（PR #17） | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 156.25 | **139.0858** | **-1.9299** |
+
+**复盘结论**：Stage 8 挑战者未能超越 Stage 5.2 Hybrid（141.0157），核心瓶颈在于用户级 Tweedie 存在系统性资金水平低估（9 月均值相对 Stage 5.2 偏低 -8.19% 申购 / -6.28% 赎回）、罕见节假日泛化不足以及微观用户损失与宏观日聚合评价指标失配。上述问题转入 **Stage 8.1**（`docs/stage81_micro_macro_experiments.md`）系统研究。

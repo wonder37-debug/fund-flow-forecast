@@ -1,0 +1,129 @@
+{
+  "decision": "retain_stage52_champion",
+  "recommended_model": "ref_stage52_hybrid",
+  "challenger_csv_path": null,
+  "challenger_csv_sha256": null,
+  "verified_online_benchmarks": {
+    "stage52_hybrid": 141.0157,
+    "stage71_p_only_itransformer_w10": 140.8667,
+    "stage8_blend_tweedie_both_w25": 139.0858
+  },
+  "best_stage81_standalone": {
+    "model": "s81_weekly8_noprof",
+    "selection_cliff": 159.96248748494116,
+    "delta_vs_s52": 7.393826399846716,
+    "delta_vs_s8_base": 0.18599978737489664,
+    "aug_reused_cliff": 170.97857620996086,
+    "mature_zero_days": 47,
+    "total_zero_days_all_folds": 115,
+    "qualifies": false
+  },
+  "best_preset_blend": {
+    "model": "blend_s81_macro_inter_both_w20",
+    "base_stage81_model": "s81_macro_inter",
+    "selection_cliff": 155.93235585667122,
+    "delta_vs_s52": 3.3636947715767747,
+    "aug_reused_cliff": 168.87468396889093,
+    "mature_zero_days": 46,
+    "delta_mature_zero_vs_s52": -4,
+    "chrono_oos_pre_aug_mean_delta": 1.7020466040480358,
+    "chrono_oos_all_mean_delta": 1.0415365039066302,
+    "qualifies": false,
+    "delta_vs_failed_s8_blend_sel": -0.32225154472160966
+  },
+  "september_drift_audits": {
+    "s8_tweedie_base": {
+      "purchase_mean_cand": 231658277.2854089,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.08188737266469104,
+      "redeem_mean_cand": 245953320.81946182,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.06283616319017093,
+      "max_special_day_p_abs_delta": 0.17966663273295658,
+      "max_special_day_r_abs_delta": 0.34329715358727275,
+      "passes_drift_risk_audit": false
+    },
+    "s81_macro_inter": {
+      "purchase_mean_cand": 233020763.89920282,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.07648753899866423,
+      "redeem_mean_cand": 248758183.0794789,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.0521487064460916,
+      "max_special_day_p_abs_delta": 0.1314723895496127,
+      "max_special_day_r_abs_delta": 0.2723785855858001,
+      "passes_drift_risk_audit": false
+    },
+    "s81_hierarchical": {
+      "purchase_mean_cand": 230079949.62698707,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.08814263179141046,
+      "redeem_mean_cand": 246759160.58510575,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.05976564605257506,
+      "max_special_day_p_abs_delta": 0.4240770962807565,
+      "max_special_day_r_abs_delta": 0.48255422527246694,
+      "passes_drift_risk_audit": false
+    },
+    "s81_hier_cap05_biweekly": {
+      "purchase_mean_cand": 228826320.66944999,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.09311103865947146,
+      "redeem_mean_cand": 227638714.8258237,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.1326208945590026,
+      "max_special_day_p_abs_delta": 0.41695741523040675,
+      "max_special_day_r_abs_delta": 0.5088663294528493,
+      "passes_drift_risk_audit": false
+    },
+    "s81_hier_cap05_aggcal": {
+      "purchase_mean_cand": 257157601.07203332,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": 0.019172047405882298,
+      "redeem_mean_cand": 249652039.0321731,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.048742818404445276,
+      "max_special_day_p_abs_delta": 0.345300271419835,
+      "max_special_day_r_abs_delta": 0.4613722785104112,
+      "passes_drift_risk_audit": false
+    },
+    "blend_s81_macro_inter_both_w20": {
+      "purchase_mean_cand": 248460239.17984056,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.015297507799732823,
+      "redeem_mean_cand": 259707088.29589584,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.01042974128921803,
+      "max_special_day_p_abs_delta": 0.026294477909922453,
+      "max_special_day_r_abs_delta": 0.05447571711716004,
+      "passes_drift_risk_audit": true
+    },
+    "s81_weekly8_noprof": {
+      "purchase_mean_cand": 224736045.7273027,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.1093216965201097,
+      "redeem_mean_cand": 261612820.73929116,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": -0.003168267759871779,
+      "max_special_day_p_abs_delta": 0.29795369278527795,
+      "max_special_day_r_abs_delta": 0.4031256025590555,
+      "passes_drift_risk_audit": false
+    },
+    "s81_weekly8_noprof_macro": {
+      "purchase_mean_cand": 227708939.04327193,
+      "purchase_mean_s52": 252320108.0,
+      "purchase_mean_rel_drift": -0.09753946743209252,
+      "redeem_mean_cand": 262792222.9200436,
+      "redeem_mean_s52": 262444314.6,
+      "redeem_mean_rel_drift": 0.0013256462445141448,
+      "max_special_day_p_abs_delta": 0.2538384788246636,
+      "max_special_day_r_abs_delta": 0.3072537256439928,
+      "passes_drift_risk_audit": false
+    }
+  },
+  "compute_cost": {
+    "total_elapsed_seconds": 1827.9,
+    "peak_rss_mb": 4564.88
+  },
+  "rejection_reason": "No Stage 8.1 standalone model passes the read-only September drift & special-day risk audit (s81_weekly8_noprof purchase drift -10.93%, special-day delta 29.8%/40.3%; s81_macro_inter -7.65%/-5.21%, special-day delta 13.1%/27.2%). Meanwhile, the top preset blend (blend_s81_macro_inter_both_w20: selection_cliff=155.93, aug_reused=168.87, mature_zero=46) is strictly weaker than Stage 8's already-failed online challenger (156.25 / 169.51 / 45, verified online LB 139.0858 vs Stage 5.2 141.0157). Recording honest negative result and retaining Stage 5.2 Hybrid (141.0157)."
+}
