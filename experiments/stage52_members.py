@@ -49,7 +49,7 @@ def periodic_windows(module, source, store):
     return windows
 
 
-def collect():
+def collect(windows=None):
     import torch
     from experiments.stage52_calendar import forecast
 
@@ -58,8 +58,9 @@ def collect():
     module.CatBoostRegressor = partial(module.CatBoostRegressor, allow_writing_files=False, thread_count=2)
     daily = read_daily(DEFAULT_DAILY, END)
     actual = daily.set_index(DATE_COLUMN)[list(TARGET_COLUMNS)]
-    windows = {'april': ('warm', pd.date_range('2014-04-01', '2014-04-30')), **fold_windows(),
-               'september': ('deploy', SUBMISSION_DATES)}
+    if windows is None:
+        windows = {'april': ('warm', pd.date_range('2014-04-01', '2014-04-30')), **fold_windows(),
+                   'september': ('deploy', SUBMISSION_DATES)}
     rows = []
     bases = {}
     for fold, (family, dates) in windows.items():

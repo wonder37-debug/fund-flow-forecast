@@ -1,0 +1,17 @@
+family,sample,criterion,n,spearman,concordant,discordant,tied,proxy_winner
+month,integrated_main,cliff,13,0.35714285714285715,49,29,0,chronos2_best
+month,integrated_main,linear_cliff,13,0.2747252747252747,46,32,0,chronos2_best
+month,integrated_main,weighted_mape,13,0.18131868131868134,44,34,0,chronos2_best
+month,integrated_main,bad_day_rate,13,0.3736263736263736,50,28,0,chronos2_best
+weekly,integrated_main,cliff,13,0.34615384615384615,50,28,0,chronos2_best
+weekly,integrated_main,linear_cliff,13,0.2692307692307692,47,31,0,chronos2_best
+weekly,integrated_main,weighted_mape,13,0.32967032967032966,49,29,0,chronos2_best
+weekly,integrated_main,bad_day_rate,13,0.5934065934065934,62,16,0,chronos2_best
+month,original,cliff,9,0.7,28,8,0,stage7_timesfm_direct_total_consensus50
+month,original,linear_cliff,9,0.48333333333333334,24,12,0,stage7_timesfm_direct_total_consensus50
+month,original,weighted_mape,9,0.33333333333333337,23,13,0,stage7_timesfm_direct_total_consensus50
+month,original,bad_day_rate,9,0.7333333333333334,29,7,0,stage7_timesfm_direct_total_consensus50
+weekly,original,cliff,9,0.6166666666666666,27,9,0,stage7_timesfm_direct_total_consensus50
+weekly,original,linear_cliff,9,0.4666666666666666,25,11,0,stage7_timesfm_direct_total_consensus50
+weekly,original,weighted_mape,9,0.6166666666666666,27,9,0,stage7_timesfm_direct_total_consensus50
+weekly,original,bad_day_rate,9,0.9333333333333332,33,3,0,v1_purchase_half
