@@ -142,3 +142,39 @@ def test_optimization_artifacts_and_five_candidates_integrity():
         assert sub["date"].astype(str).tolist() == [f"201409{d:02d}" for d in range(1, 31)]
         assert np.isfinite(sub[["p", "r"]].to_numpy()).all()
         assert (sub[["p", "r"]].to_numpy() > 0).all()
+
+
+def test_chuanyu_optimization_online_scores_and_154_hybrid():
+    """Verify the 4 recorded real online scores and exact chuanyuP + stage52R hybrid (154.1104)."""
+    import hashlib
+    import json
+    import numpy as np
+    import pandas as pd
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ledger = json.loads((root / "results/submissions/online_submissions.json").read_text(encoding="utf-8"))
+    by_id = {item["id"]: item for item in ledger["submissions"]}
+
+    expected = [
+        ("chuanyuP_stage52R_hybrid", 154.1104),
+        ("chuanyu_opt_cand1_grand", 131.1286),
+        ("chuanyu_opt_cand2_swap_s52P_cyR", 130.4081),
+        ("chuanyu_opt_cand3_clean_standalone", 120.4943),
+    ]
+    for sub_id, score in expected:
+        assert sub_id in by_id, f"Missing {sub_id} in online_submissions.json"
+        entry = by_id[sub_id]
+        assert entry["online"]["score"] == score
+        fp = root / entry["csv_path"]
+        assert fp.exists()
+        assert hashlib.sha256(fp.read_bytes()).hexdigest() == entry["csv_sha256"]
+
+    # Verify chuanyuP_stage52R_hybrid.csv is exact chuanyu P + stage52 R
+    hyb = pd.read_csv(root / "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv", header=None)
+    cy = pd.read_csv(root / "results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv", header=None)
+    s52 = pd.read_csv(root / "results/submissions/stage52/masked_p_v1_r_hybrid.csv", header=None)
+    assert hyb.shape == (30, 3)
+    assert (hyb[0] == cy[0]).all()
+    np.testing.assert_allclose(hyb[1].to_numpy(), cy[1].to_numpy(), rtol=0.0, atol=1e-6)
+    np.testing.assert_allclose(hyb[2].to_numpy(), s52[2].to_numpy(), rtol=0.0, atol=1e-6)
