@@ -10,6 +10,8 @@
 
 [Chuanyu 特征迁移实验](docs/chuanyu_model_transfer.md)在同一窗口比较六类模型，只保留一份降低申购改动幅度的待评测候选，赎回沿用冠军。
 
+[特殊日期与跨阶段实验](docs/chuanyu_calendar_residuals.md)覆盖 325 个历史日期。申购在三个确认窗均改善冠军列，但跨阶段和已有候选对照未通过；赎回也未通过，本轮未新增提交文件。
+
 ## 环境与数据
 
 实验环境为 Windows 和 Python 3.13。以下 PowerShell 命令在项目根目录执行。
