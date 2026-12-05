@@ -4,6 +4,10 @@
 
 独立的 [ChampionBaseline 实验报告](docs/champion_experiments.md) 汇总了冠军方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。用户报告原统一余额版得分 110.0305；后续[修复实验](docs/champion_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
+## 当前线上冠军
+
+用户实测 **154.1104**。9 月逐日取原始 Chuanyu OLS 申购与 Stage 5.2 Hybrid 赎回。原始 OLS 为 143.5028，Stage 5.2 为 141.0157，优化版虽有 161.63 的成熟离线代理分，线上仅 120.4943。后文其他阶段的首选均为当时记录。[冠军 CSV](results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv) · [成绩台账](results/submissions/online_submissions.json) · [实验记录](docs/chuanyu_optimization_experiments.md)
+
 ## 环境与数据
 
 实验环境为 Windows 和 Python 3.13。以下 PowerShell 命令在项目根目录执行。

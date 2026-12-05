@@ -178,3 +178,12 @@ def test_chuanyu_optimization_online_scores_and_154_hybrid():
     assert (hyb[0] == cy[0]).all()
     np.testing.assert_allclose(hyb[1].to_numpy(), cy[1].to_numpy(), rtol=0.0, atol=1e-6)
     np.testing.assert_allclose(hyb[2].to_numpy(), s52[2].to_numpy(), rtol=0.0, atol=1e-6)
+
+
+def test_reject_mismatched_scoring_actuals():
+    from experiments.chuanyu_optimization import validate_actuals
+    date = pd.Timestamp("2014-05-01")
+    daily = pd.DataFrame({P_COL: [100], R_COL: [200]}, index=[date])
+    ref = pd.DataFrame({"report_date": [date], "purchase_actual": [100], "redeem_actual": [199]})
+    with pytest.raises(ValueError, match="cached backtest actuals"):
+        validate_actuals(daily, ref)

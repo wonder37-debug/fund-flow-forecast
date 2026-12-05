@@ -101,6 +101,14 @@ def load_reference_september_submissions() -> dict[str, pd.DataFrame]:
     return out
 
 
+def validate_actuals(daily_df: pd.DataFrame, reference: pd.DataFrame) -> None:
+    dates = pd.DatetimeIndex(reference["report_date"])
+    observed = daily_df.reindex(dates)[[P_COL, R_COL]].to_numpy()
+    cached = reference[["purchase_actual", "redeem_actual"]].to_numpy()
+    if not np.array_equal(observed, cached):
+        raise ValueError("Daily input totals differ from cached backtest actuals")
+
+
 def run_chuanyu_opt_backtest(
     daily_df: pd.DataFrame, config: ChuanyuOptConfig, ref_template: pd.DataFrame
 ) -> pd.DataFrame:
@@ -219,7 +227,7 @@ def write_candidate_csv(path: Path, p_vals: np.ndarray, r_vals: np.ndarray) -> d
     out.to_csv(path, index=False, header=False)
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     return {
-        "path": str(path.relative_to(ROOT)),
+        "path": path.as_posix() if not path.is_relative_to(ROOT) else path.relative_to(ROOT).as_posix(),
         "sha256": sha,
         "sep_p_mean_yi": float(out[P_COL].mean() / 1e8),
         "sep_r_mean_yi": float(out[R_COL].mean() / 1e8),
@@ -235,7 +243,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Chuanyu optimization experiments (Tracks A-F).")
     parser.add_argument("--raw", type=Path, default=ROOT / "Purchase Redemption Data")
     parser.add_argument("--daily-csv", type=Path, default=None)
+    parser.add_argument("--output-root", type=Path, default=ROOT / "results/replays/chuanyu_optimization")
     args = parser.parse_args()
+    global OUT_DIR, SUB_DIR
+    OUT_DIR = args.output_root / "metrics"
+    SUB_DIR = args.output_root / "submissions"
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     SUB_DIR.mkdir(parents=True, exist_ok=True)
@@ -252,6 +264,8 @@ def main() -> None:
         daily_df = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
 
     refs = load_reference_daily_backtests()
+    for reference in refs.values():
+        validate_actuals(daily_df, reference)
     sep_refs = load_reference_september_submissions()
     ref_tpl = refs["chuanyu_ols"]
 
