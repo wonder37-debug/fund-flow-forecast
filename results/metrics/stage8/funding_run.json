@@ -1,0 +1,68 @@
+{
+  "base_commit": "a4f6c08612ae69ebbdbf9635498db6d6918b2575",
+  "python": "3.13.5",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "history_end": "2014-08-31",
+  "input_sha256": {
+    "data/processed/transactions.parquet": "3c8d4583c34ec29697526b260f5740b5a501fd63d9def1504c7ed4bf25507bdf",
+    "data/processed/daily.parquet": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+    "results/metrics/stage7/baseline.csv": "767f46bc9038394a8b82e3fbe6f9cd065867b7ea851e2877f1541bcb720bb600",
+    "results/metrics/stage7/shifted_baseline.csv": "aac0a19a878c2fef0dc8a67cd84785d81b10e4d803e1ceeb4da31a9b709d4f1b",
+    "results/metrics/stage7/extension/monday_baseline.csv": "eee3a716ed42182b0bf6f725617463f2ca45f9617e99c6b4d8a9273a5c4ce78c",
+    "results/metrics/stage7/extension/offset_baseline.csv": "830e1c2c94542c02baccb51e2b81d0498b2da29b9469c2f8355f92e82324a9c1",
+    "configs/holiday_calendar.json": "e590c378df853a03e0b1df9dc8c44a25dda7ec15441e0b600eeece1cd7a3a68b"
+  },
+  "output_shapes": {
+    "ipo_daily.csv": [
+      726,
+      5
+    ],
+    "ipo_event_controls.csv": [
+      24,
+      6
+    ],
+    "ipo_folds.csv": [
+      22,
+      13
+    ],
+    "ipo_notices.csv": [
+      4,
+      5
+    ],
+    "lot_audit.csv": [
+      2,
+      4
+    ],
+    "lot_daily.csv": [
+      18432,
+      6
+    ],
+    "lot_folds.csv": [
+      594,
+      14
+    ],
+    "holding_daily.csv": [
+      544,
+      8
+    ],
+    "holding_folds.csv": [
+      34,
+      17
+    ]
+  },
+  "local_test_result": "356 passed, 70 warnings",
+  "censoring_correction": {
+    "original_commit": "ed46c4a8474d12417902c8245cf6a17229857049",
+    "command": "python -m experiments.stage8_holding",
+    "platform": "Windows",
+    "full_test_result": "376 passed, 70 warnings",
+    "output_sha256": {
+      "holding_daily.csv": "0807e423c4cb3d664c836bda44ffb145dd4acbf3a1e244654adaf58269bc26d2",
+      "holding_folds.csv": "7cacd26046e85ace65370a3f835a4feaf19b56664de5b397091a49cf61b0c680",
+      "before_censor_fix/holding_daily.csv": "37ae322652818bcf56ccdc8a27bbd25060beb72c0618f50c653b54daad48a3ef",
+      "before_censor_fix/holding_folds.csv": "59814dd9e6676c041ac4d83a246b5dda68c7af995f9ea6a49c42795bcf811af6"
+    },
+    "hash_format": "Git LF"
+  }
+}

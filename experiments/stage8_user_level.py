@@ -13,7 +13,7 @@ import argparse
 import hashlib
 import json
 import time
-import resource
+from experiments.process_memory import peak_rss_mb
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -633,7 +633,6 @@ def run_experiments(raw_dir: Path = RAW_DEFAULT, out_dir: Path = OUT) -> dict[st
     blend_summary.to_csv(out_dir / "blend_summary.csv", index=False)
     chrono_blend.to_csv(out_dir / "chrono_oos_blend.csv", index=False)
 
-    peak_mem = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
 
     decision_payload = {
         "decision": decision,
@@ -670,7 +669,7 @@ def run_experiments(raw_dir: Path = RAW_DEFAULT, out_dir: Path = OUT) -> dict[st
         "september_drift_audits": sep_audits,
         "compute_cost": {
             "total_elapsed_seconds": round(time.time() - t_start, 2),
-            "peak_rss_mb": round(peak_mem / 1e6, 2),
+            "peak_rss_mb": peak_rss_mb(),
             "cached_snapshots": len(bundle._snapshot_cache),
         },
     }

@@ -93,13 +93,17 @@ uv pip install --python $python -r requirements-stage3.txt
 
 Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。长周末候选仅调整 9 月 5、8、9 日的申购和赎回，实测 **134.0828**，低于 Hybrid **6.9329** 分。[续研报告与提交依据](docs/stage7_reassessment.md) · [已评分长周末 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
 
-## 当前冠军与线上成绩摘要
+## Stage 8 资金来源与持有时间研究
 
-当前唯一冠军及默认推荐提交仍为 **Stage 5.2 Hybrid（真实线上成绩 `141.0157`）**，申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[冠军提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [完整线上成绩台账](results/submissions/online_submissions.json)
+本轮 Stage 8 续研检验了提前公布的 IPO 日程、入金后的首次转出及全账户余额的持有时间结构。普通日 LIFO 的自然月代理为 157.65，但使用四周前的年龄结构也达到 158.07，修正右删失后首次转出 MAE 改善，但覆盖整月赎回仅 4.22%，保留现有冠军。[研究报告与复现](docs/stage8_funding_research.md)
 
-| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对冠军 | 结论 |
+## 历史线上成绩对照
+
+下表保留各阶段与当时 Stage 5.2 基线的差值。最新冠军和对应提交见页首。
+
+| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对 Stage 5.2 | 结论 |
 | --- | --- | ---: | ---: | --- |
-| **Stage 5.2 Hybrid（当前冠军）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **保留为默认冠军方案** |
+| **Stage 5.2 Hybrid（历史基线）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **历史对照** |
 | Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
 | Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
 | Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
