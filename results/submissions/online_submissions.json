@@ -617,6 +617,29 @@
         "leaderboard": null
       },
       "csv_sha256": "4f2b94d24a731cc38ae84f29f91df6b8f76b8c7e778734d3353263edce8dc7c8"
+    },
+    {
+      "id": "chuanyu_reconstructed",
+      "model": "chuanyu_reconstructed_ols_24p_19r",
+      "submitted_filename": "chuanyu_reconstructed.csv",
+      "csv_path": "results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv",
+      "csv_sha256": "290b8060129fc008c6371bb2bbe3f76083fe0337d245bb475e6838c4c368803e",
+      "code_commit": null,
+      "artifact_commit": null,
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "selection_cliff_pre_aug": 145.57,
+        "selection_r_cliff_pre_aug": 145.94,
+        "aug_holdout_cliff": 157.66,
+        "note": "Exact bit-for-bit reproduction of ChuanyuXue 20190614_droped OLS (feature_start=2014-03-31, train_start=2014-04-01)."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 143.5028,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
