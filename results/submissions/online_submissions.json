@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "champion_submission_id": "chuanyuP_stage52R_hybrid",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -640,6 +641,87 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "chuanyu_opt_cand1_grand",
+      "model": "cand1_grand_optClean_s52_m2e",
+      "submitted_filename": "cand1_grand_optClean_s52_m2e.csv",
+      "csv_path": "results/submissions/chuanyu_optimization/cand1_grand_optClean_s52_m2e.csv",
+      "code_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "artifact_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "online": {
+        "status": "submitted",
+        "score": 131.1286,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "8eb2e2cd87bd2f376202bb4a402ac5e5e08165c8cb6f653ce37f3b5372b4b44d"
+    },
+    {
+      "id": "chuanyu_opt_cand2_swap_s52P_cyR",
+      "model": "cand2_swap_stage52P_chuanyuOLSR",
+      "submitted_filename": "cand2_swap_stage52P_chuanyuOLSR.csv",
+      "csv_path": "results/submissions/chuanyu_optimization/cand2_swap_stage52P_chuanyuOLSR.csv",
+      "code_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "artifact_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "components": {
+        "purchase": {
+          "submission_id": "masked_p_v1_r_hybrid"
+        },
+        "redeem": {
+          "submission_id": "chuanyu_reconstructed"
+        }
+      },
+      "online": {
+        "status": "submitted",
+        "score": 130.4081,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "c2f0d5ed4a6b0e5fc9d0c92288c5d8279d1e007c165a3fddbee66795504fcf83"
+    },
+    {
+      "id": "chuanyu_opt_cand3_clean_standalone",
+      "model": "cand3_chuanyu_opt_clean_standalone",
+      "submitted_filename": "cand3_chuanyu_opt_clean_standalone.csv",
+      "csv_path": "results/submissions/chuanyu_optimization/cand3_chuanyu_opt_clean_standalone.csv",
+      "code_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "artifact_commit": "1560c59c010a5eb6c720d2518113389e3d861c34",
+      "online": {
+        "status": "submitted",
+        "score": 120.4943,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "81a3aea3595086733a2a58cd551382c577a5846d1b6b2880f5fb8bdf550853ff"
+    },
+    {
+      "id": "chuanyuP_stage52R_hybrid",
+      "model": "chuanyuP_stage52R_hybrid",
+      "submitted_filename": "chuanyuP_stage52R_hybrid.csv",
+      "csv_path": "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv",
+      "code_commit": null,
+      "artifact_commit": null,
+      "components": {
+        "purchase": {
+          "submission_id": "chuanyu_reconstructed"
+        },
+        "redeem": {
+          "submission_id": "masked_p_v1_r_hybrid"
+        }
+      },
+      "notes": "Exact reverse-swap hybrid verified on official leaderboard: 143.5028 + 141.0157 - 130.4081 = 154.1104 (new all-time champion, breaking 150).",
+      "online": {
+        "status": "submitted",
+        "score": 154.1104,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "csv_sha256": "a43338189dacd3bba11b4a128c108863fb745e8718a3529d7127144adcac90b0"
     }
   ],
   "model_scores_without_verified_csv": [
