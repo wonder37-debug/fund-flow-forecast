@@ -1,8 +1,11 @@
+import subprocess
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from experiments.stage8_holding import OUT, forecast, spells
+from experiments import process_memory
+from experiments.stage8_holding import MAX_AGE, OUT, forecast, spells
 from experiments.stage8_lots import ledger, project
 from experiments.stage8_market import timetable
 
@@ -44,10 +47,57 @@ def test_open_spells_censored_at_origin():
         assert a.sum() > 0
 
 
+def test_tracking_limit_keeps_exposure_and_only_observed_exits_reduce_survival():
+    dates = pd.date_range('2014-01-01', periods=60)
+    stake = 100000
+    # Three equal 56-day exposures: paid exit, balance-only exit, administrative cap.
+    # The fourth wallet opens on day 56 and has no training exposure before day 57.
+    tx = pd.DataFrame({
+        'user_id': [1, 1, 2, 2, 3, 4],
+        'report_date': dates[[0, MAX_AGE, 0, MAX_AGE, 0, MAX_AGE]],
+        'yBalance': [0, stake, 0, stake, 0, 0],
+        'tBalance': [stake, 0, stake, 0, stake, stake],
+        'direct_purchase_amt': [stake, 0, stake, 0, stake, stake],
+        'transfer_amt': [0, stake, 0, 0, 0, 0],
+    })
+    records = spells(tx, dates[0])
+    np.testing.assert_array_equal(records[:3, 1], np.full(3, MAX_AGE))
+    np.testing.assert_array_equal(records[:3, 4], [1, 1, 0])
+    # Collapse weekdays to a single cell so the exact risk denominator is visible.
+    cash = forecast(records, MAX_AGE + 1, np.zeros(len(dates), dtype=int), 2, False)
+    exposure_days = 3 * MAX_AGE
+    first = stake / exposure_days
+    np.testing.assert_allclose(cash, [first, first * (1 - 2 / exposure_days)])
+
+
+@pytest.mark.parametrize('failure', [
+    FileNotFoundError('PowerShell unavailable'), subprocess.CalledProcessError(1, 'powershell.exe'),
+    subprocess.TimeoutExpired('powershell.exe', 10), 'not a number',
+])
+def test_windows_unavailable_memory_can_be_serialized_as_null(monkeypatch, caplog, failure):
+    monkeypatch.setattr(process_memory.sys, 'platform', 'win32')
+
+    def collect(*args, **kwargs):
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    monkeypatch.setattr(process_memory.subprocess, 'check_output', collect)
+    assert process_memory.peak_rss_mb() is None
+    assert 'Peak RSS unavailable' in caplog.text
+
+
+def test_windows_memory_preserves_bytes_and_decimal_mb(monkeypatch):
+    monkeypatch.setattr(process_memory.sys, 'platform', 'win32')
+    monkeypatch.setattr(process_memory.subprocess, 'check_output', lambda *a, **kw: '12345000\n')
+    assert process_memory.peak_rss_bytes() == 12345000
+    assert process_memory.peak_rss_mb() == round(12.345, 2)
+
+
 def test_ipo_schedule_and_unobserved_deployment():
     notices = timetable()
     assert (notices.announced < notices.subscription).all()
-    assert notices.refund.dt.day.tolist() == [15, 18, 19, 23]
+    assert notices.refund.tolist() == list(pd.to_datetime(['2014-07-15', '2014-08-18', '2014-08-19', '2014-09-23']))
     september = pd.read_csv(OUT / 'holding_daily.csv', parse_dates=['date']).query("fold=='september'")
     assert september.date.tolist() == list(pd.date_range('2014-09-01', '2014-09-30'))
     assert september.actual_cashout.isna().all()

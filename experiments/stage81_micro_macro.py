@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from experiments.process_memory import peak_rss_bytes
+from experiments.process_memory import peak_rss_mb
 import time
 from pathlib import Path
 from typing import Any
@@ -454,7 +454,6 @@ def run_stage81(raw_dir: Path = RAW_DEFAULT, out_dir: Path = OUT) -> dict[str, A
         decision = "retain_stage52_champion"
         recommended_model = "ref_stage52_hybrid"
 
-    peak_mem = peak_rss_bytes()
     payload = {
         "decision": decision,
         "recommended_model": recommended_model,
@@ -491,7 +490,7 @@ def run_stage81(raw_dir: Path = RAW_DEFAULT, out_dir: Path = OUT) -> dict[str, A
         "september_drift_audits": sep_audits,
         "compute_cost": {
             "total_elapsed_seconds": round(time.time() - t_start, 2),
-            "peak_rss_mb": round(peak_mem / 1e6, 2),
+            "peak_rss_mb": peak_rss_mb(),
         },
     }
     (out_dir / "decision_summary.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

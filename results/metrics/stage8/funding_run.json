@@ -51,5 +51,18 @@
       17
     ]
   },
-  "local_test_result": "356 passed, 70 warnings"
+  "local_test_result": "356 passed, 70 warnings",
+  "censoring_correction": {
+    "original_commit": "ed46c4a8474d12417902c8245cf6a17229857049",
+    "command": "python -m experiments.stage8_holding",
+    "platform": "Windows",
+    "full_test_result": "376 passed, 70 warnings",
+    "output_sha256": {
+      "holding_daily.csv": "0807e423c4cb3d664c836bda44ffb145dd4acbf3a1e244654adaf58269bc26d2",
+      "holding_folds.csv": "7cacd26046e85ace65370a3f835a4feaf19b56664de5b397091a49cf61b0c680",
+      "before_censor_fix/holding_daily.csv": "37ae322652818bcf56ccdc8a27bbd25060beb72c0618f50c653b54daad48a3ef",
+      "before_censor_fix/holding_folds.csv": "59814dd9e6676c041ac4d83a246b5dda68c7af995f9ea6a49c42795bcf811af6"
+    },
+    "hash_format": "Git LF"
+  }
 }

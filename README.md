@@ -4,6 +4,10 @@
 
 独立的 [ChampionBaseline 实验报告](docs/champion_experiments.md) 汇总了冠军方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。用户报告原统一余额版得分 110.0305；后续[修复实验](docs/champion_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
+## 当前线上冠军
+
+用户实测 **154.1104**。9 月逐日取原始 Chuanyu OLS 申购与 Stage 5.2 Hybrid 赎回。原始 OLS 为 143.5028，Stage 5.2 为 141.0157，优化版虽有 161.63 的成熟离线代理分，线上仅 120.4943。后文其他阶段的首选均为当时记录。[冠军 CSV](results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv) · [成绩台账](results/submissions/online_submissions.json) · [实验记录](docs/chuanyu_optimization_experiments.md)
+
 ## 环境与数据
 
 实验环境为 Windows 和 Python 3.13。以下 PowerShell 命令在项目根目录执行。
@@ -91,15 +95,15 @@ Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的�
 
 ## Stage 8 资金来源与持有时间研究
 
-本轮 Stage 8 续研检验了提前公布的 IPO 日程、入金后的首次转出及全账户余额的持有时间结构。普通日 LIFO 的自然月代理为 157.65，但使用四周前的年龄结构也达到 158.07，故保留 Stage 5.2 为默认提交。[研究报告与复现](docs/stage8_funding_research.md)
+本轮 Stage 8 续研检验了提前公布的 IPO 日程、入金后的首次转出及全账户余额的持有时间结构。普通日 LIFO 的自然月代理为 157.65，但使用四周前的年龄结构也达到 158.07，修正右删失后首次转出 MAE 改善，但覆盖整月赎回仅 4.22%，保留现有冠军。[研究报告与复现](docs/stage8_funding_research.md)
 
-## 当前冠军与线上成绩摘要
+## 历史线上成绩对照
 
-当前唯一冠军及默认推荐提交仍为 **Stage 5.2 Hybrid（真实线上成绩 `141.0157`）**，申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[冠军提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [完整线上成绩台账](results/submissions/online_submissions.json)
+下表保留各阶段与当时 Stage 5.2 基线的差值。最新冠军和对应提交见页首。
 
-| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对冠军 | 结论 |
+| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对 Stage 5.2 | 结论 |
 | --- | --- | ---: | ---: | --- |
-| **Stage 5.2 Hybrid（当前冠军）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **保留为默认冠军方案** |
+| **Stage 5.2 Hybrid（历史基线）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **历史对照** |
 | Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
 | Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
 | Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |

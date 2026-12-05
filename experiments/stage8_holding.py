@@ -23,11 +23,12 @@ def spells(tx, first):
         prior_user = user
         if principal and day > entry and (transfer >= principal / 2 or balance < principal / 2):
             records[-1][1:3] = [day, min(transfer, principal)]
+            records[-1][4] = True
             principal = 0
         if not principal and deposit >= 100000 and previous <= 0.1 * deposit and balance >= deposit / 2:
             entry, principal = day, deposit
-            records.append([entry, entry + MAX_AGE, 0, principal])
-    return np.asarray(records, dtype=float).reshape(-1, 4)
+            records.append([entry, entry + MAX_AGE, 0, principal, False])
+    return np.asarray(records, dtype=float).reshape(-1, 5)
 
 
 def age_classes(aged):
@@ -38,14 +39,14 @@ def age_classes(aged):
 def forecast(records, k, weekdays, horizon, aged):
     # Indexing realized exits is restricted to dates before k. Open spells use only
     # their original stake, date, and the fact that no qualifying exit occurred yet.
-    entry, end, paid, stake = records.T
+    entry, end, paid, stake, observed_exit = records.T
     groups = age_classes(aged)
     bank = np.zeros((groups.max() + 1, 7, 3))
     for age in range(1, MAX_AGE + 1):
         day = (entry + age).astype(int)
         keep = (day < k) & (day >= k - 112) & (day <= end)
         w = weekdays[day[keep]]
-        finished = end[keep] == day[keep]
+        finished = (end[keep] == day[keep]) & observed_exit[keep].astype(bool)
         for j, weights in enumerate([stake[keep], stake[keep] * finished, paid[keep] * finished]):
             bank[groups[age], :, j] += np.bincount(w, weights=weights, minlength=7)
     live = (entry < k) & (end >= k)
@@ -102,8 +103,9 @@ def run():
         live = (records[:, 0] < k) & (records[:, 1] >= k)
         actual = np.full(len(dates), np.nan)
         if family != 'deploy':
-            rel = (records[live, 1] - k).astype(int)
-            actual = np.bincount(rel, weights=records[live, 2], minlength=len(dates))[: len(dates)]
+            exits = live & records[:, 4].astype(bool)
+            rel = (records[exits, 1] - k).astype(int)
+            actual = np.bincount(rel, weights=records[exits, 2], minlength=len(dates))[: len(dates)]
             for name, component, pred in [('pooled', plain, parent), ('age', aged, changed)]:
                 metrics.append(
                     dict(
