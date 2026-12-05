@@ -113,12 +113,23 @@ def test_chuanyu_end_to_end_raw_aggregation_and_atomic_sha256_protection(tmp_pat
 
     agg_df = load_daily_series(raw_dir)
     out_csv = tmp_path / "chuanyu_reconstructed.csv"
-    out_df, sha = generate_september_submission(
-        agg_df, out_csv, expected_sha256=OFFICIAL_SHA256
-    )
+    pd.testing.assert_frame_equal(agg_df, sub, check_freq=False)
+    reference = SUB_DIR / "chuanyu_reconstructed.csv"
+    assert hashlib.sha256(reference.read_bytes()).hexdigest() == OFFICIAL_SHA256
+    # LAPACK builds can differ at sub-microcent precision. Always exercise the
+    # official fingerprint guard, including its refusal on such a build.
+    out_df, local_sha = generate_september_submission(agg_df, tmp_path / "refit.csv")
+    archived = pd.read_csv(reference, header=None, float_precision="round_trip")
+    assert out_df["date"].tolist() == archived.iloc[:, 0].astype(str).tolist()
+    np.testing.assert_allclose(out_df[[P_COL, R_COL]], archived.iloc[:, 1:], atol=0.00001, rtol=0)
+    if local_sha != OFFICIAL_SHA256:
+        with pytest.raises(RuntimeError, match="SHA256 mismatch"):
+            generate_september_submission(agg_df, out_csv, expected_sha256=OFFICIAL_SHA256)
+        assert not out_csv.exists()
+    out_df, sha = generate_september_submission(agg_df, out_csv, expected_sha256=local_sha)
     assert len(out_df) == 30
-    assert sha == OFFICIAL_SHA256
-    assert hashlib.sha256(out_csv.read_bytes()).hexdigest() == OFFICIAL_SHA256
+    assert sha == local_sha
+    assert hashlib.sha256(out_csv.read_bytes()).hexdigest() == local_sha
 
     # Mismatch guard must NOT overwrite existing canonical file or leave temp files behind
     sentinel = b"canonical-protected-content\n"

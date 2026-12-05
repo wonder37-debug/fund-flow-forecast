@@ -1,0 +1,140 @@
+{
+  "n_rows": 2840421,
+  "n_users": 28041,
+  "date_range": [
+    "2013-07-01",
+    "2014-08-31"
+  ],
+  "n_days": 427,
+  "missing_semantics": {
+    "total_grid_cells": 11973507,
+    "observed_cells": 2840421,
+    "before_first_cells": 6149229,
+    "internal_missing_cells": 799181,
+    "after_last_cells": 2184676,
+    "users_with_internal_gap": 10269,
+    "users_ended_before_max": 15427,
+    "gap_events": 16600,
+    "gap_prev_tBalance_zero_pct": 1.0,
+    "gap_next_yBalance_zero_pct": 1.0,
+    "gap_balance_preserved_pct": 1.0,
+    "ended_early_last_tBalance_zero_pct": 1.0,
+    "accounting_identity_exact_pct": 0.9999996479395132,
+    "purchase_decomp_exact_pct": 1.0
+  },
+  "mature_sparsity": {
+    "p_total_purchase_pos": 0.6637116425108522,
+    "p_direct_purchase_pos": 0.0513502205029727,
+    "p_total_redeem_pos": 0.08280849092053363,
+    "p_tBalance_pos": 0.9839118126427852
+  },
+  "mature_distributions": {
+    "total_purchase_pos": {
+      "count": 1151622,
+      "mean": 35116.084732664014,
+      "std": 470432.06770226813,
+      "p50": 79.0,
+      "p90": 1976.0,
+      "p95": 23749.749999999767,
+      "p99": 982270.1600000001,
+      "p999": 4947798.782000049,
+      "max": 101239645.0,
+      "top1pct_share": 0.6955398472362596,
+      "top5pct_share": 0.9853267986658603,
+      "top10pct_share": 0.9943706302048456
+    },
+    "direct_purchase_pos": {
+      "count": 89099,
+      "mean": 449461.7009169575,
+      "std": 1635064.7654364798,
+      "p50": 77752.0,
+      "p90": 1010129.2,
+      "p95": 1968660.1,
+      "p99": 5018233.340000002,
+      "p999": 16206669.494001865,
+      "max": 101239645.0,
+      "top1pct_share": 0.21901856967910296,
+      "top5pct_share": 0.49247834326552237,
+      "top10pct_share": 0.6372690749745218
+    },
+    "total_redeem_pos": {
+      "count": 143683,
+      "mean": 283675.2770125902,
+      "std": 1584116.024483274,
+      "p50": 15200.0,
+      "p90": 469157.6000000001,
+      "p95": 1029100.9,
+      "p99": 5000000.0,
+      "p999": 19954944.982000053,
+      "max": 100930543.0,
+      "top1pct_share": 0.3749783176648393,
+      "top5pct_share": 0.7273177974121002,
+      "top10pct_share": 0.8528222333112871
+    },
+    "tBalance_pos": {
+      "count": 1707209,
+      "mean": 1905719.1232690315,
+      "std": 6054831.9850982055,
+      "p50": 71865.0,
+      "p90": 5007929.399999999,
+      "p95": 9684334.59999997,
+      "p99": 26972109.079999883,
+      "p999": 86754819.95200045,
+      "max": 104285082.0,
+      "top1pct_share": 0.24697428192677062,
+      "top5pct_share": 0.5600195821700762,
+      "top10pct_share": 0.7380546889508356
+    }
+  },
+  "user_concentration": {
+    "p_sum": {
+      "nonzero_users": 13220,
+      "top1pct_user_share": 0.3151293095323815,
+      "top5pct_user_share": 0.6327481508264028,
+      "top10pct_user_share": 0.8050342724560076
+    },
+    "dp_sum": {
+      "nonzero_users": 11995,
+      "top1pct_user_share": 0.3166763602556884,
+      "top5pct_user_share": 0.6347056984699043,
+      "top10pct_user_share": 0.806777446942297
+    },
+    "r_sum": {
+      "nonzero_users": 11974,
+      "top1pct_user_share": 0.3253398806698248,
+      "top5pct_user_share": 0.6666225189831011,
+      "top10pct_user_share": 0.8336655908035782
+    }
+  },
+  "profile_overlap": {
+    "profile_rows": 28041,
+    "overlap_users": 28041
+  },
+  "rate_correlations_mature": {
+    "mfd_daily_yield": {
+      "corr_purchase": 0.2274992276552208,
+      "corr_redeem": -0.13987491092194212
+    },
+    "mfd_7daily_yield": {
+      "corr_purchase": 0.18840341785561884,
+      "corr_redeem": -0.14720424746783153
+    },
+    "Interest_O_N": {
+      "corr_purchase": -0.12809815004202085,
+      "corr_redeem": 0.11573380841479342
+    },
+    "Interest_1_W": {
+      "corr_purchase": -0.03526432354417271,
+      "corr_redeem": 0.06839409212670786
+    },
+    "Interest_1_M": {
+      "corr_purchase": -0.060866137425222504,
+      "corr_redeem": 0.3389507534800514
+    },
+    "total_balance": {
+      "corr_purchase": 0.09743794820613534,
+      "corr_redeem": 0.015154489326391926
+    }
+  },
+  "elapsed_seconds": 6.38
+}

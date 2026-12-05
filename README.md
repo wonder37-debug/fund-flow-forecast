@@ -85,6 +85,10 @@ uv pip install --python $python -r requirements-stage3.txt
 
 阶段 3.5 复现 Gemini V1、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
 
+## Stage 7 自主预测研究
+
+Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。长周末候选仅调整 9 月 5、8、9 日的申购和赎回，实测 **134.0828**，低于 Hybrid **6.9329** 分。[续研报告与提交依据](docs/stage7_reassessment.md) · [已评分长周末 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
+
 ## 当前冠军与线上成绩摘要
 
 当前唯一冠军及默认推荐提交仍为 **Stage 5.2 Hybrid（真实线上成绩 `141.0157`）**，申购取自 `masked_equal_cal`，赎回取自原始 Gemini V1。[冠军提交 CSV](results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [补充回测](docs/stage52_experiments.md#混合方案补充线上实验) · [完整线上成绩台账](results/submissions/online_submissions.json)
@@ -95,8 +99,11 @@ uv pip install --python $python -r requirements-stage3.txt
 | Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
 | Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
 | Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
+| Stage 8 (`blend_s8_tweedie_1stage_both_w25`) | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 139.0858 | -1.9299 | 未超越冠军；Stage 8.1 未产生合格挑战者，保留 Stage 5.2 |
 | Stage 4 (`mixed_base_lgbm_leaf12`) | `results/submissions/stage4/mixed_base_lgbm_leaf12.csv` | 136.9298 | -4.0859 | 树模型基线 |
 | Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释冠军信号导致明显退化 |
+| Stage 7 长周末 | `results/submissions/stage7/long_weekend_settlement.csv` | 134.0828 | -6.9329 | 仅三个日期有差异 |
+| Stage 7 赎回组合 | `results/submissions/stage7/timesfm_direct_total_consensus50.csv` | 132.3999 | -8.6158 | 申购与冠军逐分相同 |
 | Stage 6.5 (`iTransformer` 3-seed) | `results/submissions/itransformer/best.csv` | 125.5343 | -15.4814 | Stage 6 独立模型最高 |
 | Stage 6.1–6.4 独立模型 | `tabpfn_ts` / `ci_prreg` / `chronos2` / `softs` | 112.23 / 104.75 / 99.14 / 97.09 | -28.78 ~ -43.92 | 独立研究归档 |
 
@@ -110,6 +117,13 @@ uv pip install --python $python -r requirements-stage3.txt
 - **Stage B（贝叶斯硬悬崖解码与可微硬悬崖 LGBM）**：[实验报告](docs/hard_cliff_bayes_experiments.md) · `src/models/hard_cliff_bayes.py` · `experiments/hard_cliff_bayes.py`
 - **Stage C / Stage 7（分目标异构集成与指数型硬悬崖校准）**：[实验报告](docs/stage7_ensemble_experiments.md) · `experiments/stage7_ensemble.py`（实测 `stage52_anchored.csv` 真实线上 `136.4950`）
 - **Stage 7.1（冠军保留、分目标低权重消融与因果局部修正）**：[实验报告](docs/stage71_local_correction_experiments.md) · `experiments/stage71_local_correction.py`（实测 `recommended_p_only_itransformer_w10.csv` 真实线上 `140.8667`，未超越 `141.0157`，正式停止对现有模型的融合与后处理优化）
+
+## 阶段 8 / 8.1 用户级行为建模与微观—宏观协同研究归档
+
+`feature/user-level-behavior-forecast`（PR #17）完成了原始用户明细账本上的严格 PIT 直推多步预测（Two-Part、单阶段 Tweedie）及 Stage 8.1 微观—宏观协同与目标对齐研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
+
+- **Stage 8（用户级交易概率与条件金额建模）**：[实验报告](docs/stage8_user_level_experiments.md) · `src/models/stage8_user_level.py` · `experiments/stage8_user_level.py`（实测 `recommended_blend_s8_tweedie_1stage_both_w25.csv` 真实线上 `139.0858`，未能超越 `141.0157`）
+- **Stage 8.1（用户级 Tweedie 优化与微观—宏观协同预测）**：[实验报告](docs/stage81_micro_macro_experiments.md) · `src/models/stage81_micro_macro.py` · `experiments/stage81_micro_macro.py`（未产生合格挑战者，正式保留 **Stage 5.2 Hybrid `141.0157`** 为唯一已验证线上冠军）
 
 ## 实验材料
 

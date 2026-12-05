@@ -10,7 +10,7 @@
 
 - **生成文件**：`results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv`
 - **SHA256 指纹**：`290b8060129fc008c6371bb2bbe3f76083fe0337d245bb475e6838c4c368803e`（与实测 `143.5028` 原文件 **完全一致**，30 天申购/赎回最大绝对误差均为 **`0.0`**）
-- **原子写入保护**：`experiments/chuanyu_reconstructed.py` 在重新生成预测文件时先写入同目录临时文件并校验 SHA256，仅当与官方基线指纹完全一致时才原子替换正式文件，防止破坏已验证高分成果。
+- **原子写入保护**：`experiments/chuanyu_reconstructed.py` 的 CLI 传入官方指纹，重新生成预测文件时先写入同目录临时文件并校验 SHA256，仅当与官方基线指纹完全一致时才原子替换正式文件，直接调用生成函数时须传入 expected_sha256 才会执行指纹核验。
 - **核心建模配置**：
   - 特征构造起点 `feature_start = 2014-03-31`，训练窗口 `2014-04-01 ~ cutoff`（9 月预测为 `2014-04-01 ~ 2014-08-31`，153 天），金额单位为原始表单位（分，`1e8 = 1 亿元`）。
   - 模型：纯 `sklearn.linear_model.LinearRegression`（申购 24 维 `PF`、赎回 19 维 `RF`）。
@@ -45,7 +45,7 @@
 2. **`feature_start = 2014-03-31` 显著优于 `2014-03-01`**：从 `2014-03-01` 起算会引入 3 月高流量爆发期的周期率扭曲，导致赎回选型分暴跌 `-18.40` 分（`145.94 -> 127.54`），8 月 Holdout 下降 `-6.13` 分。
 3. **为何 11 折离线总分（`145.57`）低于 `Stage 5.2`（`152.57`），线上却反超 `+2.49` 分（`143.50` vs `141.02`）**：
    - `chuanyu_reconstructed` 采用 4–8 月整段无权线性回归，在 5–8 月缓步下行期呈现出 `+8.2%` 申购正偏，拖累了历史申购代理分；
-   - 其在 9 月给出的锚定均值（`P 2.723 亿 / R 2.743 亿`）高于仅锚定近期低谷的 `Stage 5.2`（`P 2.523 亿 / R 2.624 亿`），叠加 `09-28` 调休周日赎回（`4.303 亿`，`+13.3%`）与 `09-08` 中秋温和回落（`1.68 / 1.75 亿`），最终实现线上反超。
+   - 其在 9 月给出的锚定均值（`P 2.723 亿 / R 2.743 亿`）高于仅锚定近期低谷的 `Stage 5.2`（`P 2.523 亿 / R 2.624 亿`），叠加 `09-28` 调休周日赎回（`4.303 亿`，`+13.3%`）与 `09-08` 中秋温和回落（`1.68 / 1.75 亿`），这些差异可能与线上反超有关。平台只提供总分，各日期的得分贡献未知。
 
 ---
 
@@ -60,3 +60,5 @@ python3 -m experiments.chuanyu_reconstructed --raw "Purchase Redemption Data"
 - 9 月提交文件：`results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv`（SHA256 `290b8060129fc008c6371bb2bbe3f76083fe0337d245bb475e6838c4c368803e`）
 - 实验指标：`results/metrics/chuanyu_reconstructed/`（`summary.csv`、`fold_metrics.csv`、`daily_backtest.csv`、`september_comparison.csv`、`reproducibility.json`）
 - 线上成绩台账：`results/submissions/online_submissions.json`
+
+跨平台复核：Windows 的 OLS 重训与归档逐日比较，申购、赎回最大差分别为 4.77e-7、7.16e-7 分。浮点尾数随 LAPACK 实现变化；正式导出仍必须匹配原 SHA256。

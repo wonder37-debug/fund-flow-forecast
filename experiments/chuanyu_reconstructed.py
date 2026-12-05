@@ -210,7 +210,7 @@ def generate_september_submission(
     tmp_path = Path(tmp_name)
     try:
         os.close(fd)
-        out.to_csv(tmp_path, index=False, header=False)
+        out.to_csv(tmp_path, index=False, header=False, lineterminator="\n")
         sha = hashlib.sha256(tmp_path.read_bytes()).hexdigest()
         if expected_sha256 is not None and sha != expected_sha256:
             raise RuntimeError(
