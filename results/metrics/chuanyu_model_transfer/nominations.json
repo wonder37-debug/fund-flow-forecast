@@ -1,0 +1,20 @@
+[
+  {
+    "target": "purchase",
+    "model": "LightGBM",
+    "features": "clean",
+    "anchor_weight": 0.0,
+    "path": "purchase_LightGBM_clean_w100.csv",
+    "sha256": "a41e81b236ae6b716b98559841d1ac7206d8b50609a77570b646961506320f47",
+    "online_score": null
+  },
+  {
+    "target": "redeem",
+    "model": "XGBoost",
+    "features": "original",
+    "anchor_weight": 0.0,
+    "path": "redeem_XGBoost_original_w100.csv",
+    "sha256": "38371a67a910893e6a1885a17c53f73d9500b84a977be0856442c0b33882dc48",
+    "online_score": null
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "target": "purchase",
+    "model": "LightGBM",
+    "features": "clean",
+    "anchor_weight": 0.75,
+    "path": "purchase_LightGBM_clean_w25.csv",
+    "sha256": "c2cab0ffa97b1f8fcf79d3152268086d3ad6e52af2842aefbb555a33d5dbda71",
+    "online_score": null
+  }
+]
