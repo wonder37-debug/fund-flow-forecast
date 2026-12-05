@@ -1,13 +1,17 @@
 """Generalization-focused statistical models and regime-aware evaluation for fund flow forecasting.
 
 Preserves verified mechanisms of Chuanyu Purchase (macro level + holiday structure)
-and Stage 5.2 Redeem (June-outlier resilience + calibrated level) via:
+and Stage 5.2 Redeem (outlier resilience + calibrated level) via:
 1. Level-preserving additive Ridge regularization for Purchase (taming P24 collinearity).
-2. June-2014 618/mid-year liquidity outlier downweighting for Chuanyu Redeem.
+2. Redeem outlier downweighting (both explicit June-2014 downweighting and
+   data-driven causal top-quantile downweighting for single-factor ablation).
 3. Causal Level-Shape Decoupled Ensembling (preserving verified macro level while
-   combining superior unit-normalized calendar/holiday shapes).
-4. Regime-Aware Evaluation (Pure Shape Score + Level-Shift Stress Testing across
-   delta in {-8%, -4%, 0%, +4%, +8%}).
+   combining unit-normalized calendar/holiday shapes).
+4. Regime-Aware Evaluation with Pure Shape Score, 2D Independent (delta_P, delta_R)
+   Level-Shift Stress Testing, and purely causal pre-cutoff macro drift diagnostics.
+
+Monetary unit convention (consistent with docs/data_dictionary.md & docs/eda_report.md):
+Raw amounts are integer fen (分); 1e8 fen = 1e6 yuan = 1 百万元 (1 million RMB).
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ from src.models.chuanyu_reconstructed import (
 )
 
 DEFAULT_STRESS_SHIFTS: tuple[float, ...] = (-0.08, -0.04, 0.0, 0.04, 0.08)
+FEN_PER_MILLION_YUAN: float = 1e8
 
 
 def predict_chuanyu_ridge_p(
@@ -50,12 +55,14 @@ def predict_chuanyu_ridge_p(
     )
     tr = d.loc[train_start:cutoff_ts].dropna(subset=[P_COL])
     te = d.loc[pred_idx]
+    Xtr = tr[PURCHASE_FEATURES_24].astype(float).to_numpy()
+    Xte = te[PURCHASE_FEATURES_24].astype(float).to_numpy()
+    y = tr[P_COL].to_numpy(dtype=float)
+    if alpha <= 0.0:
+        return np.maximum(LinearRegression().fit(Xtr, y).predict(Xte), 1.0)
     sc = StandardScaler()
-    Xs = sc.fit_transform(tr[PURCHASE_FEATURES_24].astype(float).to_numpy())
-    Xts = sc.transform(te[PURCHASE_FEATURES_24].astype(float).to_numpy())
-    model = Ridge(alpha=alpha)
-    model.fit(Xs, tr[P_COL].to_numpy(dtype=float))
-    return np.maximum(model.predict(Xts), 1.0)
+    model = Ridge(alpha=alpha).fit(sc.fit_transform(Xtr), y)
+    return np.maximum(model.predict(sc.transform(Xte)), 1.0)
 
 
 def predict_chuanyu_per_capita_p(
@@ -101,10 +108,11 @@ def predict_chuanyu_june_deweighted_r(
     pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
     june_weight: float = 0.25,
     alpha: float = 10.0,
+    downweight_month: int | None = 6,
     feature_start: str = "2014-03-31",
     train_start: str = "2014-04-01",
 ) -> np.ndarray:
-    """Chuanyu R19 Ridge regression downweighting June 2014 (618/mid-year liquidity outlier)."""
+    """Chuanyu R19 OLS/Ridge regression with optional month downweighting (strictly <= cutoff)."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     d = build_chuanyu_features(
@@ -115,17 +123,52 @@ def predict_chuanyu_june_deweighted_r(
     )
     tr = d.loc[train_start:cutoff_ts].dropna(subset=[R_COL])
     te = d.loc[pred_idx]
-    sw = np.where(
-        (tr.index >= pd.Timestamp("2014-06-01")) & (tr.index <= pd.Timestamp("2014-06-30")),
-        june_weight,
-        1.0,
-    )
+    if downweight_month is not None:
+        sw = np.where(tr.index.month == downweight_month, june_weight, 1.0)
+    else:
+        sw = np.ones(len(tr), dtype=float)
+    Xtr = tr[REDEEM_FEATURES_19].astype(float).to_numpy()
+    Xte = te[REDEEM_FEATURES_19].astype(float).to_numpy()
+    y = tr[R_COL].to_numpy(dtype=float)
+    if alpha <= 0.0:
+        return np.maximum(LinearRegression().fit(Xtr, y, sample_weight=sw).predict(Xte), 1.0)
     sc = StandardScaler()
-    Xs = sc.fit_transform(tr[REDEEM_FEATURES_19].astype(float).to_numpy())
-    Xts = sc.transform(te[REDEEM_FEATURES_19].astype(float).to_numpy())
-    model = Ridge(alpha=alpha)
-    model.fit(Xs, tr[R_COL].to_numpy(dtype=float), sample_weight=sw)
-    return np.maximum(model.predict(Xts), 1.0)
+    model = Ridge(alpha=alpha).fit(sc.fit_transform(Xtr), y, sample_weight=sw)
+    return np.maximum(model.predict(sc.transform(Xte)), 1.0)
+
+
+def predict_chuanyu_causal_outlier_r(
+    daily_df: pd.DataFrame,
+    *,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    upper_quantile: float = 0.90,
+    outlier_weight: float = 0.25,
+    alpha: float = 10.0,
+    feature_start: str = "2014-03-31",
+    train_start: str = "2014-04-01",
+) -> np.ndarray:
+    """Data-driven causal Redeem outlier downweighting (no hardcoded month; strictly <= cutoff)."""
+    cutoff_ts = pd.Timestamp(cutoff)
+    pred_idx = pd.DatetimeIndex(pred_dates)
+    d = build_chuanyu_features(
+        daily_df,
+        feature_start=feature_start,
+        cutoff=cutoff_ts,
+        horizon_end=max(pred_idx.max(), pd.Timestamp("2014-10-14")),
+    )
+    tr = d.loc[train_start:cutoff_ts].dropna(subset=[R_COL])
+    te = d.loc[pred_idx]
+    y = tr[R_COL].to_numpy(dtype=float)
+    q_thresh = float(np.quantile(y, upper_quantile))
+    sw = np.where(y > q_thresh, outlier_weight, 1.0)
+    Xtr = tr[REDEEM_FEATURES_19].astype(float).to_numpy()
+    Xte = te[REDEEM_FEATURES_19].astype(float).to_numpy()
+    if alpha <= 0.0:
+        return np.maximum(LinearRegression().fit(Xtr, y, sample_weight=sw).predict(Xte), 1.0)
+    sc = StandardScaler()
+    model = Ridge(alpha=alpha).fit(sc.fit_transform(Xtr), y, sample_weight=sw)
+    return np.maximum(model.predict(sc.transform(Xte)), 1.0)
 
 
 def level_shape_decoupled_blend(
@@ -148,6 +191,42 @@ def level_shape_decoupled_blend(
             arr = np.maximum(np.asarray(shape_components[key], dtype=float), 1.0)
             blended_shape += w * (arr / float(arr.mean()))
     return np.maximum(target_mean * blended_shape, 1.0)
+
+
+def causal_macro_level_diagnostic(
+    daily_df: pd.DataFrame,
+    *,
+    cutoff: str | pd.Timestamp,
+    pred_p: np.ndarray,
+    pred_r: np.ndarray,
+    train_start: str = "2014-04-01",
+    recent_days: int = 28,
+    tolerance: float = 0.08,
+) -> dict[str, float | bool]:
+    """Purely causal pre-cutoff macro drift diagnostic (no post-hoc hardcoded September range).
+
+    Computes a transparent reference envelope from strictly <= cutoff history:
+        [min(apr_to_cutoff_mean, recent_28d_mean) * (1 - tolerance),
+         max(apr_to_cutoff_mean, recent_28d_mean) * (1 + tolerance)]
+    and reports whether the horizon forecast mean stays within this causal envelope.
+    """
+    cutoff_ts = pd.Timestamp(cutoff)
+    hist = daily_df.loc[train_start:cutoff_ts].dropna(subset=[P_COL, R_COL])
+    recent = hist.tail(recent_days)
+
+    out: dict[str, float | bool] = {}
+    for prefix, col, pred in [("p", P_COL, pred_p), ("r", R_COL, pred_r)]:
+        apr_m = float(hist[col].mean())
+        rec_m = float(recent[col].mean())
+        lo = min(apr_m, rec_m) * (1.0 - tolerance)
+        hi = max(apr_m, rec_m) * (1.0 + tolerance)
+        pm = float(np.mean(pred))
+        out[f"{prefix}_apr_mean_m_yuan"] = apr_m / FEN_PER_MILLION_YUAN
+        out[f"{prefix}_rec28_mean_m_yuan"] = rec_m / FEN_PER_MILLION_YUAN
+        out[f"{prefix}_causal_lo_m_yuan"] = lo / FEN_PER_MILLION_YUAN
+        out[f"{prefix}_causal_hi_m_yuan"] = hi / FEN_PER_MILLION_YUAN
+        out[f"{prefix}_within_causal_envelope"] = bool(lo <= pm <= hi)
+    return out
 
 
 def evaluate_target_regime_aware(
@@ -213,11 +292,17 @@ def evaluate_joint_regime_aware(
     *,
     shifts: Sequence[float] = DEFAULT_STRESS_SHIFTS,
 ) -> tuple[dict[str, float], pd.DataFrame]:
-    """Evaluate joint (Purchase, Redeem) predictions with raw, shape, and regime-stress metrics."""
+    """Evaluate joint (Purchase, Redeem) predictions with 2D independent (delta_P, delta_R) stress grid.
+
+    Evaluates all len(shifts) x len(shifts) independent combinations of Purchase and Redeem
+    macro level shifts (e.g., 5x5 = 25 pairs including opposite-sign shocks such as
+    (+8%, -8%) and (-8%, +8%)), rather than assuming delta_P == delta_R.
+    """
     ap_all = np.asarray(actual_p, dtype=float)
     ar_all = np.asarray(actual_r, dtype=float)
     pp_all = np.maximum(np.asarray(pred_p, dtype=float), 1.0)
     pr_all = np.maximum(np.asarray(pred_r, dtype=float), 1.0)
+    d_lo, d_hi = min(shifts), max(shifts)
 
     fold_rows = []
     for fold_name, idx in sorted(folds.groupby(folds).groups.items()):
@@ -226,11 +311,21 @@ def evaluate_joint_regime_aware(
         m = summarize_fold(np.column_stack([ap, ar]), np.column_stack([pp, pr]))
         sp = float(30.0 * cliff_points(np.abs(pp * (ap.mean() / pp.mean()) - ap) / ap).mean())
         sr = float(30.0 * cliff_points(np.abs(pr * (ar.mean() / pr.mean()) - ar) / ar).mean())
-        st = [
-            0.45 * float(30.0 * cliff_points(np.abs(pp - ap * (1.0 + d)) / (ap * (1.0 + d))).mean())
-            + 0.55 * float(30.0 * cliff_points(np.abs(pr - ar * (1.0 + d)) / (ar * (1.0 + d))).mean())
+
+        p_scores = {
+            d: float(30.0 * cliff_points(np.abs(pp - ap * (1.0 + d)) / (ap * (1.0 + d))).mean())
             for d in shifts
-        ]
+        }
+        r_scores = {
+            d: float(30.0 * cliff_points(np.abs(pr - ar * (1.0 + d)) / (ar * (1.0 + d))).mean())
+            for d in shifts
+        }
+        grid_2d = [0.45 * p_scores[dp] + 0.55 * r_scores[dr] for dp in shifts for dr in shifts]
+        opp_shock = min(
+            0.45 * p_scores[d_hi] + 0.55 * r_scores[d_lo],
+            0.45 * p_scores[d_lo] + 0.55 * r_scores[d_hi],
+        )
+
         ep = np.abs(pp - ap) / ap
         er = np.abs(pr - ar) / ar
         fold_rows.append(
@@ -239,8 +334,9 @@ def evaluate_joint_regime_aware(
                 "shape_p": sp,
                 "shape_r": sr,
                 "shape_cliff": 0.45 * sp + 0.55 * sr,
-                "stress_mean": float(np.mean(st)),
-                "stress_min": float(np.min(st)),
+                "stress_mean_2d": float(np.mean(grid_2d)),
+                "stress_min_2d": float(np.min(grid_2d)),
+                "stress_opp_shock": float(opp_shock),
                 "purchase_mape": float(ep.mean()),
                 "redeem_mape": float(er.mean()),
                 "zero_p_days": int((ep > 0.30).sum()),
@@ -262,8 +358,9 @@ def evaluate_joint_regime_aware(
         "shape_11f": float(fidx["shape_cliff"].mean()),
         "shape_p_11f": float(fidx["shape_p"].mean()),
         "shape_r_11f": float(fidx["shape_r"].mean()),
-        "stress_mean_11f": float(fidx["stress_mean"].mean()),
-        "stress_min_11f": float(fidx["stress_min"].mean()),
+        "stress_mean_2d_11f": float(fidx["stress_mean_2d"].mean()),
+        "stress_min_2d_11f": float(fidx["stress_min_2d"].mean()),
+        "stress_opp_shock_11f": float(fidx["stress_opp_shock"].mean()),
         "selection_cliff": float(0.5 * mat_m["cliff"].mean() + 0.5 * mat_w["cliff"].mean()),
         "aug_month_cliff": float(fidx.loc["month_2014-08", "cliff"]),
         "aug_weekly_cliff": float(fidx.loc["weekly_2014-08-02", "cliff"]),
