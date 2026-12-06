@@ -2,17 +2,20 @@
 
 Preserves verified mechanisms of Chuanyu Purchase (macro level + sharp holiday/workday
 structure) and Stage 5.2 Redeem (month-end day-of-month profile + outlier resilience) via:
-1. Round 1 (archived with online verification): level-preserving additive Ridge (P),
-   June-2014 / causal Q90 outlier downweighting (R), and Level-Shape decoupled blending.
-2. Round 2 (financial-mechanism surgical upgrades after Ctrl1=149.69 / Ctrl2=150.22):
-   - `predict_chuanyu_t1_cutoff_p`: adds 1 single Yu'e Bao T+1 interest-cutoff feature
-     (`is_t1_before_holiday`, verified across 6/6 historical holidays) to Chuanyu OLS P
-     without L2 shrinkage of rare holiday/workday-distance coefficients.
-   - `apply_causal_weekday_holiday_calibration_r`: strictly causal statutory
-     weekday-holiday ratio calibration on Stage 5.2 R (fixes 4/6 zero-score historical
-     holiday days while leaving all non-holiday days 100% untouched).
-3. Regime-Aware Evaluation with Pure Shape Score, 2D Independent (delta_P, delta_R)
-   Level-Shift Stress Testing, and purely causal pre-cutoff macro drift diagnostics.
+1. Round 1 (archived): Ridge (P), June-2014 / causal Q90 outlier downweighting (R),
+   Level-Shape decoupled blending (`Ctrl1`=149.6935, `Ctrl2`=150.2156).
+2. Round 2 (verified online):
+   - `apply_causal_weekday_holiday_calibration_r` (`Mech1` = **156.8797** NEW CHAMPION!):
+     fixes Stage 5.2 R's weekday-holiday cliff on 2014-09-08 while keeping all other
+     59 cells numerically identical to the 154.1104 baseline.
+   - `predict_chuanyu_t1_cutoff_p` (`Mech3` = 151.7936, archived negative result):
+     proved global OLS refitting with an added indicator disturbs all 30 days.
+3. Round 3 (LOEO + Clean Non-Holiday Placebo verified local special-date calibrations
+   applied directly on top of the 156.8797 `Mech1` champion without global refitting):
+   - `apply_causal_local_event_calibration`: strictly causal median event-to-pre28d
+     ratio calibration for verified event types (Post-holiday Day+1 Redeem backlog
+     `n=7`, All-multi-day Holiday T-1 Purchase interest cutoff `n=6`, 7-day Golden
+     Week T-1 Redeem drop `n=2`).
 
 Monetary unit convention (consistent with docs/data_dictionary.md & docs/eda_report.md):
 Raw amounts are integer fen (分); 1e8 fen = 1e6 yuan = 1 百万元 (1 million RMB).
@@ -39,12 +42,85 @@ from src.models.chuanyu_reconstructed import (
 DEFAULT_STRESS_SHIFTS: tuple[float, ...] = (-0.08, -0.04, 0.0, 0.04, 0.08)
 FEN_PER_MILLION_YUAN: float = 1e8
 
+# Verified historical event dates (2013-07 ~ 2014-08, strictly from configs/holiday_calendar.json)
+POST_HOLIDAY_DAY1_DATES: tuple[str, ...] = (
+    "2013-09-22",
+    "2013-10-08",
+    "2014-01-02",
+    "2014-02-07",
+    "2014-04-08",
+    "2014-05-04",
+    "2014-06-03",
+    "2014-09-09",
+)
+MULTIDAY_HOLIDAY_T1_DATES: tuple[str, ...] = (
+    "2013-09-18",
+    "2013-09-30",
+    "2014-01-30",
+    "2014-04-04",
+    "2014-04-30",
+    "2014-05-30",
+    "2014-09-05",
+    "2014-09-30",
+)
+GOLDEN_WEEK_7D_T1_DATES: tuple[str, ...] = (
+    "2013-09-30",
+    "2014-01-30",
+    "2014-09-30",
+)
+
 
 def _holiday_date_set() -> set[pd.Timestamp]:
     hol: set[pd.Timestamp] = set()
     for a, b in HOLIDAY_SPANS_2014:
         hol.update(pd.date_range(a, b))
     return hol
+
+
+def apply_causal_local_event_calibration(
+    daily_df: pd.DataFrame,
+    *,
+    target_col: str,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    base_pred: np.ndarray,
+    event_dates: Sequence[str | pd.Timestamp],
+    blend_alpha: float = 0.50,
+) -> np.ndarray:
+    """Strictly causal local event-ratio calibration without global model refitting.
+
+    Using ONLY observed event dates strictly <= cutoff, computes the median ratio
+    `actual / pre_28d_mean` and blends `base_pred` toward `median_ratio * pre_28d_mean(cutoff)`
+    ONLY on dates in `pred_dates` that match `event_dates`. All non-event dates are
+    returned numerically identical to `base_pred`.
+    """
+    cutoff_ts = pd.Timestamp(cutoff)
+    pred_idx = pd.DatetimeIndex(pred_dates)
+    out = np.asarray(base_pred, dtype=float).copy()
+    if blend_alpha <= 0.0:
+        return out
+
+    ev_set = {pd.Timestamp(d) for d in event_dates}
+    hist_evs = [d for d in sorted(ev_set) if d <= cutoff_ts and d in daily_df.index]
+    if not hist_evs:
+        return out
+
+    ratios = []
+    for ed in hist_evs:
+        pre28 = daily_df.loc[ed - pd.Timedelta(days=28) : ed - pd.Timedelta(days=1), target_col]
+        if len(pre28) >= 14 and float(pre28.mean()) > 0.0:
+            ratios.append(float(daily_df.loc[ed, target_col]) / float(pre28.mean()))
+    if not ratios:
+        return out
+
+    med_ratio = float(np.median(ratios))
+    pre28_cut = float(daily_df.loc[cutoff_ts - pd.Timedelta(days=27) : cutoff_ts, target_col].mean())
+    target_val = med_ratio * pre28_cut
+
+    for i, dt in enumerate(pred_idx):
+        if dt in ev_set:
+            out[i] = (1.0 - blend_alpha) * out[i] + blend_alpha * target_val
+    return np.maximum(out, 1.0)
 
 
 def predict_chuanyu_t1_cutoff_p(
@@ -56,13 +132,7 @@ def predict_chuanyu_t1_cutoff_p(
     feature_start: str = "2014-03-31",
     train_start: str = "2014-04-01",
 ) -> np.ndarray:
-    """Chuanyu OLS Purchase augmented with Yu'e Bao T+1 holiday interest-cutoff indicator(s).
-
-    Under Yu'e Bao's T+1 confirmation rule (15:00 cutoff), purchases made on T-1 before
-    a statutory holiday start earn zero interest during the holiday (drop observed across
-    6/6 historical holidays in 2013–2014). Uses unshrunk OLS so rare holiday/workday-distance
-    coefficients are preserved without Ridge damping.
-    """
+    """Chuanyu OLS Purchase augmented with Yu'e Bao T+1 holiday interest-cutoff indicator(s)."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     d = build_chuanyu_features(
@@ -96,15 +166,7 @@ def apply_causal_weekday_holiday_calibration_r(
     only_weekday_holiday: bool = True,
     train_start: str = "2014-04-01",
 ) -> np.ndarray:
-    """Strictly causal statutory holiday calibration for Stage 5.2 Redeem.
-
-    Stage 5.2 R (Gemini V1 R) systematically over-predicts statutory holidays falling on
-    weekdays (e.g., 2014-05-01 Thu +79%, 2014-05-02 Fri +77%, 2014-06-02 Mon +34% -> 0 pts)
-    because its holiday factor only partially suppresses the weekday peak. Using ONLY
-    observed statutory holiday days in [train_start, cutoff], estimates the median ratio
-    (actual_redeem / pre_28d_mean) and blends base predictions toward that causal benchmark
-    ONLY on target statutory holiday days (leaving all non-holiday days 100% untouched).
-    """
+    """Strictly causal statutory holiday calibration for Stage 5.2 Redeem (Mech1 = 156.8797)."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     out = np.asarray(base_redeem_pred, dtype=float).copy()
@@ -467,3 +529,351 @@ def evaluate_joint_regime_aware(
         "zero_total_days_11f": int(fidx["zero_total_days"].sum()),
     }
     return summary, fdf
+
+
+def compute_lead_time_drift_audit(
+    daily_df: pd.DataFrame,
+    *,
+    short_max_lead: int = 10,
+    long_min_lead: int = 25,
+) -> pd.DataFrame:
+    """Measure pre-event vs month-start-frozen 28d baseline drift by forecast lead time.
+
+    Quantifies `|pre28_before_day / pre28_at_cutoff - 1|` (in %) where `cutoff` is
+    `month_start(day) - 1d`, matching the real month-start 30-day forecasting task.
+    """
+    rows = []
+    for target_label, col in [("Purchase", P_COL), ("Redeem", R_COL)]:
+        for regime, start_dt in [
+            ("all_2013-09_to_2014-08", "2013-09-01"),
+            ("mature_2014-04_to_2014-08", "2014-04-01"),
+        ]:
+            sub = daily_df.loc[start_dt:"2014-08-31"]
+            short_d, long_d = [], []
+            for dt in sub.index:
+                cut = dt.replace(day=1) - pd.Timedelta(days=1)
+                lead = int((dt - cut).days)
+                pre_ev = daily_df.loc[dt - pd.Timedelta(days=28) : dt - pd.Timedelta(days=1), col]
+                pre_cut = daily_df.loc[cut - pd.Timedelta(days=27) : cut, col]
+                if len(pre_ev) >= 14 and len(pre_cut) >= 14 and float(pre_cut.mean()) > 0.0:
+                    drift = abs(float(pre_ev.mean()) / float(pre_cut.mean()) - 1.0) * 100.0
+                    if lead <= short_max_lead:
+                        short_d.append(drift)
+                    elif lead >= long_min_lead:
+                        long_d.append(drift)
+            rows.append(
+                {
+                    "target": target_label,
+                    "regime": regime,
+                    "n_short": len(short_d),
+                    "short_lead_median_drift_pct": float(np.median(short_d)) if short_d else np.nan,
+                    "short_lead_p90_drift_pct": float(np.percentile(short_d, 90)) if short_d else np.nan,
+                    "n_long": len(long_d),
+                    "long_lead_median_drift_pct": float(np.median(long_d)) if long_d else np.nan,
+                    "long_lead_p90_drift_pct": float(np.percentile(long_d, 90)) if long_d else np.nan,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _cluster_event_episodes(dates: Sequence[pd.Timestamp], max_gap_days: int = 3) -> list[list[pd.Timestamp]]:
+    """Group chronologically sorted dates within `max_gap_days` into correlated event episodes."""
+    ordered = sorted(dates)
+    if not ordered:
+        return []
+    episodes: list[list[pd.Timestamp]] = [[ordered[0]]]
+    for dt in ordered[1:]:
+        if (dt - episodes[-1][-1]).days <= max_gap_days:
+            episodes[-1].append(dt)
+        else:
+            episodes.append([dt])
+    return episodes
+
+
+def run_strict_causal_event_audit(
+    daily_df: pd.DataFrame,
+    mech1_bt_months: pd.DataFrame,
+    prev_champ_bt_months: pd.DataFrame,
+    *,
+    holidays: set[pd.Timestamp],
+    makeup_workdays: set[pd.Timestamp],
+    specs: Sequence[tuple],
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Strictly chronological, forecast-origin-frozen event validation and placebo suite.
+
+    Each entry in `specs` is either a 6-tuple:
+        `(rule_name, tgt, eval_strs, sep_strs, alpha, use_prev)`
+    or an 8-tuple:
+        `(rule_name, tgt, eval_strs, sep_strs, alpha, use_prev, hist_pool_strs, train_start)`
+    where `hist_pool_strs` (optional) overrides the historical date pool used to estimate
+    the causal multiplier (e.g., all 2014 holiday days including weekends for the actual
+    Mech1 production rule `apply_causal_weekday_holiday_calibration_r`) and `train_start`
+    enforces the production training-window lower bound.
+
+    For every evaluated target event `d`:
+    - Forecast origin is frozen at `cutoff = month_start(d) - 1 day`.
+    - Multiplier is estimated ONLY from `hist_pool_dates` with `train_start <= hist_d <= cutoff`.
+    - Forecast baseline `pre28_at_cutoff` and fallback same-weekday 4-week median
+      (`frozen_wd4_at_cutoff`) use ONLY data strictly `<= cutoff`.
+    - Consecutive events within 3 days are clustered into episodes (`n_eval_episodes`);
+      descriptive episode-level bootstrap 90% CIs are reported ONLY when `n_eval_episodes >= 4`
+      (and remain descriptive, not exact i.i.d. tests, due to shared macro regimes/priors).
+    - Three forecast-origin-frozen placebo controls exclude all holidays, makeup workdays,
+      AND `+/-1d` holiday-adjacent transition days:
+        1. `p1_same_wd`: same cutoff, same month, same day-of-week.
+        2. `p2_same_lead`: same cutoff, same month, lead within `+/-7` days.
+        3. `p3_mech1_same_wd`: `p1_same_wd` restricted to out-of-sample reference model months.
+    """
+    special_days = set(holidays) | set(makeup_workdays)
+    adj_holidays: set[pd.Timestamp] = set()
+    for hd in holidays:
+        adj_holidays.add(hd - pd.Timedelta(days=1))
+        adj_holidays.add(hd + pd.Timedelta(days=1))
+    contaminated = special_days | adj_holidays
+
+    def _pre28_before_event(col: str, dt: pd.Timestamp) -> float:
+        s = daily_df.loc[dt - pd.Timedelta(days=28) : dt - pd.Timedelta(days=1), col]
+        return float(s.mean()) if len(s) >= 14 else np.nan
+
+    def _pre28_at_cutoff(col: str, cut: pd.Timestamp) -> float:
+        s = daily_df.loc[cut - pd.Timedelta(days=27) : cut, col]
+        return float(s.mean()) if len(s) >= 14 else np.nan
+
+    def _frozen_wd4(col: str, target_dt: pd.Timestamp, cut: pd.Timestamp) -> float:
+        hist = daily_df.loc[:cut, col]
+        same_wd = hist[hist.index.dayofweek == target_dt.dayofweek].tail(4)
+        return float(same_wd.median()) if len(same_wd) >= 2 else np.nan
+
+    def _same_month_clean_mean(col: str, dt: pd.Timestamp) -> float:
+        m_start = dt.replace(day=1)
+        m_end = m_start + pd.offsets.MonthEnd(0)
+        s = daily_df.loc[m_start:m_end, col]
+        s = s[~s.index.isin(special_days)]
+        return float(s.mean()) if len(s) > 0 else np.nan
+
+    rng = np.random.default_rng(seed)
+    summary_rows = []
+    detail_rows = []
+
+    for spec in specs:
+        if len(spec) == 6:
+            rule_name, tgt, ev_strs, sep_strs, alpha, use_prev = spec
+            hist_pool_strs = ev_strs
+            train_start_ts: pd.Timestamp | None = None
+        elif len(spec) == 8:
+            rule_name, tgt, ev_strs, sep_strs, alpha, use_prev, hist_pool_strs, train_start_str = spec
+            train_start_ts = pd.Timestamp(train_start_str) if train_start_str is not None else None
+        else:
+            raise ValueError(f"Expected 6-tuple or 8-tuple spec, got len={len(spec)}")
+
+        col = P_COL if tgt == "P" else R_COL
+        bt_col = "purchase" if tgt == "P" else "redeem"
+        ref_bt = prev_champ_bt_months if use_prev else mech1_bt_months
+        dts = sorted(pd.Timestamp(x) for x in ev_strs)
+        pool_dts = sorted(pd.Timestamp(x) for x in hist_pool_strs)
+
+        pool_ratio_ev = {
+            d: float(daily_df.loc[d, col]) / _pre28_before_event(col, d)
+            for d in pool_dts
+            if d in daily_df.index and np.isfinite(_pre28_before_event(col, d))
+        }
+        ev_ratio_ev = {d: float(daily_df.loc[d, col]) / _pre28_before_event(col, d) for d in dts}
+        ev_ratio_cut = {
+            d: float(daily_df.loc[d, col]) / _pre28_at_cutoff(col, d.replace(day=1) - pd.Timedelta(days=1))
+            for d in dts
+        }
+        ev_ratio_month = {d: float(daily_df.loc[d, col]) / _same_month_clean_mean(col, d) for d in dts}
+
+        eval_date_deltas: dict[pd.Timestamp, float] = {}
+        ev_dpts, ev_dape = [], []
+        m1_dpts, m1_dape = [], []
+        p1_dpts, p1_dape = [], []
+        p2_dpts, p2_dape = [], []
+        p3_dpts, p3_dape = [], []
+
+        for d in dts:
+            cut = d.replace(day=1) - pd.Timedelta(days=1)
+            lead = int((d - cut).days)
+            prior = [
+                x
+                for x in pool_dts
+                if x <= cut and x in pool_ratio_ev and (train_start_ts is None or x >= train_start_ts)
+            ]
+            act = float(daily_df.loc[d, col])
+            m28_cut = _pre28_at_cutoff(col, cut)
+            m28_ev = _pre28_before_event(col, d)
+            in_ref_bt = d in ref_bt.index
+            bp = float(ref_bt.loc[d, bt_col]) if in_ref_bt else _frozen_wd4(col, d, cut)
+            bp_src = "prev154" if (in_ref_bt and use_prev) else ("mech1" if in_ref_bt else "frozen_wd4")
+
+            if not prior:
+                detail_rows.append(
+                    {
+                        "rule": rule_name,
+                        "target": tgt,
+                        "event_date": d.strftime("%Y-%m-%d"),
+                        "weekday": d.strftime("%a"),
+                        "cutoff": cut.strftime("%Y-%m-%d"),
+                        "lead_days": lead,
+                        "n_prior_events": 0,
+                        "evaluated": False,
+                        "bp_source": bp_src,
+                        "actual_m_yuan": act / FEN_PER_MILLION_YUAN,
+                        "pre28_cutoff_m_yuan": m28_cut / FEN_PER_MILLION_YUAN,
+                        "pre28_event_m_yuan": m28_ev / FEN_PER_MILLION_YUAN,
+                        "ratio_to_pre28_event": ev_ratio_ev[d],
+                        "ratio_to_pre28_cutoff": ev_ratio_cut[d],
+                        "ratio_to_same_month_clean": ev_ratio_month[d],
+                        "prior_med_ratio": np.nan,
+                        "base_pred_m_yuan": bp / FEN_PER_MILLION_YUAN,
+                        "new_pred_m_yuan": np.nan,
+                        "base_pts": float(cliff_points(abs(bp - act) / act)),
+                        "new_pts": np.nan,
+                        "delta_pts": np.nan,
+                        "base_ape_pct": abs(bp - act) / act * 100.0,
+                        "new_ape_pct": np.nan,
+                        "delta_ape_pct": np.nan,
+                    }
+                )
+                continue
+
+            prior_med = float(np.median([pool_ratio_ev[x] for x in prior]))
+            new_pred = max((1.0 - alpha) * bp + alpha * (prior_med * m28_cut), 1.0)
+            b_pts = float(cliff_points(abs(bp - act) / act))
+            n_pts = float(cliff_points(abs(new_pred - act) / act))
+            b_ape = abs(bp - act) / act * 100.0
+            n_ape = abs(new_pred - act) / act * 100.0
+            d_pts = n_pts - b_pts
+            d_ape = n_ape - b_ape
+
+            eval_date_deltas[d] = d_pts
+            ev_dpts.append(d_pts)
+            ev_dape.append(d_ape)
+            if in_ref_bt:
+                m1_dpts.append(d_pts)
+                m1_dape.append(d_ape)
+
+            detail_rows.append(
+                {
+                    "rule": rule_name,
+                    "target": tgt,
+                    "event_date": d.strftime("%Y-%m-%d"),
+                    "weekday": d.strftime("%a"),
+                    "cutoff": cut.strftime("%Y-%m-%d"),
+                    "lead_days": lead,
+                    "n_prior_events": len(prior),
+                    "evaluated": True,
+                    "bp_source": bp_src,
+                    "actual_m_yuan": act / FEN_PER_MILLION_YUAN,
+                    "pre28_cutoff_m_yuan": m28_cut / FEN_PER_MILLION_YUAN,
+                    "pre28_event_m_yuan": m28_ev / FEN_PER_MILLION_YUAN,
+                    "ratio_to_pre28_event": ev_ratio_ev[d],
+                    "ratio_to_pre28_cutoff": ev_ratio_cut[d],
+                    "ratio_to_same_month_clean": ev_ratio_month[d],
+                    "prior_med_ratio": prior_med,
+                    "base_pred_m_yuan": bp / FEN_PER_MILLION_YUAN,
+                    "new_pred_m_yuan": new_pred / FEN_PER_MILLION_YUAN,
+                    "base_pts": b_pts,
+                    "new_pts": n_pts,
+                    "delta_pts": d_pts,
+                    "base_ape_pct": b_ape,
+                    "new_ape_pct": n_ape,
+                    "delta_ape_pct": d_ape,
+                }
+            )
+
+            # Same-cutoff, same-month, uncontaminated placebo controls
+            m_start = d.replace(day=1)
+            m_end = m_start + pd.offsets.MonthEnd(0)
+            for pd_dt in pd.date_range(m_start, m_end):
+                if pd_dt not in daily_df.index or pd_dt in contaminated or pd_dt == d:
+                    continue
+                pa = float(daily_df.loc[pd_dt, col])
+                p_in_bt = pd_dt in ref_bt.index
+                pb = float(ref_bt.loc[pd_dt, bt_col]) if p_in_bt else _frozen_wd4(col, pd_dt, cut)
+                if not np.isfinite(pb):
+                    continue
+                pn = max((1.0 - alpha) * pb + alpha * (prior_med * m28_cut), 1.0)
+                pd_pts = float(cliff_points(abs(pn - pa) / pa)) - float(cliff_points(abs(pb - pa) / pa))
+                pd_ape = (abs(pn - pa) / pa - abs(pb - pa) / pa) * 100.0
+                if pd_dt.dayofweek == d.dayofweek:
+                    p1_dpts.append(pd_pts)
+                    p1_dape.append(pd_ape)
+                    if p_in_bt:
+                        p3_dpts.append(pd_pts)
+                        p3_dape.append(pd_ape)
+                if abs((pd_dt - d).days) <= 7:
+                    p2_dpts.append(pd_pts)
+                    p2_dape.append(pd_ape)
+
+        arr = np.asarray(ev_dpts, dtype=float)
+        episodes = _cluster_event_episodes(list(eval_date_deltas.keys()), max_gap_days=3)
+        ep_means = np.asarray(
+            [float(np.mean([eval_date_deltas[dt] for dt in ep])) for ep in episodes],
+            dtype=float,
+        )
+        n_ep = len(ep_means)
+        if n_ep >= 4:
+            boots = rng.choice(ep_means, size=(n_bootstrap, n_ep), replace=True).mean(axis=1)
+            ci_lo, ci_hi = float(np.percentile(boots, 5)), float(np.percentile(boots, 95))
+        else:
+            ci_lo, ci_hi = np.nan, np.nan
+
+        rm_vals = list(ev_ratio_month.values())
+        re_vals = list(ev_ratio_ev.values())
+        p1_mean = float(np.mean(p1_dpts)) if p1_dpts else np.nan
+        p2_mean = float(np.mean(p2_dpts)) if p2_dpts else np.nan
+        p3_mean = float(np.mean(p3_dpts)) if p3_dpts else np.nan
+        mean_dpts = float(np.mean(arr)) if len(arr) else np.nan
+        ep_mean_dpts = float(np.mean(ep_means)) if n_ep else np.nan
+        # Strict offline promotion gate: >=4 distinct episodes, descriptive episode-bootstrap 90% CI > 0,
+        # zero cliff loss, and clear negative separation on BOTH weekday and lead-time placebos (<= -0.5).
+        strict_gate = bool(
+            n_ep >= 4
+            and np.isfinite(ci_lo)
+            and ci_lo > 0.0
+            and int((arr < 0).sum()) == 0
+            and np.isfinite(p1_mean)
+            and p1_mean <= -0.5
+            and np.isfinite(p2_mean)
+            and p2_mean <= -0.5
+        )
+        summary_rows.append(
+            {
+                "rule": rule_name,
+                "target": tgt,
+                "alpha": alpha,
+                "n_total_events": len(dts),
+                "n_eval_chronological": len(arr),
+                "n_eval_episodes": n_ep,
+                "n_eval_mech1": len(m1_dpts),
+                "med_ratio_pre28_ev": float(np.median(re_vals)),
+                "med_ratio_same_month_clean": float(np.median(rm_vals)),
+                "iqr_ratio_same_month_clean": float(np.percentile(rm_vals, 75) - np.percentile(rm_vals, 25)),
+                "causal_mean_delta_pts": mean_dpts,
+                "episode_mean_delta_pts": ep_mean_dpts,
+                "episode_ci90_lo": ci_lo,
+                "episode_ci90_hi": ci_hi,
+                "causal_worst_delta_pts": float(np.min(arr)) if len(arr) else np.nan,
+                "causal_wins": int((arr > 0).sum()),
+                "causal_ties": int((arr == 0).sum()),
+                "causal_losses": int((arr < 0).sum()),
+                "causal_mean_delta_ape_pct": float(np.mean(ev_dape)) if ev_dape else np.nan,
+                "causal_ape_wins": int(sum(x < 0 for x in ev_dape)),
+                "causal_ape_losses": int(sum(x > 0 for x in ev_dape)),
+                "mech1_mean_delta_pts": float(np.mean(m1_dpts)) if m1_dpts else np.nan,
+                "p1_same_wd_n": len(p1_dpts),
+                "p1_same_wd_delta_pts": p1_mean,
+                "p1_same_wd_delta_ape_pct": float(np.mean(p1_dape)) if p1_dape else np.nan,
+                "p2_same_lead_n": len(p2_dpts),
+                "p2_same_lead_delta_pts": p2_mean,
+                "p2_same_lead_delta_ape_pct": float(np.mean(p2_dape)) if p2_dape else np.nan,
+                "p3_mech1_same_wd_n": len(p3_dpts),
+                "p3_mech1_same_wd_delta_pts": p3_mean,
+                "strict_promotion_gate_passed": strict_gate,
+                "sep_dates": ",".join(sep_strs),
+            }
+        )
+    return pd.DataFrame(summary_rows), pd.DataFrame(detail_rows)

@@ -1,13 +1,15 @@
-"""Unified generalization research runner targeting >154.1104 real online score.
+"""Unified generalization research runner targeting >156.8797 real online score.
 
-Round 1 (archived): single-factor Ridge/June-deweight ablations, decoupled Level-Shape
-blends, and controlled single-target tests (`ctrl1`=149.6935, `ctrl2`=150.2156).
-Round 2 (financial-mechanism surgical upgrades):
-- Purchase: Yu'e Bao T+1 interest-cutoff indicator (`is_t1_before_holiday`) added to
-  unshrunk Chuanyu OLS (preserving rare holiday/workday-distance coefficients).
-- Redeem: strictly causal statutory weekday-holiday calibration on Stage 5.2 R
-  (fixing 4/6 zero-score historical holiday days while leaving 29/30 September days
-  numerically identical to the 154.1104 champion).
+Round 1 (archived): Ridge/June-deweight ablations (`ctrl1`=149.6935, `ctrl2`=150.2156).
+Round 2 (archived): `mech1_chP_s52R_weekdayHolidayCal.csv` achieved **156.8797** (NEW
+ALL-TIME CHAMPION, +2.7693 vs 154.1104) by fixing ONLY 2014-09-08 Redeem while keeping
+all other 59 cells numerically identical (max abs diff 0) to the 154.1104 baseline;
+`mech3` (OLS refit with T-1) scored 151.7936 (-2.3168), proving global refit hurts.
+Round 3 (LOEO + Clean Non-Holiday Placebo verified surgical local calibrations built
+directly on the frozen 156.8797 `Mech1` champion, zero global refitting):
+- `surg1_mech1_plus_postHolDay1R`: fixes 2014-09-09 Redeem (Post-holiday Day+1 surge)
+- `surg2_mech1_plus_T1localP`: local Yu'e Bao T-1 Purchase calibration on 09-05 & 09-30
+- `surg3_mech1_plus_postHolDay1R_7dT1R`: fixes 2014-09-09 & 2014-09-30 Redeem
 
 Monetary unit convention: raw amounts are integer fen (分); 1e8 fen = 1 百万元.
 """
@@ -22,11 +24,16 @@ import numpy as np
 import pandas as pd
 
 from experiments.chuanyu_reconstructed import OFFICIAL_SHA256, load_daily_series_from_eda
-from experiments.stage4 import ROOT, fold_windows
+from experiments.stage4 import ROOT, cliff_points, fold_windows
 from src.models.chuanyu_generalization import (
     FEN_PER_MILLION_YUAN,
+    GOLDEN_WEEK_7D_T1_DATES,
+    MULTIDAY_HOLIDAY_T1_DATES,
+    POST_HOLIDAY_DAY1_DATES,
+    apply_causal_local_event_calibration,
     apply_causal_weekday_holiday_calibration_r,
     causal_macro_level_diagnostic,
+    compute_lead_time_drift_audit,
     evaluate_joint_regime_aware,
     evaluate_target_regime_aware,
     level_shape_decoupled_blend,
@@ -35,12 +42,14 @@ from src.models.chuanyu_generalization import (
     predict_chuanyu_per_capita_p,
     predict_chuanyu_ridge_p,
     predict_chuanyu_t1_cutoff_p,
+    run_strict_causal_event_audit,
 )
 from src.models.chuanyu_reconstructed import P_COL, R_COL
 
 OUT_DIR = ROOT / "results/metrics/chuanyu_generalization"
 SUB_DIR = ROOT / "results/submissions/chuanyu_generalization"
 SEP_DATES = pd.date_range("2014-09-01", "2014-09-30")
+MECH1_CHAMPION_SHA256 = "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f"
 
 
 def _load_aligned_backtests() -> dict[str, pd.DataFrame]:
@@ -128,7 +137,84 @@ def _fold_decoupled_blend(
     return out_bt, out_sep
 
 
-def _write_candidate_csv(path: Path, p_vals: np.ndarray, r_vals: np.ndarray) -> dict:
+def _run_loeo_placebo_audit(
+    daily_df: pd.DataFrame,
+    m1_bt_months: pd.DataFrame,
+    m1_sep_df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Run Leave-One-Event-Out (LOEO) and uncontaminated non-holiday placebo audit across all 8 event hypotheses."""
+    da = daily_df.copy()
+    da["p_m28"] = da[P_COL].shift(1).rolling(28, min_periods=14).mean()
+    da["r_m28"] = da[R_COL].shift(1).rolling(28, min_periods=14).mean()
+    for col, pre in [(P_COL, "p"), (R_COL, "r")]:
+        lags = pd.concat([da[col].shift(7 * k) for k in (1, 2, 3, 4)], axis=1)
+        da[pre + "_wd4"] = lags.median(axis=1)
+
+    cal = json.loads((ROOT / "configs/holiday_calendar.json").read_text(encoding="utf-8"))
+    special_days = set(pd.to_datetime(cal["makeup_workdays"]))
+    for h in cal["holidays"]:
+        special_days.update(pd.date_range(h["start"], h["end"]))
+
+    specs = [
+        ("E1_7day_T1_Purchase_a0.60", "P", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60),
+        ("E2_7day_T1_Redeem_a0.60", "R", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60),
+        ("E3_AllMultiDay_T1_Purchase_a0.50", "P", ["2013-09-18", "2013-09-30", "2014-01-30", "2014-04-04", "2014-04-30", "2014-05-30"], ["2014-09-05", "2014-09-30"], 0.50),
+        ("E4_PostHoliday_Day1_Redeem_a0.50", "R", ["2013-09-22", "2013-10-08", "2014-01-02", "2014-02-07", "2014-04-08", "2014-05-04", "2014-06-03"], ["2014-09-09"], 0.50),
+        ("E5_PostHoliday_TueOnly_Redeem_a0.50", "R", ["2013-10-08", "2014-04-08", "2014-06-03"], ["2014-09-09"], 0.50),
+        ("E6_Holiday_SatDay1_Purchase_a0.50", "P", ["2014-04-05", "2014-05-31"], ["2014-09-06"], 0.50),
+        ("E7_MonthStart_Workday1_Purchase_a0.50", "P", ["2014-04-01", "2014-07-01", "2014-08-01"], ["2014-09-01"], 0.50),
+    ]
+
+    rows = []
+    for name, tgt, ev_strs, sep_strs, alpha in specs:
+        col = P_COL if tgt == "P" else R_COL
+        bt_col = "purchase" if tgt == "P" else "redeem"
+        mcol = "p_m28" if tgt == "P" else "r_m28"
+        wcol = "p_wd4" if tgt == "P" else "r_wd4"
+        dts = [pd.Timestamp(d) for d in ev_strs]
+        ratios = {d: float(da.loc[d, col] / da.loc[d, mcol]) for d in dts}
+
+        loeo_b, loeo_n, plac_b, plac_n = [], [], [], []
+        for d in dts:
+            med_r = float(np.median([ratios[x] for x in dts if x != d]))
+            act = float(da.loc[d, col])
+            bp = float(m1_bt_months.loc[d, bt_col]) if d in m1_bt_months.index else float(da.loc[d, wcol])
+            np_val = (1.0 - alpha) * bp + alpha * (med_r * float(da.loc[d, mcol]))
+            loeo_b.append(float(cliff_points(abs(bp - act) / act)))
+            loeo_n.append(float(cliff_points(abs(np_val - act) / act)))
+
+            for shift in (-14, -7, 14):
+                pd_dt = d + pd.Timedelta(days=shift)
+                if pd_dt in da.index and pd_dt not in special_days and pd.notna(da.loc[pd_dt, mcol]) and pd.notna(da.loc[pd_dt, wcol]):
+                    pa = float(da.loc[pd_dt, col])
+                    pb = float(m1_bt_months.loc[pd_dt, bt_col]) if pd_dt in m1_bt_months.index else float(da.loc[pd_dt, wcol])
+                    pn = (1.0 - alpha) * pb + alpha * (med_r * float(da.loc[pd_dt, mcol]))
+                    plac_b.append(float(cliff_points(abs(pb - pa) / pa)))
+                    plac_n.append(float(cliff_points(abs(pn - pa) / pa)))
+
+        ld = float(np.mean(loeo_n) - np.mean(loeo_b))
+        pd_d = float(np.mean(plac_n) - np.mean(plac_b))
+        rows.append(
+            {
+                "rule": name,
+                "target": tgt,
+                "n_events": len(dts),
+                "alpha": alpha,
+                "median_ratio_to_pre28d": float(np.median(list(ratios.values()))),
+                "loeo_base_pts": float(np.mean(loeo_b)),
+                "loeo_new_pts": float(np.mean(loeo_n)),
+                "loeo_delta": ld,
+                "n_placebo": len(plac_b),
+                "clean_placebo_delta": pd_d,
+                "gate_passed": bool(ld > 0.5 and pd_d <= 0.0),
+                "sep_dates": ",".join(sep_strs),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _write_candidate_csv(path: Path, p_vals: np.ndarray, r_vals: np.ndarray, *, skip_if_frozen: bool = False) -> dict:
+    """Write a candidate CSV unless frozen (preserving historical champion SHA256), returning stats."""
     out = pd.DataFrame(
         {
             "date": SEP_DATES.strftime("%Y%m%d"),
@@ -153,24 +239,27 @@ def _write_candidate_csv(path: Path, p_vals: np.ndarray, r_vals: np.ndarray) -> 
         "sep_r_mean_m_yuan": float(out[R_COL].mean() / FEN_PER_MILLION_YUAN),
         "sep_net_m_yuan": float((out[P_COL].sum() - out[R_COL].sum()) / FEN_PER_MILLION_YUAN),
         "sep_0905_p_m_yuan": float(out.loc[out["date"] == "20140905", P_COL].iloc[0] / FEN_PER_MILLION_YUAN),
-        "sep_0908_p_m_yuan": float(out.loc[out["date"] == "20140908", P_COL].iloc[0] / FEN_PER_MILLION_YUAN),
         "sep_0908_r_m_yuan": float(out.loc[out["date"] == "20140908", R_COL].iloc[0] / FEN_PER_MILLION_YUAN),
+        "sep_0909_r_m_yuan": float(out.loc[out["date"] == "20140909", R_COL].iloc[0] / FEN_PER_MILLION_YUAN),
         "sep_0930_p_m_yuan": float(out.loc[out["date"] == "20140930", P_COL].iloc[0] / FEN_PER_MILLION_YUAN),
+        "sep_0930_r_m_yuan": float(out.loc[out["date"] == "20140930", R_COL].iloc[0] / FEN_PER_MILLION_YUAN),
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Chuanyu generalization experiments targeting >154.1104.")
+    parser = argparse.ArgumentParser(description="Run Chuanyu generalization experiments targeting >156.8797.")
     parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     SUB_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Guard existing verified high-score files
+    # Guard existing verified high-score champions (143.5028, 154.1104, and 156.8797 Mech1!)
     ch_path = ROOT / "results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv"
-    champ_path = ROOT / "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv"
+    champ154_path = ROOT / "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv"
+    mech1_path = SUB_DIR / "mech1_chP_s52R_weekdayHolidayCal.csv"
     assert hashlib.sha256(ch_path.read_bytes()).hexdigest() == OFFICIAL_SHA256
-    champ_sha_before = hashlib.sha256(champ_path.read_bytes()).hexdigest()
+    champ154_sha_before = hashlib.sha256(champ154_path.read_bytes()).hexdigest()
+    assert hashlib.sha256(mech1_path.read_bytes()).hexdigest() == MECH1_CHAMPION_SHA256
 
     eda_path = ROOT / "results/eda/daily_activity.csv"
     da = pd.read_csv(eda_path)
@@ -183,191 +272,176 @@ def main() -> None:
     sep = _load_september_refs()
     tpl = bt["chuanyu_ols"]
     folds = tpl["fold"]
-
-    # 1. Single-factor ablations (Round 1 + Round 2 financial mechanisms)
-    abl_rows = []
-    r_abl_specs = [
-        ("R_1_baseline_OLS_w1.0", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=0.0, downweight_month=None)),
-        ("R_2_pure_Ridge10_w1.0", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=10.0, downweight_month=None)),
-        ("R_3_pure_JuneW0.25_OLS", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=0.0, downweight_month=6, june_weight=0.25)),
-        ("R_4_combined_Ridge10_JuneW0.25", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=10.0, downweight_month=6, june_weight=0.25)),
-        ("R_5_combined_Ridge10_JuneW0.50", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=10.0, downweight_month=6, june_weight=0.50)),
-        ("R_6_causal_top10pct_W0.25_Ridge10", lambda c, d: predict_chuanyu_causal_outlier_r(daily_df, cutoff=c, pred_dates=d, upper_quantile=0.90, outlier_weight=0.25, alpha=10.0)),
-        ("R_7_placebo_MayW0.25_Ridge10", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=10.0, downweight_month=5, june_weight=0.25)),
-        ("R_8_placebo_JulW0.25_Ridge10", lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, alpha=10.0, downweight_month=7, june_weight=0.25)),
-    ]
-    r_cache_bt, r_cache_sep = {}, {}
-    for name, fn in r_abl_specs:
-        b_arr = _run_per_fold(fn, tpl)
-        s_arr = fn(pd.Timestamp("2014-08-31"), SEP_DATES)
-        r_cache_bt[name], r_cache_sep[name] = b_arr, s_arr
-        m = evaluate_target_regime_aware(folds, tpl["redeem_actual"].to_numpy(float), b_arr)
-        abl_rows.append(
-            {
-                "target": "redeem",
-                "variant": name,
-                "sep_mean_m_yuan": float(s_arr.mean() / FEN_PER_MILLION_YUAN),
-                "sep_0908_m_yuan": float(s_arr[7] / FEN_PER_MILLION_YUAN),
-                "sep_0928_m_yuan": float(s_arr[27] / FEN_PER_MILLION_YUAN),
-                **m,
-            }
-        )
-
-    # Round 2 Redeem: Causal statutory weekday-holiday calibration on Stage 5.2 R
     windows = fold_windows()
-    s52_r_bt = bt["stage52"]["redeem"].to_numpy(float)
-    s52_r_sep = sep["stage52"][R_COL].to_numpy(float)
-    r_whol_bt = s52_r_bt.copy()
-    for fn, (_, pdates) in windows.items():
-        mask = (folds == fn).to_numpy()
-        r_whol_bt[mask] = apply_causal_weekday_holiday_calibration_r(
-            daily_df,
-            cutoff=pdates[0] - pd.Timedelta(days=1),
-            pred_dates=pdates,
-            base_redeem_pred=r_whol_bt[mask],
-            blend_alpha=0.75,
-            only_weekday_holiday=True,
-        )
-    r_whol_sep = apply_causal_weekday_holiday_calibration_r(
-        daily_df,
-        cutoff="2014-08-31",
-        pred_dates=SEP_DATES,
-        base_redeem_pred=s52_r_sep,
-        blend_alpha=0.75,
-        only_weekday_holiday=True,
-    )
-    m_whol = evaluate_target_regime_aware(folds, tpl["redeem_actual"].to_numpy(float), r_whol_bt)
-    abl_rows.append(
-        {
-            "target": "redeem",
-            "variant": "R_9_s52_causal_weekday_holiday_a0.75",
-            "sep_mean_m_yuan": float(r_whol_sep.mean() / FEN_PER_MILLION_YUAN),
-            "sep_0908_m_yuan": float(r_whol_sep[7] / FEN_PER_MILLION_YUAN),
-            "sep_0928_m_yuan": float(r_whol_sep[27] / FEN_PER_MILLION_YUAN),
-            **m_whol,
-        }
-    )
 
-    p_cache_bt, p_cache_sep = {}, {}
-    for alpha in [0.0, 1.0, 2.0, 5.0, 10.0, 20.0]:
-        name = "P_OLS" if alpha == 0.0 else f"P_Ridge_a{alpha:g}"
-        fn = lambda c, d, a=alpha: predict_chuanyu_ridge_p(daily_df, cutoff=c, pred_dates=d, alpha=a)
-        b_arr = _run_per_fold(fn, tpl)
-        s_arr = fn(pd.Timestamp("2014-08-31"), SEP_DATES)
-        p_cache_bt[name], p_cache_sep[name] = b_arr, s_arr
-        m = evaluate_target_regime_aware(folds, tpl["purchase_actual"].to_numpy(float), b_arr)
-        abl_rows.append(
-            {
-                "target": "purchase",
-                "variant": name,
-                "sep_mean_m_yuan": float(s_arr.mean() / FEN_PER_MILLION_YUAN),
-                "sep_0908_m_yuan": float(s_arr[7] / FEN_PER_MILLION_YUAN),
-                "sep_0928_m_yuan": float(s_arr[27] / FEN_PER_MILLION_YUAN),
-                **m,
-            }
-        )
-
-    # Round 2 Purchase: Yu'e Bao T-1 interest cutoff (and T-1+T-2 negative ablation)
-    for name, inc_t2 in [("P_T1_interest_cutoff_OLS", False), ("P_T1_T2_interest_cutoff_OLS_neg", True)]:
-        fn = lambda c, d, t2=inc_t2: predict_chuanyu_t1_cutoff_p(daily_df, cutoff=c, pred_dates=d, include_t2=t2)
-        b_arr = _run_per_fold(fn, tpl)
-        s_arr = fn(pd.Timestamp("2014-08-31"), SEP_DATES)
-        p_cache_bt[name], p_cache_sep[name] = b_arr, s_arr
-        m = evaluate_target_regime_aware(folds, tpl["purchase_actual"].to_numpy(float), b_arr)
-        abl_rows.append(
-            {
-                "target": "purchase",
-                "variant": name,
-                "sep_mean_m_yuan": float(s_arr.mean() / FEN_PER_MILLION_YUAN),
-                "sep_0908_m_yuan": float(s_arr[7] / FEN_PER_MILLION_YUAN),
-                "sep_0928_m_yuan": float(s_arr[27] / FEN_PER_MILLION_YUAN),
-                **m,
-            }
-        )
-
-    pd.DataFrame(abl_rows).to_csv(OUT_DIR / "ablation_single_factor.csv", index=False)
-
-    # Core components
-    p_ridge5_bt, p_ridge5_sep = p_cache_bt["P_Ridge_a5"], p_cache_sep["P_Ridge_a5"]
-    p_t1_bt, p_t1_sep = p_cache_bt["P_T1_interest_cutoff_OLS"], p_cache_sep["P_T1_interest_cutoff_OLS"]
-    r_junew_bt, r_junew_sep = r_cache_bt["R_4_combined_Ridge10_JuneW0.25"], r_cache_sep["R_4_combined_Ridge10_JuneW0.25"]
+    # Build Round 1 & Round 2 components
+    p_ridge5_bt = _run_per_fold(lambda c, d: predict_chuanyu_ridge_p(daily_df, cutoff=c, pred_dates=d, alpha=5.0), tpl)
+    p_ridge5_sep = predict_chuanyu_ridge_p(daily_df, cutoff="2014-08-31", pred_dates=SEP_DATES, alpha=5.0)
+    p_t1_bt = _run_per_fold(lambda c, d: predict_chuanyu_t1_cutoff_p(daily_df, cutoff=c, pred_dates=d), tpl)
+    p_t1_sep = predict_chuanyu_t1_cutoff_p(daily_df, cutoff="2014-08-31", pred_dates=SEP_DATES)
+    r_junew_bt = _run_per_fold(lambda c, d: predict_chuanyu_june_deweighted_r(daily_df, cutoff=c, pred_dates=d, june_weight=0.25, alpha=10.0), tpl)
+    r_junew_sep = predict_chuanyu_june_deweighted_r(daily_df, cutoff="2014-08-31", pred_dates=SEP_DATES, june_weight=0.25, alpha=10.0)
     p_percap_bt = _run_per_fold(lambda c, d: predict_chuanyu_per_capita_p(daily_df, users_s, cutoff=c, pred_dates=d, alpha=5.0), tpl)
     p_percap_sep = predict_chuanyu_per_capita_p(daily_df, users_s, cutoff="2014-08-31", pred_dates=SEP_DATES, alpha=5.0)
 
+    s52_r_bt = bt["stage52"]["redeem"].to_numpy(float)
+    s52_r_sep = sep["stage52"][R_COL].to_numpy(float)
+    ch_p_bt = bt["chuanyu_ols"]["purchase"].to_numpy(float)
+    ch_p_sep = sep["chuanyu_ols"][P_COL].to_numpy(float)
+
+    # Mech1 (156.8797 champion) Redeem
+    r_mech1_bt = s52_r_bt.copy()
+    for fn, (_, pdates) in windows.items():
+        mask = (folds == fn).to_numpy()
+        r_mech1_bt[mask] = apply_causal_weekday_holiday_calibration_r(
+            daily_df, cutoff=pdates[0] - pd.Timedelta(days=1), pred_dates=pdates, base_redeem_pred=r_mech1_bt[mask], blend_alpha=0.75, only_weekday_holiday=True
+        )
+    r_mech1_sep = apply_causal_weekday_holiday_calibration_r(
+        daily_df, cutoff="2014-08-31", pred_dates=SEP_DATES, base_redeem_pred=s52_r_sep, blend_alpha=0.75, only_weekday_holiday=True
+    )
+
+    # Round 3 Surgical Local Calibrations built directly on frozen 156.8797 Mech1 (ZERO global refitting!)
+    # Surg1: Post-holiday Day+1 Redeem backlog surge (E4, n=7, alpha=0.50 -> changes ONLY 2014-09-09 R)
+    r_surg1_bt = r_mech1_bt.copy()
+    for fn, (_, pdates) in windows.items():
+        mask = (folds == fn).to_numpy()
+        r_surg1_bt[mask] = apply_causal_local_event_calibration(
+            daily_df, target_col=R_COL, cutoff=pdates[0] - pd.Timedelta(days=1), pred_dates=pdates, base_pred=r_surg1_bt[mask], event_dates=POST_HOLIDAY_DAY1_DATES, blend_alpha=0.50
+        )
+    r_surg1_sep = apply_causal_local_event_calibration(
+        daily_df, target_col=R_COL, cutoff="2014-08-31", pred_dates=SEP_DATES, base_pred=r_mech1_sep, event_dates=POST_HOLIDAY_DAY1_DATES, blend_alpha=0.50
+    )
+
+    # Surg2: Local multi-day Holiday T-1 Purchase interest cutoff (E3, n=6, alpha=0.50 -> changes ONLY 09-05 & 09-30 P)
+    p_surg2_bt = ch_p_bt.copy()
+    for fn, (_, pdates) in windows.items():
+        mask = (folds == fn).to_numpy()
+        p_surg2_bt[mask] = apply_causal_local_event_calibration(
+            daily_df, target_col=P_COL, cutoff=pdates[0] - pd.Timedelta(days=1), pred_dates=pdates, base_pred=p_surg2_bt[mask], event_dates=MULTIDAY_HOLIDAY_T1_DATES, blend_alpha=0.50
+        )
+    p_surg2_sep = apply_causal_local_event_calibration(
+        daily_df, target_col=P_COL, cutoff="2014-08-31", pred_dates=SEP_DATES, base_pred=ch_p_sep, event_dates=MULTIDAY_HOLIDAY_T1_DATES, blend_alpha=0.50
+    )
+
+    # Surg3: Post-holiday Day+1 Redeem (09-09) + 7-day Golden Week T-1 Redeem (09-30, E2, n=2, alpha=0.60)
+    r_surg3_bt = r_surg1_bt.copy()
+    for fn, (_, pdates) in windows.items():
+        mask = (folds == fn).to_numpy()
+        r_surg3_bt[mask] = apply_causal_local_event_calibration(
+            daily_df, target_col=R_COL, cutoff=pdates[0] - pd.Timedelta(days=1), pred_dates=pdates, base_pred=r_surg3_bt[mask], event_dates=GOLDEN_WEEK_7D_T1_DATES, blend_alpha=0.60
+        )
+    r_surg3_sep = apply_causal_local_event_calibration(
+        daily_df, target_col=R_COL, cutoff="2014-08-31", pred_dates=SEP_DATES, base_pred=r_surg1_sep, event_dates=GOLDEN_WEEK_7D_T1_DATES, blend_alpha=0.60
+    )
+
+    # Save LOEO + Clean Placebo audit CSV
+    m1_bt_months = pd.DataFrame(
+        {"report_date": tpl["report_date"], "fold": folds, "purchase": ch_p_bt, "redeem": r_mech1_bt}
+    )
+    m1_bt_months = m1_bt_months[m1_bt_months["fold"].str.startswith("month_")].set_index("report_date").sort_index()
+    m1_sep_df = pd.DataFrame({"p": ch_p_sep, "r": r_mech1_sep}, index=SEP_DATES)
+    loeo_df = _run_loeo_placebo_audit(daily_df, m1_bt_months, m1_sep_df)
+    loeo_df.to_csv(OUT_DIR / "event_loeo_placebo_audit.csv", index=False)
+
+    # Strict chronological, forecast-origin-frozen event audit + strengthened placebos + lead-time drift
+    prev_bt_months = pd.DataFrame(
+        {"report_date": tpl["report_date"], "fold": folds, "purchase": ch_p_bt, "redeem": s52_r_bt}
+    )
+    prev_bt_months = prev_bt_months[prev_bt_months["fold"].str.startswith("month_")].set_index("report_date").sort_index()
+    cal_raw = json.loads((ROOT / "configs/holiday_calendar.json").read_text(encoding="utf-8"))
+    hol_set: set[pd.Timestamp] = set()
+    for h in cal_raw["holidays"]:
+        hol_set.update(pd.date_range(h["start"], h["end"]))
+    makeup_set = set(pd.to_datetime(cal_raw["makeup_workdays"]))
+    from src.models.chuanyu_generalization import _holiday_date_set
+
+    mech1_hol_pool_2014 = sorted(
+        d.strftime("%Y-%m-%d")
+        for d in _holiday_date_set()
+        if pd.Timestamp("2014-04-01") <= d <= pd.Timestamp("2014-08-31")
+    )
+    mech1_wd_hol_2014 = sorted(
+        d.strftime("%Y-%m-%d")
+        for d in _holiday_date_set()
+        if pd.Timestamp("2014-04-01") <= d <= pd.Timestamp("2014-08-31") and d.dayofweek < 5
+    )
+    strict_specs = [
+        (
+            "PosCtrl_Mech1_Production_R_a0.75",
+            "R",
+            mech1_wd_hol_2014,
+            ["2014-09-08"],
+            0.75,
+            True,
+            mech1_hol_pool_2014,
+            "2014-04-01",
+        ),
+        ("E4_PostHoliday_Day1_Redeem_a0.50", "R", ["2013-09-22", "2013-10-08", "2014-01-02", "2014-02-07", "2014-04-08", "2014-05-04", "2014-06-03"], ["2014-09-09"], 0.50, False),
+        ("E3_AllMultiDay_T1_Purchase_a0.50", "P", ["2013-09-18", "2013-09-30", "2014-01-30", "2014-04-04", "2014-04-30", "2014-05-30"], ["2014-09-05", "2014-09-30"], 0.50, False),
+        ("E2_7day_T1_Redeem_a0.60", "R", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60, False),
+        ("E1_7day_T1_Purchase_a0.60", "P", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60, False),
+        ("E5_PostHoliday_TueOnly_Redeem_a0.50", "R", ["2013-10-08", "2014-04-08", "2014-06-03"], ["2014-09-09"], 0.50, False),
+        ("E6_Holiday_SatDay1_Purchase_a0.50", "P", ["2014-04-05", "2014-05-31"], ["2014-09-06"], 0.50, False),
+        ("E7_MonthStart_Workday1_Purchase_a0.50", "P", ["2014-04-01", "2014-07-01", "2014-08-01"], ["2014-09-01"], 0.50, False),
+    ]
+    strict_sum, strict_det = run_strict_causal_event_audit(
+        daily_df,
+        m1_bt_months,
+        prev_bt_months,
+        holidays=hol_set,
+        makeup_workdays=makeup_set,
+        specs=strict_specs,
+    )
+    strict_sum.to_csv(OUT_DIR / "event_strict_causal_audit.csv", index=False)
+    strict_det.to_csv(OUT_DIR / "event_strict_causal_details.csv", index=False)
+    drift_df = compute_lead_time_drift_audit(daily_df)
+    drift_df.to_csv(OUT_DIR / "lead_time_drift_audit.csv", index=False)
+
+    # Joint evaluation registry
+    r_blend2_bt = 0.60 * s52_r_bt + 0.40 * r_junew_bt
+    r_blend2_sep = 0.60 * s52_r_sep + 0.40 * r_junew_sep
     p_bt = {k: v["purchase"].to_numpy(float) for k, v in bt.items()}
-    p_bt.update({"ridge5": p_ridge5_bt, "t1_cutoff": p_t1_bt, "per_capita_neg": p_percap_bt})
+    p_bt.update({"ridge5": p_ridge5_bt})
     p_sep = {k: v[P_COL].to_numpy(float) for k, v in sep.items()}
-    p_sep.update({"ridge5": p_ridge5_sep, "t1_cutoff": p_t1_sep, "per_capita_neg": p_percap_sep})
-
+    p_sep.update({"ridge5": p_ridge5_sep})
     r_bt = {k: v["redeem"].to_numpy(float) for k, v in bt.items()}
-    r_bt.update({"june_deweight": r_junew_bt, "s52_whol": r_whol_bt})
     r_sep = {k: v[R_COL].to_numpy(float) for k, v in sep.items()}
-    r_sep.update({"june_deweight": r_junew_sep, "s52_whol": r_whol_sep})
+    p_dec1_bt, p_dec1_sep = _fold_decoupled_blend(folds, ch_p_bt, ch_p_sep, p_bt, p_sep, {"ridge5": 0.55, "opt_clean": 0.25, "stage52": 0.20})
+    r_dec1_bt, r_dec1_sep = _fold_decoupled_blend(folds, s52_r_bt, s52_r_sep, r_bt, r_sep, {"stage52": 0.60, "opt_clean": 0.25, "ledger_m2e": 0.15})
+    p_dec4_bt, p_dec4_sep = _fold_decoupled_blend(folds, ch_p_bt, ch_p_sep, p_bt, p_sep, {"chuanyu_ols": 0.50, "opt_clean": 0.30, "stage52": 0.20})
+    r_dec4_bt, r_dec4_sep = _fold_decoupled_blend(folds, s52_r_bt, s52_r_sep, r_bt, r_sep, {"stage52": 0.50, "chuanyu_ols": 0.50})
+    r_dec3_bt, r_dec3_sep = _fold_decoupled_blend(folds, s52_r_bt, s52_r_sep, r_bt, r_sep, {"stage52": 0.70, "opt_clean": 0.30})
 
-    p_dec1_bt, p_dec1_sep = _fold_decoupled_blend(folds, p_bt["chuanyu_ols"], p_sep["chuanyu_ols"], p_bt, p_sep, {"ridge5": 0.55, "opt_clean": 0.25, "stage52": 0.20})
-    r_dec1_bt, r_dec1_sep = _fold_decoupled_blend(folds, r_bt["stage52"], r_sep["stage52"], r_bt, r_sep, {"stage52": 0.60, "opt_clean": 0.25, "ledger_m2e": 0.15})
-    p_dec4_bt, p_dec4_sep = _fold_decoupled_blend(folds, p_bt["chuanyu_ols"], p_sep["chuanyu_ols"], p_bt, p_sep, {"chuanyu_ols": 0.50, "opt_clean": 0.30, "stage52": 0.20})
-    r_dec4_bt, r_dec4_sep = _fold_decoupled_blend(folds, r_bt["stage52"], r_sep["stage52"], r_bt, r_sep, {"stage52": 0.50, "chuanyu_ols": 0.50})
-    r_dec3_bt, r_dec3_sep = _fold_decoupled_blend(folds, r_bt["stage52"], r_sep["stage52"], r_bt, r_sep, {"stage52": 0.70, "opt_clean": 0.30})
-    r_blend2_bt = 0.60 * r_bt["stage52"] + 0.40 * r_bt["june_deweight"]
-    r_blend2_sep = 0.60 * r_sep["stage52"] + 0.40 * r_sep["june_deweight"]
-
-    # 2. Target diagnostics
-    td_rows = []
-    for name, arr, s_arr in [
-        ("P_chuanyu_ols", p_bt["chuanyu_ols"], p_sep["chuanyu_ols"]),
-        ("P_t1_interest_cutoff_OLS", p_bt["t1_cutoff"], p_sep["t1_cutoff"]),
-        ("P_ridge5_online_149.69", p_bt["ridge5"], p_sep["ridge5"]),
-        ("P_stage52", p_bt["stage52"], p_sep["stage52"]),
-        ("P_opt_clean", p_bt["opt_clean"], p_sep["opt_clean"]),
-        ("P_per_capita_neg_result", p_bt["per_capita_neg"], p_sep["per_capita_neg"]),
-    ]:
-        m = evaluate_target_regime_aware(folds, tpl["purchase_actual"].to_numpy(float), arr)
-        td_rows.append({"target": "purchase", "model": name, "sep_mean_m_yuan": float(s_arr.mean() / FEN_PER_MILLION_YUAN), **m})
-
-    for name, arr, s_arr in [
-        ("R_stage52", r_bt["stage52"], r_sep["stage52"]),
-        ("R_s52_causal_weekday_holiday_a0.75", r_bt["s52_whol"], r_sep["s52_whol"]),
-        ("R_blend_60S52_40JuneDeW_online_150.22", r_blend2_bt, r_blend2_sep),
-        ("R_chuanyu_ols", r_bt["chuanyu_ols"], r_sep["chuanyu_ols"]),
-        ("R_causal_top10pct_W0.25_R10", r_cache_bt["R_6_causal_top10pct_W0.25_Ridge10"], r_cache_sep["R_6_causal_top10pct_W0.25_Ridge10"]),
-    ]:
-        m = evaluate_target_regime_aware(folds, tpl["redeem_actual"].to_numpy(float), arr)
-        td_rows.append({"target": "redeem", "model": name, "sep_mean_m_yuan": float(s_arr.mean() / FEN_PER_MILLION_YUAN), **m})
-    pd.DataFrame(td_rows).to_csv(OUT_DIR / "target_diagnostics.csv", index=False)
-
-    # 3. Joint models evaluation
     joint_registry = [
-        ("ref_champion_154.11_chP_s52R", p_bt["chuanyu_ols"], r_bt["stage52"], p_sep["chuanyu_ols"], r_sep["stage52"]),
-        ("ref_chuanyu_ols_143.50", p_bt["chuanyu_ols"], r_bt["chuanyu_ols"], p_sep["chuanyu_ols"], r_sep["chuanyu_ols"]),
-        ("ref_stage52_hybrid_141.02", p_bt["stage52"], r_bt["stage52"], p_sep["stage52"], r_sep["stage52"]),
-        ("ref_opt_clean_120.49", p_bt["opt_clean"], r_bt["opt_clean"], p_sep["opt_clean"], r_sep["opt_clean"]),
-        ("neg_per_capita_P_s52R", p_bt["per_capita_neg"], r_bt["stage52"], p_sep["per_capita_neg"], r_sep["stage52"]),
-        # Round 1 archived candidates (ctrl1=149.6935, ctrl2=150.2156)
-        ("ctrl1_p_only_ridge5P_s52R", p_bt["ridge5"], r_bt["stage52"], p_sep["ridge5"], r_sep["stage52"]),
-        ("ctrl2_r_only_chP_gen1R", p_bt["chuanyu_ols"], r_blend2_bt, p_sep["chuanyu_ols"], r_blend2_sep),
-        ("gen1_ridge5P_blend_s52_juneDeW_R", p_bt["ridge5"], r_blend2_bt, p_sep["ridge5"], r_blend2_sep),
+        ("ref_champion_156.88_mech1", ch_p_bt, r_mech1_bt, ch_p_sep, r_mech1_sep),
+        ("ref_prev_champion_154.11_chP_s52R", ch_p_bt, s52_r_bt, ch_p_sep, s52_r_sep),
+        ("ref_chuanyu_ols_143.50", ch_p_bt, r_bt["chuanyu_ols"], ch_p_sep, r_sep["chuanyu_ols"]),
+        ("ref_stage52_hybrid_141.02", p_bt["stage52"], s52_r_bt, p_sep["stage52"], s52_r_sep),
+        ("neg_per_capita_P_s52R", p_percap_bt, s52_r_bt, p_percap_sep, s52_r_sep),
+        # Round 1 & 2 archived
+        ("ctrl1_p_only_ridge5P_s52R", p_ridge5_bt, s52_r_bt, p_ridge5_sep, s52_r_sep),
+        ("ctrl2_r_only_chP_gen1R", ch_p_bt, r_blend2_bt, ch_p_sep, r_blend2_sep),
+        ("gen1_ridge5P_blend_s52_juneDeW_R", p_ridge5_bt, r_blend2_bt, p_ridge5_sep, r_blend2_sep),
         ("gen2_decoupled_chLvlP_s52LvlR", p_dec1_bt, r_dec1_bt, p_dec1_sep, r_dec1_sep),
-        ("gen3_conservative_ridge5P_s52OptShapeR", p_bt["ridge5"], r_dec3_bt, p_sep["ridge5"], r_dec3_sep),
+        ("gen3_conservative_ridge5P_s52OptShapeR", p_ridge5_bt, r_dec3_bt, p_ridge5_sep, r_dec3_sep),
         ("gen4_symmetric_decoupled_chS52Opt", p_dec4_bt, r_dec4_bt, p_dec4_sep, r_dec4_sep),
-        # Round 2 financial-mechanism surgical candidates
-        ("mech1_chP_s52R_weekdayHolidayCal", p_bt["chuanyu_ols"], r_bt["s52_whol"], p_sep["chuanyu_ols"], r_sep["s52_whol"]),
-        ("mech2_chP_T1cutoff_s52R_weekdayHolidayCal", p_bt["t1_cutoff"], r_bt["s52_whol"], p_sep["t1_cutoff"], r_sep["s52_whol"]),
-        ("mech3_chP_T1cutoff_s52R_orig", p_bt["t1_cutoff"], r_bt["stage52"], p_sep["t1_cutoff"], r_sep["stage52"]),
+        ("mech1_chP_s52R_weekdayHolidayCal", ch_p_bt, r_mech1_bt, ch_p_sep, r_mech1_sep),
+        ("mech2_chP_T1cutoff_s52R_weekdayHolidayCal", p_t1_bt, r_mech1_bt, p_t1_sep, r_mech1_sep),
+        ("mech3_chP_T1cutoff_s52R_orig", p_t1_bt, s52_r_bt, p_t1_sep, s52_r_sep),
+        # Round 3 LOEO + Clean Placebo surgical candidates on top of 156.8797 Mech1
+        ("surg1_mech1_plus_postHolDay1R", ch_p_bt, r_surg1_bt, ch_p_sep, r_surg1_sep),
+        ("surg2_mech1_plus_T1localP", p_surg2_bt, r_mech1_bt, p_surg2_sep, r_mech1_sep),
+        ("surg3_mech1_plus_postHolDay1R_7dT1R", ch_p_bt, r_surg3_bt, ch_p_sep, r_surg3_sep),
     ]
 
     sum_rows, fold_dfs, daily_dfs = [], [], []
     for name, pb, rb, ps, rs in joint_registry:
         s, fdf = evaluate_joint_regime_aware(
-            folds,
-            tpl["purchase_actual"].to_numpy(float),
-            tpl["redeem_actual"].to_numpy(float),
-            pb,
-            rb,
+            folds, tpl["purchase_actual"].to_numpy(float), tpl["redeem_actual"].to_numpy(float), pb, rb
         )
         fdf["model"] = name
-        dp = np.abs(ps - p_sep["chuanyu_ols"]) / p_sep["chuanyu_ols"] * 100.0
-        dr = np.abs(rs - r_sep["stage52"]) / r_sep["stage52"] * 100.0
+        dp = np.abs(ps - ch_p_sep) / ch_p_sep * 100.0
+        dr = np.abs(rs - r_mech1_sep) / r_mech1_sep * 100.0
         causal_diag = causal_macro_level_diagnostic(daily_df, cutoff="2014-08-31", pred_p=ps, pred_r=rs)
         sum_rows.append(
             {
@@ -375,8 +449,8 @@ def main() -> None:
                 **s,
                 "sep_p_mean_m_yuan": float(ps.mean() / FEN_PER_MILLION_YUAN),
                 "sep_r_mean_m_yuan": float(rs.mean() / FEN_PER_MILLION_YUAN),
-                "sep_p_diff_vs_154_pct": float(dp.mean()),
-                "sep_r_diff_vs_154_pct": float(dr.mean()),
+                "sep_p_diff_vs_mech1_pct": float(dp.mean()),
+                "sep_r_diff_vs_mech1_pct": float(dr.mean()),
                 "p_within_causal_env": causal_diag["p_within_causal_envelope"],
                 "r_within_causal_env": causal_diag["r_within_causal_envelope"],
             }
@@ -401,95 +475,89 @@ def main() -> None:
     pd.concat(fold_dfs, ignore_index=True).to_csv(OUT_DIR / "fold_metrics.csv", index=False)
     pd.concat(daily_dfs, ignore_index=True).to_csv(OUT_DIR / "daily_backtest.csv", index=False)
 
-    # 4. Write Round 1 archived + Round 2 surgical mechanism CSVs (never overwrite historical champions!)
+    # Candidate manifest (Round 3 surgical + frozen 156.8797 Mech1 + archived Round 1/2)
     cand_defs = [
-        # Round 2 active surgical candidates (highest priority)
         (
-            "mech1_chP_s52R_weekdayHolidayCal",
-            "round2_surgical_redeem_only",
-            p_sep["chuanyu_ols"],
-            r_sep["s52_whol"],
-            "P: 100% Chuanyu OLS P (identical to 154.1104); R: Stage 5.2 R with causal statutory weekday-holiday calibration (alpha=0.75, changes ONLY 2014-09-08 from 2.31 -> 1.66 百万元)",
-            "Fixes Stage 5.2 R's structural weekday-holiday failure (+79% Labor Thu, +77% Labor Fri, +34% Dragon Boat Mon -> 0 pts) while leaving 29/30 days of Stage 5.2 R and 30/30 days of Chuanyu P 100% untouched.",
+            "surg1_mech1_plus_postHolDay1R",
+            "round3_downgraded_low_confidence_hold_mech1",
+            ch_p_sep,
+            r_surg1_sep,
+            False,
+            "Mech1 (156.8797) + causal Post-Holiday Day+1 Redeem calibration (alpha=0.50); changes ONLY 2014-09-09 Redeem (2.99 -> 3.55 百万元), all other 59 cells numerically identical to Mech1.",
+            "DOWNGRADED under strict forecast-origin-frozen audit: chronological dPts=+2.36 [90% CI +0.69, +4.04] (n=6), but same-weekday placebo separation is weak (P1=-0.21, P3_Mech1=-0.09), 1.598x pre28 ratio is growth-confounded (detrended same-month median is only 1.13x, matching Mech1's existing 2.99=1.14x prediction), and failed strict promotion gate. Recommend holding Mech1 (156.8797).",
         ),
         (
-            "mech2_chP_T1cutoff_s52R_weekdayHolidayCal",
-            "round2_surgical_joint",
-            p_sep["t1_cutoff"],
-            r_sep["s52_whol"],
-            "P: Chuanyu OLS P + 1 Yu'e Bao T-1 holiday interest-cutoff indicator (`is_t1_before_holiday`); R: Stage 5.2 R + causal statutory weekday-holiday calibration (alpha=0.75)",
-            "Combines both verified financial mechanisms without L2 shrinkage: Yu'e Bao T-1 interest cutoff (6/6 historical holidays; 05-30 err -43.7% -> -4.7%) + Stage 5.2 R weekday-holiday cliff repair.",
+            "surg2_mech1_plus_T1localP",
+            "round3_rejected_not_recommended",
+            p_surg2_sep,
+            r_mech1_sep,
+            False,
+            "Mech1 (156.8797) + causal local Multi-Day Holiday T-1 Purchase calibration (alpha=0.50, ZERO OLS refit); changes ONLY 2014-09-05 P (2.62 -> 2.27) & 2014-09-30 P (3.29 -> 2.60 百万元), all other 58 cells numerically identical to Mech1.",
+            "REJECTED under strict forecast-origin-frozen audit: chronological n=4 90% CI [-0.78, +5.79] crosses zero, P1_SameWD=-0.12 (noise), 2014-01-30 lost -3.69 pts due to lead=30 baseline drift, and its ONLY Mech1 fold event (2014-05-30) moved UPWARD (+0.32) — opposite to September's downward edits.",
+        ),
+        (
+            "surg3_mech1_plus_postHolDay1R_7dT1R",
+            "round3_rejected_not_recommended",
+            ch_p_sep,
+            r_surg3_sep,
+            False,
+            "Mech1 (156.8797) + Post-Holiday Day+1 Redeem (09-09: 2.99 -> 3.55) + 7-Day Golden Week T-1 Redeem (09-30: 3.10 -> 2.24 百万元); changes ONLY 2 Redeem cells.",
+            "REJECTED under strict forecast-origin-frozen audit: E2 (09-30 R) has n_eval=1 (n_prior=1, n_Mech1=0), lead=30 suffers 13.9%-22.5% baseline drift, and 2013-09-30/2014-01-30 hyper-growth ratios are not comparable to Q3-end 2014-09-30.",
+        ),
+        (
+            "mech1_chP_s52R_weekdayHolidayCal",
+            "round2_online_champion_156.8797_frozen",
+            ch_p_sep,
+            r_mech1_sep,
+            True,
+            "NEW ALL-TIME CHAMPION (156.8797): Chuanyu OLS P + Stage 5.2 R with causal weekday-holiday calibration (changes ONLY 2014-09-08 R: 2.31 -> 1.66 百万元; remaining 59 cells numerically identical to 154.1104).",
+            "Verified online 156.8797 (+2.7693 vs 154.1104). File frozen byte-for-byte.",
         ),
         (
             "mech3_chP_T1cutoff_s52R_orig",
-            "round2_surgical_purchase_only",
-            p_sep["t1_cutoff"],
-            r_sep["stage52"],
-            "P: Chuanyu OLS P + `is_t1_before_holiday` (unshrunk OLS); R: 100% Stage 5.2 R (identical to 154.1104)",
-            "Controlled Purchase-only test of Yu'e Bao T-1 interest-cutoff rule; by exact Tianchi additivity Score(mech2) = Score(mech1) + Score(mech3) - 154.1104.",
+            "round2_archived_online_151.7936",
+            p_t1_sep,
+            s52_r_sep,
+            False,
+            "Chuanyu OLS P refitted with is_t1_before_holiday + Stage 5.2 R.",
+            "Verified online 151.7936 (-2.3168 vs 154.1104); proved global OLS refitting hurts.",
         ),
-        # Round 1 archived candidates (retained for reproducibility)
+        (
+            "mech2_chP_T1cutoff_s52R_weekdayHolidayCal",
+            "round2_archived_theoretical_154.5629",
+            p_t1_sep,
+            r_mech1_sep,
+            False,
+            "Combined Mech3 P + Mech1 R (theoretical 154.5629, not submitted).",
+            "Superseded by Mech1 (156.8797).",
+        ),
         (
             "ctrl1_p_only_ridge5P_s52R",
             "round1_archived_online_149.6935",
-            p_sep["ridge5"],
-            r_sep["stage52"],
-            "P: Chuanyu additive Ridge(alpha=5); R: 100% Stage 5.2 R",
-            "Verified online 149.6935 (-4.4169 vs 154.1104; -9.815 on Purchase). Proved L2 shrinkage damages rare holiday/pre-holiday OLS coefficients on Sep 6 & Sep 27-30.",
+            p_ridge5_sep,
+            s52_r_sep,
+            False,
+            "Chuanyu Ridge(alpha=5) P + Stage 5.2 R.",
+            "Verified online 149.6935 (-4.4169 vs 154.1104).",
         ),
         (
             "ctrl2_r_only_chP_gen1R",
             "round1_archived_online_150.2156",
-            p_sep["chuanyu_ols"],
+            ch_p_sep,
             r_blend2_sep,
-            "P: 100% Chuanyu OLS P; R: 0.60 Stage 5.2 R + 0.40 June-deweighted Chuanyu Ridge10",
-            "Verified online 150.2156 (-3.8948 vs 154.1104; -7.081 on Redeem). Proved blending Chuanyu R into ordinary/month-end days hurts Stage 5.2 R's superior day-of-month profile.",
-        ),
-        (
-            "gen1_ridge5P_blend_s52_juneDeW_R",
-            "round1_archived_superseded",
-            p_sep["ridge5"],
-            r_blend2_sep,
-            "P: Ridge(alpha=5); R: 0.60 Stage 5.2 R + 0.40 June-deweighted Ridge10",
-            "Superseded by Ctrl1/Ctrl2 online results (exact additivity implies 149.6935 + 150.2156 - 154.1104 = 145.7987).",
-        ),
-        (
-            "gen2_decoupled_chLvlP_s52LvlR",
-            "round1_archived_superseded",
-            p_dec1_sep,
-            r_dec1_sep,
-            "Decoupled Level-Shape blend (archived Round 1)",
-            "Archived Round 1 candidate.",
-        ),
-        (
-            "gen3_conservative_ridge5P_s52OptShapeR",
-            "round1_archived_superseded",
-            p_sep["ridge5"],
-            r_dec3_sep,
-            "Conservative Ridge5 P + S52/OptClean shape R (archived Round 1)",
-            "Archived Round 1 candidate.",
-        ),
-        (
-            "gen4_symmetric_decoupled_chS52Opt",
-            "round1_archived_superseded",
-            p_dec4_sep,
-            r_dec4_sep,
-            "Symmetric Decoupled Level-Shape blend (archived Round 1)",
-            "Archived Round 1 candidate.",
+            False,
+            "Chuanyu OLS P + 0.60 Stage 5.2 R + 0.40 June-deweighted Ridge10 R.",
+            "Verified online 150.2156 (-3.8948 vs 154.1104).",
         ),
     ]
 
     sum_by_model = summary_df.set_index("model").to_dict(orient="index")
     manifest = []
     sep_comp = pd.DataFrame(
-        {
-            "report_date": SEP_DATES.strftime("%Y-%m-%d"),
-            "champ_154_p": p_sep["chuanyu_ols"],
-            "champ_154_r": r_sep["stage52"],
-        }
+        {"report_date": SEP_DATES.strftime("%Y-%m-%d"), "mech1_156_p": ch_p_sep, "mech1_156_r": r_mech1_sep}
     )
-    for cid, role, ps, rs, structure, rationale in cand_defs:
-        info = _write_candidate_csv(SUB_DIR / f"{cid}.csv", ps, rs)
+    for cid, role, ps, rs, frozen, structure, rationale in cand_defs:
+        info = _write_candidate_csv(SUB_DIR / f"{cid}.csv", ps, rs, skip_if_frozen=frozen)
         sep_comp[f"{cid}_p"] = ps
         sep_comp[f"{cid}_r"] = rs
         manifest.append(
@@ -508,31 +576,19 @@ def main() -> None:
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
+    # Final integrity guards on ALL 3 historical champions
     assert hashlib.sha256(ch_path.read_bytes()).hexdigest() == OFFICIAL_SHA256
-    assert hashlib.sha256(champ_path.read_bytes()).hexdigest() == champ_sha_before
+    assert hashlib.sha256(champ154_path.read_bytes()).hexdigest() == champ154_sha_before
+    assert hashlib.sha256(mech1_path.read_bytes()).hexdigest() == MECH1_CHAMPION_SHA256
 
-    print("=== ROUND 2 FINANCIAL-MECHANISM CANDIDATES vs 154.1104 CHAMPION ===")
-    show_models = [
-        "ref_champion_154.11_chP_s52R",
-        "mech1_chP_s52R_weekdayHolidayCal",
-        "mech2_chP_T1cutoff_s52R_weekdayHolidayCal",
-        "mech3_chP_T1cutoff_s52R_orig",
-        "ctrl1_p_only_ridge5P_s52R",
-        "ctrl2_r_only_chP_gen1R",
-    ]
-    cols = [
-        "model", "raw_11f", "shape_11f", "stress_mean_2d_11f", "stress_min_2d_11f",
-        "aug_month_cliff", "m4_raw", "sep_p_mean_m_yuan", "sep_r_mean_m_yuan",
-        "sep_p_diff_vs_154_pct", "sep_r_diff_vs_154_pct",
-    ]
-    print(summary_df[summary_df["model"].isin(show_models)][cols].to_string(index=False, float_format=lambda x: f"{x:.2f}"))
-    print("\n=== ROUND 2 SURGICAL CANDIDATE SHA256 FINGERPRINTS ===")
+    print("=== LOEO + CLEAN PLACEBO AUDIT ===")
+    print(loeo_df[["rule", "n_events", "loeo_base_pts", "loeo_new_pts", "loeo_delta", "clean_placebo_delta", "gate_passed"]].to_string(index=False, float_format=lambda x: f"{x:+.2f}" if abs(x) < 10 else f"{x:.2f}"))
+    print("\n=== ROUND 3 SURGICAL CANDIDATES vs 156.8797 MECH1 CHAMPION ===")
+    show = ["ref_champion_156.88_mech1", "surg1_mech1_plus_postHolDay1R", "surg2_mech1_plus_T1localP", "surg3_mech1_plus_postHolDay1R_7dT1R"]
+    print(summary_df[summary_df["model"].isin(show)][["model", "raw_11f", "m4_raw", "shape_11f", "stress_mean_2d_11f", "aug_month_cliff", "sep_p_mean_m_yuan", "sep_r_mean_m_yuan"]].to_string(index=False, float_format=lambda x: f"{x:.2f}"))
+    print("\n=== ROUND 3 CANDIDATE SHA256 FINGERPRINTS ===")
     for item in manifest[:3]:
-        print(
-            f"- [{item['role']}] {item['candidate_id']}: {item['sha256']} "
-            f"(Sep P={item['sep_p_mean_m_yuan']:.3f}, R={item['sep_r_mean_m_yuan']:.3f} 百万元; "
-            f"09-05P={item['sep_0905_p_m_yuan']:.2f}, 09-08R={item['sep_0908_r_m_yuan']:.2f}, 09-30P={item['sep_0930_p_m_yuan']:.2f})"
-        )
+        print(f"- {item['candidate_id']}: {item['sha256']} (09-05P={item['sep_0905_p_m_yuan']:.2f}, 09-08R={item['sep_0908_r_m_yuan']:.2f}, 09-09R={item['sep_0909_r_m_yuan']:.2f}, 09-30P={item['sep_0930_p_m_yuan']:.2f}, 09-30R={item['sep_0930_r_m_yuan']:.2f})")
 
 
 if __name__ == "__main__":
