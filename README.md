@@ -8,6 +8,8 @@
 
 用户实测 **154.1104**。9 月逐日取原始 Chuanyu OLS 申购与 Stage 5.2 Hybrid 赎回。原始 OLS 为 143.5028，Stage 5.2 为 141.0157，优化版虽有 161.63 的成熟离线代理分，线上仅 120.4943。后文其他阶段的首选均为当时记录。[冠军 CSV](results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv) · [成绩台账](results/submissions/online_submissions.json) · [实验记录](docs/chuanyu_optimization_experiments.md)
 
+[Chuanyu 特征迁移实验](docs/chuanyu_model_transfer.md)在同一窗口比较六类模型，只保留一份降低申购改动幅度的待评测候选，赎回沿用冠军。
+
 ## 环境与数据
 
 实验环境为 Windows 和 Python 3.13。以下 PowerShell 命令在项目根目录执行。

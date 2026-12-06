@@ -560,9 +560,9 @@ def main() -> None:
         print(
             f"- {item['candidate_id']}: sel={m['selection_cliff']:.2f} (P {m['selection_p_cliff']:.2f} / R {m['selection_r_cliff']:.2f}), "
             f"aug={m['aug_month_cliff']:.2f}, worst={m['worst_fold_cliff']:.2f}, std={m['std_11f']:.2f}, "
-            f"Sep mean P={item['sep_p_mean_yi']:.3f}亿 / R={item['sep_r_mean_yi']:.3f}亿, "
-            f"09-08={item['sep_0908_p_yi']:.2f}/{item['sep_0908_r_yi']:.2f}亿, "
-            f"09-28={item['sep_0928_p_yi']:.2f}/{item['sep_0928_r_yi']:.2f}亿, sha={item['sha256'][:12]}..."
+            f"Sep mean P={item['sep_p_mean_yi']:.3f}亿分 / R={item['sep_r_mean_yi']:.3f}亿分, "
+            f"09-08={item['sep_0908_p_yi']:.2f}/{item['sep_0908_r_yi']:.2f}亿分, "
+            f"09-28={item['sep_0928_p_yi']:.2f}/{item['sep_0928_r_yi']:.2f}亿分, sha={item['sha256'][:12]}..."
         )
 
 
