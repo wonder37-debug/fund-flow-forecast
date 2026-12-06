@@ -33,6 +33,7 @@ from src.models.chuanyu_generalization import (
     apply_causal_local_event_calibration,
     apply_causal_weekday_holiday_calibration_r,
     causal_macro_level_diagnostic,
+    compute_lead_time_drift_audit,
     evaluate_joint_regime_aware,
     evaluate_target_regime_aware,
     level_shape_decoupled_blend,
@@ -41,6 +42,7 @@ from src.models.chuanyu_generalization import (
     predict_chuanyu_per_capita_p,
     predict_chuanyu_ridge_p,
     predict_chuanyu_t1_cutoff_p,
+    run_strict_causal_event_audit,
 )
 from src.models.chuanyu_reconstructed import P_COL, R_COL
 
@@ -336,6 +338,40 @@ def main() -> None:
     loeo_df = _run_loeo_placebo_audit(daily_df, m1_bt_months, m1_sep_df)
     loeo_df.to_csv(OUT_DIR / "event_loeo_placebo_audit.csv", index=False)
 
+    # Strict chronological, forecast-origin-frozen event audit + strengthened placebos + lead-time drift
+    prev_bt_months = pd.DataFrame(
+        {"report_date": tpl["report_date"], "fold": folds, "purchase": ch_p_bt, "redeem": s52_r_bt}
+    )
+    prev_bt_months = prev_bt_months[prev_bt_months["fold"].str.startswith("month_")].set_index("report_date").sort_index()
+    cal_raw = json.loads((ROOT / "configs/holiday_calendar.json").read_text(encoding="utf-8"))
+    hol_set: set[pd.Timestamp] = set()
+    for h in cal_raw["holidays"]:
+        hol_set.update(pd.date_range(h["start"], h["end"]))
+    makeup_set = set(pd.to_datetime(cal_raw["makeup_workdays"]))
+    weekday_hol_strs = sorted(d.strftime("%Y-%m-%d") for d in hol_set if pd.Timestamp("2013-09-01") <= d <= pd.Timestamp("2014-08-31") and d.dayofweek < 5)
+    strict_specs = [
+        ("PosCtrl_WeekdayHol_R_a0.75", "R", weekday_hol_strs, ["2014-09-08"], 0.75, True),
+        ("E4_PostHoliday_Day1_Redeem_a0.50", "R", ["2013-09-22", "2013-10-08", "2014-01-02", "2014-02-07", "2014-04-08", "2014-05-04", "2014-06-03"], ["2014-09-09"], 0.50, False),
+        ("E3_AllMultiDay_T1_Purchase_a0.50", "P", ["2013-09-18", "2013-09-30", "2014-01-30", "2014-04-04", "2014-04-30", "2014-05-30"], ["2014-09-05", "2014-09-30"], 0.50, False),
+        ("E2_7day_T1_Redeem_a0.60", "R", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60, False),
+        ("E1_7day_T1_Purchase_a0.60", "P", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60, False),
+        ("E5_PostHoliday_TueOnly_Redeem_a0.50", "R", ["2013-10-08", "2014-04-08", "2014-06-03"], ["2014-09-09"], 0.50, False),
+        ("E6_Holiday_SatDay1_Purchase_a0.50", "P", ["2014-04-05", "2014-05-31"], ["2014-09-06"], 0.50, False),
+        ("E7_MonthStart_Workday1_Purchase_a0.50", "P", ["2014-04-01", "2014-07-01", "2014-08-01"], ["2014-09-01"], 0.50, False),
+    ]
+    strict_sum, strict_det = run_strict_causal_event_audit(
+        daily_df,
+        m1_bt_months,
+        prev_bt_months,
+        holidays=hol_set,
+        makeup_workdays=makeup_set,
+        specs=strict_specs,
+    )
+    strict_sum.to_csv(OUT_DIR / "event_strict_causal_audit.csv", index=False)
+    strict_det.to_csv(OUT_DIR / "event_strict_causal_details.csv", index=False)
+    drift_df = compute_lead_time_drift_audit(daily_df)
+    drift_df.to_csv(OUT_DIR / "lead_time_drift_audit.csv", index=False)
+
     # Joint evaluation registry
     r_blend2_bt = 0.60 * s52_r_bt + 0.40 * r_junew_bt
     r_blend2_sep = 0.60 * s52_r_sep + 0.40 * r_junew_sep
@@ -418,30 +454,30 @@ def main() -> None:
     cand_defs = [
         (
             "surg1_mech1_plus_postHolDay1R",
-            "round3_surgical_redeem_postholiday",
+            "round3_downgraded_low_confidence_hold_mech1",
             ch_p_sep,
             r_surg1_sep,
             False,
             "Mech1 (156.8797) + causal Post-Holiday Day+1 Redeem calibration (alpha=0.50); changes ONLY 2014-09-09 Redeem (2.99 -> 3.55 百万元), all other 59 cells numerically identical to Mech1.",
-            "Passed LOEO (+2.26 pts/day across n=7 holidays) and uncontaminated non-holiday placebo (-1.83 pts/day across n=18); fixes Stage 5.2 R's post-holiday backlog underprediction (2014-06-03 Dragon Boat Tue was -30.0% zero score).",
+            "DOWNGRADED under strict forecast-origin-frozen audit: chronological dPts=+2.36 [90% CI +0.69, +4.04] (n=6), but same-weekday placebo separation is weak (P1=-0.21, P3_Mech1=-0.09), 1.598x pre28 ratio is growth-confounded (detrended same-month median is only 1.13x, matching Mech1's existing 2.99=1.14x prediction), and failed strict promotion gate. Recommend holding Mech1 (156.8797).",
         ),
         (
             "surg2_mech1_plus_T1localP",
-            "round3_surgical_purchase_t1_local",
+            "round3_rejected_not_recommended",
             p_surg2_sep,
             r_mech1_sep,
             False,
             "Mech1 (156.8797) + causal local Multi-Day Holiday T-1 Purchase calibration (alpha=0.50, ZERO OLS refit); changes ONLY 2014-09-05 P (2.62 -> 2.27) & 2014-09-30 P (3.29 -> 2.60 百万元), all other 58 cells numerically identical to Mech1.",
-            "Passed LOEO (+2.10 pts/day across n=6 multi-day holidays) and clean placebo (-0.15 across n=17); isolates Yu'e Bao T+1 interest-cutoff rule without Mech3's global OLS refit distortion.",
+            "REJECTED under strict forecast-origin-frozen audit: chronological n=4 90% CI [-0.78, +5.79] crosses zero, P1_SameWD=-0.12 (noise), 2014-01-30 lost -3.69 pts due to lead=30 baseline drift, and its ONLY Mech1 fold event (2014-05-30) moved UPWARD (+0.32) — opposite to September's downward edits.",
         ),
         (
             "surg3_mech1_plus_postHolDay1R_7dT1R",
-            "round3_surgical_redeem_postholiday_and_7dT1",
+            "round3_rejected_not_recommended",
             ch_p_sep,
             r_surg3_sep,
             False,
             "Mech1 (156.8797) + Post-Holiday Day+1 Redeem (09-09: 2.99 -> 3.55) + 7-Day Golden Week T-1 Redeem (09-30: 3.10 -> 2.24 百万元); changes ONLY 2 Redeem cells.",
-            "Both mechanisms passed LOEO (+2.26, +4.52) and clean placebo (-1.83, -1.92); note 7-day T-1 has n=2 historical sample so submitted after surg1.",
+            "REJECTED under strict forecast-origin-frozen audit: E2 (09-30 R) has n_eval=1 (n_prior=1, n_Mech1=0), lead=30 suffers 13.9%-22.5% baseline drift, and 2013-09-30/2014-01-30 hyper-growth ratios are not comparable to Q3-end 2014-09-30.",
         ),
         (
             "mech1_chP_s52R_weekdayHolidayCal",

@@ -1,9 +1,9 @@
 [
   {
     "candidate_id": "surg1_mech1_plus_postHolDay1R",
-    "role": "round3_surgical_redeem_postholiday",
+    "role": "round3_downgraded_low_confidence_hold_mech1",
     "structure": "Mech1 (156.8797) + causal Post-Holiday Day+1 Redeem calibration (alpha=0.50); changes ONLY 2014-09-09 Redeem (2.99 -> 3.55 百万元), all other 59 cells numerically identical to Mech1.",
-    "rationale": "Passed LOEO (+2.26 pts/day across n=7 holidays) and uncontaminated non-holiday placebo (-1.83 pts/day across n=18); fixes Stage 5.2 R's post-holiday backlog underprediction (2014-06-03 Dragon Boat Tue was -30.0% zero score).",
+    "rationale": "DOWNGRADED under strict forecast-origin-frozen audit: chronological dPts=+2.36 [90% CI +0.69, +4.04] (n=6), but same-weekday placebo separation is weak (P1=-0.21, P3_Mech1=-0.09), 1.598x pre28 ratio is growth-confounded (detrended same-month median is only 1.13x, matching Mech1's existing 2.99=1.14x prediction), and failed strict promotion gate. Recommend holding Mech1 (156.8797).",
     "offline_metrics": {
       "raw_11f": 146.26886099490673,
       "shape_11f": 159.72146985972802,
@@ -45,9 +45,9 @@
   },
   {
     "candidate_id": "surg2_mech1_plus_T1localP",
-    "role": "round3_surgical_purchase_t1_local",
+    "role": "round3_rejected_not_recommended",
     "structure": "Mech1 (156.8797) + causal local Multi-Day Holiday T-1 Purchase calibration (alpha=0.50, ZERO OLS refit); changes ONLY 2014-09-05 P (2.62 -> 2.27) & 2014-09-30 P (3.29 -> 2.60 百万元), all other 58 cells numerically identical to Mech1.",
-    "rationale": "Passed LOEO (+2.10 pts/day across n=6 multi-day holidays) and clean placebo (-0.15 across n=17); isolates Yu'e Bao T+1 interest-cutoff rule without Mech3's global OLS refit distortion.",
+    "rationale": "REJECTED under strict forecast-origin-frozen audit: chronological n=4 90% CI [-0.78, +5.79] crosses zero, P1_SameWD=-0.12 (noise), 2014-01-30 lost -3.69 pts due to lead=30 baseline drift, and its ONLY Mech1 fold event (2014-05-30) moved UPWARD (+0.32) — opposite to September's downward edits.",
     "offline_metrics": {
       "raw_11f": 146.07190685122384,
       "shape_11f": 159.737619539634,
@@ -89,9 +89,9 @@
   },
   {
     "candidate_id": "surg3_mech1_plus_postHolDay1R_7dT1R",
-    "role": "round3_surgical_redeem_postholiday_and_7dT1",
+    "role": "round3_rejected_not_recommended",
     "structure": "Mech1 (156.8797) + Post-Holiday Day+1 Redeem (09-09: 2.99 -> 3.55) + 7-Day Golden Week T-1 Redeem (09-30: 3.10 -> 2.24 百万元); changes ONLY 2 Redeem cells.",
-    "rationale": "Both mechanisms passed LOEO (+2.26, +4.52) and clean placebo (-1.83, -1.92); note 7-day T-1 has n=2 historical sample so submitted after surg1.",
+    "rationale": "REJECTED under strict forecast-origin-frozen audit: E2 (09-30 R) has n_eval=1 (n_prior=1, n_Mech1=0), lead=30 suffers 13.9%-22.5% baseline drift, and 2013-09-30/2014-01-30 hyper-growth ratios are not comparable to Q3-end 2014-09-30.",
     "offline_metrics": {
       "raw_11f": 146.26886099490673,
       "shape_11f": 159.72146985972802,

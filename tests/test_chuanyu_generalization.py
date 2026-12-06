@@ -213,3 +213,63 @@ def test_frozen_champions_ledger_loeo_audit_and_round3_surgical_isolation():
     np.testing.assert_allclose(s3["p"].to_numpy(), mech1_df["p"].to_numpy(), rtol=0.0, atol=1e-9)
     mask_s3 = s3["date"].astype(str).isin(["20140909", "20140930"])
     np.testing.assert_allclose(s3.loc[~mask_s3, "r"].to_numpy(), mech1_df.loc[~mask_s3, "r"].to_numpy(), rtol=0.0, atol=1e-9)
+
+
+def test_strict_causal_event_audit_zero_future_leakage():
+    """Mutating all data strictly after an event's month-start cutoff must NOT change its causal prediction."""
+    from experiments.chuanyu_reconstructed import load_daily_series_from_eda
+    from src.models.chuanyu_generalization import run_strict_causal_event_audit
+
+    daily = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
+    db = pd.read_csv(OUT_DIR / "daily_backtest.csv")
+    m1 = db[(db["model"] == "ref_champion_156.88_mech1") & (db["fold"].str.startswith("month_"))].copy()
+    m1["report_date"] = pd.to_datetime(m1["report_date"])
+    m1 = m1.set_index("report_date").sort_index()
+    prev = db[(db["model"] == "ref_prev_champion_154.11_chP_s52R") & (db["fold"].str.startswith("month_"))].copy()
+    prev["report_date"] = pd.to_datetime(prev["report_date"])
+    prev = prev.set_index("report_date").sort_index()
+
+    cal = json.loads((ROOT / "configs/holiday_calendar.json").read_text(encoding="utf-8"))
+    hols = set()
+    for h in cal["holidays"]:
+        hols.update(pd.date_range(h["start"], h["end"]))
+    makeups = set(pd.to_datetime(cal["makeup_workdays"]))
+
+    specs = [
+        ("E4_PostHoliday_Day1_Redeem_a0.50", "R", ["2013-09-22", "2013-10-08", "2014-01-02", "2014-02-07", "2014-04-08", "2014-05-04", "2014-06-03"], ["2014-09-09"], 0.50, False),
+    ]
+    _, det_orig = run_strict_causal_event_audit(daily, m1, prev, holidays=hols, makeup_workdays=makeups, specs=specs)
+
+    # Corrupt all rows strictly after 2014-05-31 (the month-start cutoff for 2014-06-03)
+    mutated = daily.copy()
+    mutated.loc[mutated.index > pd.Timestamp("2014-05-31"), [P_COL, R_COL]] *= 7
+    _, det_mut = run_strict_causal_event_audit(mutated, m1, prev, holidays=hols, makeup_workdays=makeups, specs=specs)
+
+    r_orig = det_orig.loc[det_orig["event_date"] == "2014-06-03"].iloc[0]
+    r_mut = det_mut.loc[det_mut["event_date"] == "2014-06-03"].iloc[0]
+    for col in ("prior_med_ratio", "pre28_cutoff_m_yuan", "base_pred_m_yuan", "new_pred_m_yuan"):
+        assert abs(float(r_orig[col]) - float(r_mut[col])) < 1e-12
+
+
+def test_strict_causal_audit_and_lead_time_drift_artifacts():
+    """Verify strict chronological audit & lead-time drift artifacts and gate verdicts."""
+    strict = pd.read_csv(OUT_DIR / "event_strict_causal_audit.csv").set_index("rule")
+    assert len(strict) == 8
+    # Positive control (Mech1 weekday holiday rule) must pass strict promotion gate
+    assert bool(strict.loc["PosCtrl_WeekdayHol_R_a0.75", "strict_promotion_gate_passed"])
+    assert int(strict.loc["PosCtrl_WeekdayHol_R_a0.75", "n_eval_chronological"]) == 15
+    # All Round-3 Surg candidates fail strict promotion gate under forecast-origin-frozen audit
+    for rule in (
+        "E4_PostHoliday_Day1_Redeem_a0.50",
+        "E3_AllMultiDay_T1_Purchase_a0.50",
+        "E2_7day_T1_Redeem_a0.60",
+    ):
+        assert not bool(strict.loc[rule, "strict_promotion_gate_passed"])
+
+    details = pd.read_csv(OUT_DIR / "event_strict_causal_details.csv")
+    assert (details["cutoff"] < details["event_date"]).all()
+    assert (details["lead_days"] >= 1).all()
+
+    drift = pd.read_csv(OUT_DIR / "lead_time_drift_audit.csv")
+    assert len(drift) == 4
+    assert (drift["long_lead_median_drift_pct"] > drift["short_lead_median_drift_pct"]).all()

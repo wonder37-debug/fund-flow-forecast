@@ -529,3 +529,295 @@ def evaluate_joint_regime_aware(
         "zero_total_days_11f": int(fidx["zero_total_days"].sum()),
     }
     return summary, fdf
+
+
+def compute_lead_time_drift_audit(
+    daily_df: pd.DataFrame,
+    *,
+    short_max_lead: int = 10,
+    long_min_lead: int = 25,
+) -> pd.DataFrame:
+    """Measure pre-event vs month-start-frozen 28d baseline drift by forecast lead time.
+
+    Quantifies `|pre28_before_day / pre28_at_cutoff - 1|` (in %) where `cutoff` is
+    `month_start(day) - 1d`, matching the real month-start 30-day forecasting task.
+    """
+    rows = []
+    for target_label, col in [("Purchase", P_COL), ("Redeem", R_COL)]:
+        for regime, start_dt in [
+            ("all_2013-09_to_2014-08", "2013-09-01"),
+            ("mature_2014-04_to_2014-08", "2014-04-01"),
+        ]:
+            sub = daily_df.loc[start_dt:"2014-08-31"]
+            short_d, long_d = [], []
+            for dt in sub.index:
+                cut = dt.replace(day=1) - pd.Timedelta(days=1)
+                lead = int((dt - cut).days)
+                pre_ev = daily_df.loc[dt - pd.Timedelta(days=28) : dt - pd.Timedelta(days=1), col]
+                pre_cut = daily_df.loc[cut - pd.Timedelta(days=27) : cut, col]
+                if len(pre_ev) >= 14 and len(pre_cut) >= 14 and float(pre_cut.mean()) > 0.0:
+                    drift = abs(float(pre_ev.mean()) / float(pre_cut.mean()) - 1.0) * 100.0
+                    if lead <= short_max_lead:
+                        short_d.append(drift)
+                    elif lead >= long_min_lead:
+                        long_d.append(drift)
+            rows.append(
+                {
+                    "target": target_label,
+                    "regime": regime,
+                    "n_short": len(short_d),
+                    "short_lead_median_drift_pct": float(np.median(short_d)) if short_d else np.nan,
+                    "short_lead_p90_drift_pct": float(np.percentile(short_d, 90)) if short_d else np.nan,
+                    "n_long": len(long_d),
+                    "long_lead_median_drift_pct": float(np.median(long_d)) if long_d else np.nan,
+                    "long_lead_p90_drift_pct": float(np.percentile(long_d, 90)) if long_d else np.nan,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def run_strict_causal_event_audit(
+    daily_df: pd.DataFrame,
+    mech1_bt_months: pd.DataFrame,
+    prev_champ_bt_months: pd.DataFrame,
+    *,
+    holidays: set[pd.Timestamp],
+    makeup_workdays: set[pd.Timestamp],
+    specs: Sequence[tuple[str, str, Sequence[str], Sequence[str], float, bool]],
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Strictly chronological, forecast-origin-frozen event validation and placebo suite.
+
+    Unlike symmetric LOEO (which leaks future events and uses event-pre-28d actuals),
+    for every evaluated event `d`:
+    - Forecast origin is frozen at `cutoff = month_start(d) - 1 day`.
+    - Multiplier is estimated ONLY from historical events strictly `<= cutoff`.
+    - Forecast baseline `pre28_at_cutoff` and fallback same-weekday 4-week median
+      (`frozen_wd4_at_cutoff`) use ONLY data strictly `<= cutoff`.
+    - Three forecast-origin-frozen placebo controls exclude all holidays, makeup
+      workdays, AND `+/-1d` holiday-adjacent transition days:
+        1. `p1_same_wd`: same cutoff, same month, same day-of-week.
+        2. `p2_same_lead`: same cutoff, same month, lead within `+/-7` days.
+        3. `p3_mech1_same_wd`: `p1_same_wd` restricted to out-of-sample `Mech1` months.
+    """
+    special_days = set(holidays) | set(makeup_workdays)
+    adj_holidays: set[pd.Timestamp] = set()
+    for hd in holidays:
+        adj_holidays.add(hd - pd.Timedelta(days=1))
+        adj_holidays.add(hd + pd.Timedelta(days=1))
+    contaminated = special_days | adj_holidays
+
+    def _pre28_before_event(col: str, dt: pd.Timestamp) -> float:
+        s = daily_df.loc[dt - pd.Timedelta(days=28) : dt - pd.Timedelta(days=1), col]
+        return float(s.mean()) if len(s) >= 14 else np.nan
+
+    def _pre28_at_cutoff(col: str, cut: pd.Timestamp) -> float:
+        s = daily_df.loc[cut - pd.Timedelta(days=27) : cut, col]
+        return float(s.mean()) if len(s) >= 14 else np.nan
+
+    def _frozen_wd4(col: str, target_dt: pd.Timestamp, cut: pd.Timestamp) -> float:
+        hist = daily_df.loc[:cut, col]
+        same_wd = hist[hist.index.dayofweek == target_dt.dayofweek].tail(4)
+        return float(same_wd.median()) if len(same_wd) >= 2 else np.nan
+
+    def _same_month_clean_mean(col: str, dt: pd.Timestamp) -> float:
+        m_start = dt.replace(day=1)
+        m_end = m_start + pd.offsets.MonthEnd(0)
+        s = daily_df.loc[m_start:m_end, col]
+        s = s[~s.index.isin(special_days)]
+        return float(s.mean()) if len(s) > 0 else np.nan
+
+    rng = np.random.default_rng(seed)
+    summary_rows = []
+    detail_rows = []
+
+    for rule_name, tgt, ev_strs, sep_strs, alpha, use_prev in specs:
+        col = P_COL if tgt == "P" else R_COL
+        bt_col = "purchase" if tgt == "P" else "redeem"
+        ref_bt = prev_champ_bt_months if use_prev else mech1_bt_months
+        dts = sorted(pd.Timestamp(x) for x in ev_strs)
+
+        ev_ratio_ev = {d: float(daily_df.loc[d, col]) / _pre28_before_event(col, d) for d in dts}
+        ev_ratio_cut = {
+            d: float(daily_df.loc[d, col]) / _pre28_at_cutoff(col, d.replace(day=1) - pd.Timedelta(days=1))
+            for d in dts
+        }
+        ev_ratio_month = {d: float(daily_df.loc[d, col]) / _same_month_clean_mean(col, d) for d in dts}
+
+        ev_dpts, ev_dape = [], []
+        m1_dpts, m1_dape = [], []
+        p1_dpts, p1_dape = [], []
+        p2_dpts, p2_dape = [], []
+        p3_dpts, p3_dape = [], []
+
+        for d in dts:
+            cut = d.replace(day=1) - pd.Timedelta(days=1)
+            lead = int((d - cut).days)
+            prior = [x for x in dts if x <= cut]
+            act = float(daily_df.loc[d, col])
+            m28_cut = _pre28_at_cutoff(col, cut)
+            m28_ev = _pre28_before_event(col, d)
+            in_ref_bt = d in ref_bt.index
+            bp = float(ref_bt.loc[d, bt_col]) if in_ref_bt else _frozen_wd4(col, d, cut)
+            bp_src = "prev154" if (in_ref_bt and use_prev) else ("mech1" if in_ref_bt else "frozen_wd4")
+
+            if not prior:
+                detail_rows.append(
+                    {
+                        "rule": rule_name,
+                        "target": tgt,
+                        "event_date": d.strftime("%Y-%m-%d"),
+                        "weekday": d.strftime("%a"),
+                        "cutoff": cut.strftime("%Y-%m-%d"),
+                        "lead_days": lead,
+                        "n_prior_events": 0,
+                        "evaluated": False,
+                        "bp_source": bp_src,
+                        "actual_m_yuan": act / FEN_PER_MILLION_YUAN,
+                        "pre28_cutoff_m_yuan": m28_cut / FEN_PER_MILLION_YUAN,
+                        "pre28_event_m_yuan": m28_ev / FEN_PER_MILLION_YUAN,
+                        "ratio_to_pre28_event": ev_ratio_ev[d],
+                        "ratio_to_pre28_cutoff": ev_ratio_cut[d],
+                        "ratio_to_same_month_clean": ev_ratio_month[d],
+                        "prior_med_ratio": np.nan,
+                        "base_pred_m_yuan": bp / FEN_PER_MILLION_YUAN,
+                        "new_pred_m_yuan": np.nan,
+                        "base_pts": float(cliff_points(abs(bp - act) / act)),
+                        "new_pts": np.nan,
+                        "delta_pts": np.nan,
+                        "base_ape_pct": abs(bp - act) / act * 100.0,
+                        "new_ape_pct": np.nan,
+                        "delta_ape_pct": np.nan,
+                    }
+                )
+                continue
+
+            prior_med = float(np.median([ev_ratio_ev[x] for x in prior]))
+            new_pred = max((1.0 - alpha) * bp + alpha * (prior_med * m28_cut), 1.0)
+            b_pts = float(cliff_points(abs(bp - act) / act))
+            n_pts = float(cliff_points(abs(new_pred - act) / act))
+            b_ape = abs(bp - act) / act * 100.0
+            n_ape = abs(new_pred - act) / act * 100.0
+            d_pts = n_pts - b_pts
+            d_ape = n_ape - b_ape
+
+            ev_dpts.append(d_pts)
+            ev_dape.append(d_ape)
+            if in_ref_bt:
+                m1_dpts.append(d_pts)
+                m1_dape.append(d_ape)
+
+            detail_rows.append(
+                {
+                    "rule": rule_name,
+                    "target": tgt,
+                    "event_date": d.strftime("%Y-%m-%d"),
+                    "weekday": d.strftime("%a"),
+                    "cutoff": cut.strftime("%Y-%m-%d"),
+                    "lead_days": lead,
+                    "n_prior_events": len(prior),
+                    "evaluated": True,
+                    "bp_source": bp_src,
+                    "actual_m_yuan": act / FEN_PER_MILLION_YUAN,
+                    "pre28_cutoff_m_yuan": m28_cut / FEN_PER_MILLION_YUAN,
+                    "pre28_event_m_yuan": m28_ev / FEN_PER_MILLION_YUAN,
+                    "ratio_to_pre28_event": ev_ratio_ev[d],
+                    "ratio_to_pre28_cutoff": ev_ratio_cut[d],
+                    "ratio_to_same_month_clean": ev_ratio_month[d],
+                    "prior_med_ratio": prior_med,
+                    "base_pred_m_yuan": bp / FEN_PER_MILLION_YUAN,
+                    "new_pred_m_yuan": new_pred / FEN_PER_MILLION_YUAN,
+                    "base_pts": b_pts,
+                    "new_pts": n_pts,
+                    "delta_pts": d_pts,
+                    "base_ape_pct": b_ape,
+                    "new_ape_pct": n_ape,
+                    "delta_ape_pct": d_ape,
+                }
+            )
+
+            # Same-cutoff, same-month, uncontaminated placebo controls
+            m_start = d.replace(day=1)
+            m_end = m_start + pd.offsets.MonthEnd(0)
+            for pd_dt in pd.date_range(m_start, m_end):
+                if pd_dt not in daily_df.index or pd_dt in contaminated or pd_dt == d:
+                    continue
+                pa = float(daily_df.loc[pd_dt, col])
+                p_in_bt = pd_dt in ref_bt.index
+                pb = float(ref_bt.loc[pd_dt, bt_col]) if p_in_bt else _frozen_wd4(col, pd_dt, cut)
+                if not np.isfinite(pb):
+                    continue
+                pn = max((1.0 - alpha) * pb + alpha * (prior_med * m28_cut), 1.0)
+                pd_pts = float(cliff_points(abs(pn - pa) / pa)) - float(cliff_points(abs(pb - pa) / pa))
+                pd_ape = (abs(pn - pa) / pa - abs(pb - pa) / pa) * 100.0
+                if pd_dt.dayofweek == d.dayofweek:
+                    p1_dpts.append(pd_pts)
+                    p1_dape.append(pd_ape)
+                    if p_in_bt:
+                        p3_dpts.append(pd_pts)
+                        p3_dape.append(pd_ape)
+                if abs((pd_dt - d).days) <= 7:
+                    p2_dpts.append(pd_pts)
+                    p2_dape.append(pd_ape)
+
+        arr = np.asarray(ev_dpts, dtype=float)
+        if len(arr) >= 4:
+            boots = rng.choice(arr, size=(n_bootstrap, len(arr)), replace=True).mean(axis=1)
+            ci_lo, ci_hi = float(np.percentile(boots, 5)), float(np.percentile(boots, 95))
+        else:
+            ci_lo, ci_hi = np.nan, np.nan
+
+        rm_vals = list(ev_ratio_month.values())
+        re_vals = list(ev_ratio_ev.values())
+        p1_mean = float(np.mean(p1_dpts)) if p1_dpts else np.nan
+        p2_mean = float(np.mean(p2_dpts)) if p2_dpts else np.nan
+        p3_mean = float(np.mean(p3_dpts)) if p3_dpts else np.nan
+        mean_dpts = float(np.mean(arr)) if len(arr) else np.nan
+        # Strict promotion gate: >=4 chronological events, 90% CI > 0, no cliff loss,
+        # and clear separation against BOTH weekday and lead-time placebos (<= -0.5)
+        strict_gate = bool(
+            len(arr) >= 4
+            and np.isfinite(ci_lo)
+            and ci_lo > 0.0
+            and int((arr < 0).sum()) == 0
+            and np.isfinite(p1_mean)
+            and p1_mean <= -0.5
+            and np.isfinite(p2_mean)
+            and p2_mean <= -0.5
+        )
+        summary_rows.append(
+            {
+                "rule": rule_name,
+                "target": tgt,
+                "alpha": alpha,
+                "n_total_events": len(dts),
+                "n_eval_chronological": len(arr),
+                "n_eval_mech1": len(m1_dpts),
+                "med_ratio_pre28_ev": float(np.median(re_vals)),
+                "med_ratio_same_month_clean": float(np.median(rm_vals)),
+                "iqr_ratio_same_month_clean": float(np.percentile(rm_vals, 75) - np.percentile(rm_vals, 25)),
+                "causal_mean_delta_pts": mean_dpts,
+                "causal_ci90_lo": ci_lo,
+                "causal_ci90_hi": ci_hi,
+                "causal_worst_delta_pts": float(np.min(arr)) if len(arr) else np.nan,
+                "causal_wins": int((arr > 0).sum()),
+                "causal_ties": int((arr == 0).sum()),
+                "causal_losses": int((arr < 0).sum()),
+                "causal_mean_delta_ape_pct": float(np.mean(ev_dape)) if ev_dape else np.nan,
+                "causal_ape_wins": int(sum(x < 0 for x in ev_dape)),
+                "causal_ape_losses": int(sum(x > 0 for x in ev_dape)),
+                "mech1_mean_delta_pts": float(np.mean(m1_dpts)) if m1_dpts else np.nan,
+                "p1_same_wd_n": len(p1_dpts),
+                "p1_same_wd_delta_pts": p1_mean,
+                "p1_same_wd_delta_ape_pct": float(np.mean(p1_dape)) if p1_dape else np.nan,
+                "p2_same_lead_n": len(p2_dpts),
+                "p2_same_lead_delta_pts": p2_mean,
+                "p2_same_lead_delta_ape_pct": float(np.mean(p2_dape)) if p2_dape else np.nan,
+                "p3_mech1_same_wd_n": len(p3_dpts),
+                "p3_mech1_same_wd_delta_pts": p3_mean,
+                "strict_promotion_gate_passed": strict_gate,
+                "sep_dates": ",".join(sep_strs),
+            }
+        )
+    return pd.DataFrame(summary_rows), pd.DataFrame(detail_rows)
