@@ -73,4 +73,4 @@ python -m experiments.chuanyu_calendar_audit
 python -m pytest -q
 ```
 
-[全部 6,840 行逐日预测及真实金额](../results/metrics/chuanyu_calendar_residuals/daily.csv) 可复算 228 条目标、模型与窗口组合。各阶段独立汇总，8 月未与确认窗合并。[PR #23](https://github.com/wonder37-debug/fund-flow-forecast/pull/23) 的六份候选和 [PR #24](https://github.com/wonder37-debug/fund-flow-forecast/pull/24) 的一份候选均按原文件核对指纹，继续保留待验证状态。
+[全部 6,840 行逐日预测及真实金额](../results/metrics/chuanyu_calendar_residuals/daily.csv) 可复算 228 条目标、模型与窗口组合。各阶段独立汇总，8 月未与确认窗合并。[PR #23](https://github.com/wonder37-debug/fund-flow-forecast/pull/23) 的六份候选和 [PR #24](https://github.com/wonder37-debug/fund-flow-forecast/pull/24) 的一份候选在本实验归档时均已核对指纹。后续 Ctrl1、Ctrl2、LightGBM 申购的三次实测均低于冠军，见[线上反转诊断](online_reversal_audit.md)。

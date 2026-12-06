@@ -4,7 +4,7 @@
 
 ## 线上与离线对照
 
-用户实测冠军为原始 Chuanyu OLS 申购搭配 Stage 5.2 Hybrid 赎回，154.1104。原始 OLS 为 143.5028，完整 Stage 5.2 为 141.0157。优化版 Chuanyu 曾以 161.63 的成熟综合代理分获得线上 120.4943。本实验的候选尚无线上成绩。9 月只使用各模型预测。[线上台账](../results/submissions/online_submissions.json)
+用户实测冠军为原始 Chuanyu OLS 申购搭配 Stage 5.2 Hybrid 赎回，154.1104。原始 OLS 为 143.5028，完整 Stage 5.2 为 141.0157。优化版 Chuanyu 曾以 161.63 的成熟综合代理分获得线上 120.4943。本实验的 25% LightGBM 申购候选随后实测 148.4489，比冠军低 5.6615。9 月只使用各模型预测。[线上台账](../results/submissions/online_submissions.json)
 
 | 已冻结对照 | 成熟自然月综合代理 | 成熟滚动窗综合代理 | 8 月整月综合代理 | 真实线上 |
 |---|---:|---:|---:|---:|
