@@ -165,6 +165,9 @@ def summarize(daily, champion):
     for target in CFG['channels']:
         ev = channel[(channel.target==target) & (channel.kind=='event')].mae_reduction
         paths = totals[totals.target==target].pivot(index='issue',columns='kind',values='monthly_delta')
+        expected = pd.date_range('2014-05-01', '2014-08-01', freq='MS')
+        if not paths.index.equals(expected) or paths[['event','placebo']].isna().any().any():
+            raise ValueError('Champion assessment requires four complete paired months')
         passed = (ev.mean()>0 and (ev>0).sum()>len(ev)/2 and paths.event.mean()>0
                   and (paths.event>0).sum()>=3 and paths.event.mean()>paths.placebo.mean())
         decisions.append(dict(target=target,channel_events=len(ev),channel_wins=int((ev>0).sum()),

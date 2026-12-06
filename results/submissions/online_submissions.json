@@ -774,6 +774,8 @@
     {
       "id": "mech1_chP_s52R_weekdayHolidayCal",
       "model": "mech1_chP_s52R_weekdayHolidayCal",
+      "reproduction_module": "experiments.verify_mech1",
+      "changed_date": "2014-09-08",
       "submitted_filename": "mech1_chP_s52R_weekdayHolidayCal.csv",
       "csv_path": "results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv",
       "csv_sha256": "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f",

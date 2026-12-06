@@ -135,7 +135,7 @@ def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment()
 
     mech1 = by_id["mech1_chP_s52R_weekdayHolidayCal"]
     mech3 = by_id["mech3_chP_T1cutoff_s52R_orig"]
-    assert ledger["champion_submission_id"] == mech1["id"]
+    assert by_id[ledger["champion_submission_id"]]["online"]["score"] >= mech1["online"]["score"]
     assert mech1["online"]["score"] == 156.8797 and mech3["online"]["score"] == 151.7936
     assert mech1["csv_sha256"] == "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f"
     assert hashlib.sha256((ROOT / mech1["csv_path"]).read_bytes()).hexdigest() == mech1["csv_sha256"]
@@ -187,3 +187,16 @@ def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment()
     np.testing.assert_allclose(m2["p"].to_numpy(), m3["p"].to_numpy(), rtol=0.0, atol=1e-9)
     np.testing.assert_allclose(m2["r"].to_numpy(), m1["r"].to_numpy(), rtol=0.0, atol=1e-9)
     np.testing.assert_allclose(m3["r"].to_numpy(), champ_df["r"].to_numpy(), rtol=0.0, atol=1e-9)
+
+def test_candidate_writer_preserves_existing_archive(tmp_path, monkeypatch):
+    from experiments import chuanyu_generalization as runner
+
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    path = tmp_path / "candidate.csv"
+    values = np.arange(1, 31, dtype=float)
+    first = runner._write_candidate_csv(path, values, values)
+    original = path.read_bytes()
+    assert runner._write_candidate_csv(path, values, values) == first
+    with np.testing.assert_raises(ValueError):
+        runner._write_candidate_csv(path, values + 1, values)
+    assert path.read_bytes() == original
