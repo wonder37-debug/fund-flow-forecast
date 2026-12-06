@@ -14,6 +14,8 @@
 
 [特殊日期与跨阶段实验](docs/chuanyu_calendar_residuals.md)覆盖 325 个历史日期。申购在三个确认窗均改善冠军列，但跨阶段和已有候选对照未通过；赎回也未通过，本轮未新增提交文件。
 
+[月末银行卡渠道实验](docs/channel_turnover_holdouts.md)逐月留出 11 个事件。局部修正未改善 Mech1 的四窗平均表现，保留原冠军。
+
 ## 环境与数据
 
 实验环境为 Windows 和 Python 3.13。以下 PowerShell 命令在项目根目录执行。
