@@ -7,7 +7,7 @@ Round 2 (financial-mechanism surgical upgrades):
   unshrunk Chuanyu OLS (preserving rare holiday/workday-distance coefficients).
 - Redeem: strictly causal statutory weekday-holiday calibration on Stage 5.2 R
   (fixing 4/6 zero-score historical holiday days while leaving 29/30 September days
-  100% byte-identical to the 154.1104 champion).
+  numerically identical to the 154.1104 champion).
 
 Monetary unit convention: raw amounts are integer fen (分); 1e8 fen = 1 百万元.
 """

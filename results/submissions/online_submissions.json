@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "champion_submission_id": "chuanyuP_stage52R_hybrid",
+  "champion_submission_id": "mech1_chP_s52R_weekdayHolidayCal",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -67,7 +67,7 @@
       },
       "online": {
         "status": "submitted",
-        "score": 112.435,
+        "score": 112.4350,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -127,7 +127,7 @@
       "artifact_location": "local_archive",
       "online": {
         "status": "submitted",
-        "score": 133.72,
+        "score": 133.7200,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -568,7 +568,7 @@
       },
       "online": {
         "status": "submitted",
-        "score": 136.495,
+        "score": 136.4950,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -735,7 +735,7 @@
         "metric": "hard_cliff_exponential_proxy_300",
         "raw_11f": 146.72,
         "aug_holdout_cliff": 166.85,
-        "note": "PR #23 Round-1 controlled Purchase-only test (Ridge alpha=5 P + Stage 5.2 R). Online 149.6935 (-4.4169 total; -9.815 on Purchase vs 154.1104 champion) proved L2 shrinkage damages rare holiday/workday-distance OLS coefficients on Sep 6 & Sep 27-30."
+        "note": "PR #23 Round-1 controlled Purchase-only test (Ridge alpha=5 P + Stage 5.2 R). Online 149.6935 (-4.4169 total; -9.815 on Purchase vs 154.1104 champion). Individual September daily errors are unavailable."
       },
       "online": {
         "status": "submitted",
@@ -757,11 +757,47 @@
         "metric": "hard_cliff_exponential_proxy_300",
         "raw_11f": 148.63,
         "aug_holdout_cliff": 166.51,
-        "note": "PR #23 Round-1 controlled Redeem-only test (Chuanyu OLS P + 0.60 Stage 5.2 R + 0.40 June-deweighted Chuanyu Ridge10 R). Online 150.2156 (-3.8948 total; -7.081 on Redeem vs 154.1104 champion) proved mixing Chuanyu R into ordinary/month-end days hurts Stage 5.2 R's superior day-of-month profile."
+        "note": "PR #23 Round-1 controlled Redeem-only test (Chuanyu OLS P + 0.60 Stage 5.2 R + 0.40 June-deweighted Chuanyu Ridge10 R). Online 150.2156 (-3.8948 total; -7.081 on Redeem vs 154.1104 champion). Individual September daily errors are unavailable."
       },
       "online": {
         "status": "submitted",
         "score": 150.2156,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "mech1_chP_s52R_weekdayHolidayCal",
+      "model": "mech1_chP_s52R_weekdayHolidayCal",
+      "submitted_filename": "mech1_chP_s52R_weekdayHolidayCal.csv",
+      "csv_path": "results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv",
+      "csv_sha256": "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f",
+      "code_commit": "afac1787201972a77d616816a3bbb4deee01a2c4",
+      "artifact_commit": "afac1787201972a77d616816a3bbb4deee01a2c4",
+      "changed_target": "redeem",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid",
+      "online": {
+        "status": "submitted",
+        "score": 156.8797,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "mech3_chP_T1cutoff_s52R_orig",
+      "model": "mech3_chP_T1cutoff_s52R_orig",
+      "submitted_filename": "mech3_chP_T1cutoff_s52R_orig.csv",
+      "csv_path": "results/submissions/chuanyu_generalization/mech3_chP_T1cutoff_s52R_orig.csv",
+      "csv_sha256": "9759efd9e215d06dd6ad3423989c6212af61d8cc9d729dc628462df6cbc9bcb7",
+      "code_commit": "afac1787201972a77d616816a3bbb4deee01a2c4",
+      "artifact_commit": "afac1787201972a77d616816a3bbb4deee01a2c4",
+      "changed_target": "purchase",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid",
+      "online": {
+        "status": "submitted",
+        "score": 151.7936,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -776,6 +812,20 @@
       "experiment_record": "docs/stage4_experiments.md",
       "csv_path": null,
       "csv_sha256": null
+    }
+  ],
+  "derived_scores_without_submission": [
+    {
+      "id": "mech2_chP_T1cutoff_s52R_weekdayHolidayCal",
+      "csv_path": "results/submissions/chuanyu_generalization/mech2_chP_T1cutoff_s52R_weekdayHolidayCal.csv",
+      "csv_sha256": "55ea1fc586b07a75215bb0bdb52d81173a0804537e609875cb1133e6cc95919e",
+      "status": "not_submitted",
+      "theoretical_score": 154.5629,
+      "score_source": "additive_inference_from_reported_scores",
+      "formula": "156.8797 + 151.7936 - 154.1104",
+      "purchase_source": "mech3_chP_T1cutoff_s52R_orig",
+      "redeem_source": "mech1_chP_s52R_weekdayHolidayCal",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid"
     }
   ]
 }
