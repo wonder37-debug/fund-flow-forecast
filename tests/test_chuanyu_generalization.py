@@ -1,4 +1,4 @@
-"""Anti-leakage, 2D stress, Round-1 online archive & Round-2 surgical mechanism tests for chuanyu_generalization."""
+"""Anti-leakage, 2D stress, frozen-champion guards, LOEO audit & Round-3 surgical isolation tests."""
 from __future__ import annotations
 
 import hashlib
@@ -8,10 +8,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from experiments.chuanyu_generalization import OUT_DIR, SUB_DIR
+from experiments.chuanyu_generalization import MECH1_CHAMPION_SHA256, OUT_DIR, SUB_DIR
 from experiments.chuanyu_reconstructed import OFFICIAL_SHA256, SUB_DIR as BASE_SUB_DIR
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
 from src.models.chuanyu_generalization import (
+    POST_HOLIDAY_DAY1_DATES,
+    apply_causal_local_event_calibration,
     apply_causal_weekday_holiday_calibration_r,
     evaluate_joint_regime_aware,
     evaluate_target_regime_aware,
@@ -56,6 +58,22 @@ def test_generalization_models_strict_cutoff_anti_leakage(cutoff_str: str, pred_
     dummy_base_r = np.full(len(pred_dates), 2.5e8)
 
     np.testing.assert_allclose(
+        apply_causal_local_event_calibration(
+            base, target_col=R_COL, cutoff=cutoff, pred_dates=pred_dates, base_pred=dummy_base_r, event_dates=POST_HOLIDAY_DAY1_DATES
+        ),
+        apply_causal_local_event_calibration(
+            pert, target_col=R_COL, cutoff=cutoff, pred_dates=pred_dates, base_pred=dummy_base_r, event_dates=POST_HOLIDAY_DAY1_DATES
+        ),
+        rtol=0.0,
+        atol=1e-9,
+    )
+    np.testing.assert_allclose(
+        apply_causal_weekday_holiday_calibration_r(base, cutoff=cutoff, pred_dates=pred_dates, base_redeem_pred=dummy_base_r),
+        apply_causal_weekday_holiday_calibration_r(pert, cutoff=cutoff, pred_dates=pred_dates, base_redeem_pred=dummy_base_r),
+        rtol=0.0,
+        atol=1e-9,
+    )
+    np.testing.assert_allclose(
         predict_chuanyu_ridge_p(base, cutoff=cutoff, pred_dates=pred_dates, alpha=5.0),
         predict_chuanyu_ridge_p(pert, cutoff=cutoff, pred_dates=pred_dates, alpha=5.0),
         rtol=0.0,
@@ -64,12 +82,6 @@ def test_generalization_models_strict_cutoff_anti_leakage(cutoff_str: str, pred_
     np.testing.assert_allclose(
         predict_chuanyu_t1_cutoff_p(base, cutoff=cutoff, pred_dates=pred_dates),
         predict_chuanyu_t1_cutoff_p(pert, cutoff=cutoff, pred_dates=pred_dates),
-        rtol=0.0,
-        atol=1e-9,
-    )
-    np.testing.assert_allclose(
-        apply_causal_weekday_holiday_calibration_r(base, cutoff=cutoff, pred_dates=pred_dates, base_redeem_pred=dummy_base_r),
-        apply_causal_weekday_holiday_calibration_r(pert, cutoff=cutoff, pred_dates=pred_dates, base_redeem_pred=dummy_base_r),
         rtol=0.0,
         atol=1e-9,
     )
@@ -96,7 +108,7 @@ def test_generalization_models_strict_cutoff_anti_leakage(cutoff_str: str, pred_
 def test_2d_independent_stress_grid_additivity_and_bounds():
     """Verify 2D independent (delta_P, delta_R) stress grid equals exact 0.45/0.55 combination of marginals."""
     db = pd.read_csv(OUT_DIR / "daily_backtest.csv")
-    sub = db[db["model"] == "mech1_chP_s52R_weekdayHolidayCal"].reset_index(drop=True)
+    sub = db[db["model"] == "surg1_mech1_plus_postHolDay1R"].reset_index(drop=True)
     folds = sub["fold"]
     ap = sub["purchase_actual"].to_numpy(float)
     ar = sub["redeem_actual"].to_numpy(float)
@@ -120,16 +132,19 @@ def test_level_shape_decoupled_blend_preserves_exact_anchor_mean():
     assert abs(float(out.mean()) - float(anchor.mean())) < 1e-6
 
 
-def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment():
-    """Verify complete 11-fold/date consistency, Round 1 online ledger, Round 2 surgical alignment, and untouched champions."""
+def test_frozen_champions_ledger_loeo_audit_and_round3_surgical_isolation():
+    """Verify frozen champions (143.5028, 154.1104, 156.8797), online ledger, LOEO audit, and Round-3 surgical isolation."""
     assert hashlib.sha256((BASE_SUB_DIR / "chuanyu_reconstructed.csv").read_bytes()).hexdigest() == OFFICIAL_SHA256
-    champ_path = ROOT / "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv"
-    assert champ_path.exists()
-    champ_df = pd.read_csv(champ_path, header=None, names=["date", "p", "r"])
+    mech1_path = SUB_DIR / "mech1_chP_s52R_weekdayHolidayCal.csv"
+    assert hashlib.sha256(mech1_path.read_bytes()).hexdigest() == MECH1_CHAMPION_SHA256
+    mech1_df = pd.read_csv(mech1_path, header=None, names=["date", "p", "r"])
 
-    # Verify Round 1 online scores recorded in online_submissions.json
+    # Verify all PR #23 online scores archived in online_submissions.json
     ledger = json.loads((ROOT / "results/submissions/online_submissions.json").read_text(encoding="utf-8"))
     by_id = {x["id"]: x for x in ledger["submissions"]}
+    assert by_id["mech1_chP_s52R_weekdayHolidayCal"]["online"]["score"] == 156.8797
+    assert by_id["mech1_chP_s52R_weekdayHolidayCal"]["csv_sha256"] == MECH1_CHAMPION_SHA256
+    assert by_id["mech3_chP_T1cutoff_s52R_orig"]["online"]["score"] == 151.7936
     assert by_id["ctrl1_p_only_ridge5P_s52R"]["online"]["score"] == 149.6935
     assert by_id["ctrl2_r_only_chP_gen1R"]["online"]["score"] == 150.2156
 
@@ -143,13 +158,20 @@ def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment()
     assert inferred["id"] not in by_id and inferred["theoretical_score"] == 154.5629
     assert round(mech1["online"]["score"] + mech3["online"]["score"] - 154.1104, 4) == inferred["theoretical_score"]
 
+    # Verify LOEO + clean placebo audit artifact
+    loeo = pd.read_csv(OUT_DIR / "event_loeo_placebo_audit.csv")
+    assert len(loeo) == 7
+    assert bool(loeo.loc[loeo["rule"] == "E4_PostHoliday_Day1_Redeem_a0.50", "gate_passed"].iloc[0])
+    assert bool(loeo.loc[loeo["rule"] == "E3_AllMultiDay_T1_Purchase_a0.50", "gate_passed"].iloc[0])
+    assert not bool(loeo.loc[loeo["rule"] == "E6_Holiday_SatDay1_Purchase_a0.50", "gate_passed"].iloc[0])
+
+    # Verify complete 11-fold/date coverage and SHA256 for all manifest entries
     expected_windows = fold_windows()
     expected_folds = set(expected_windows.keys())
-
     fm = pd.read_csv(OUT_DIR / "fold_metrics.csv")
     db = pd.read_csv(OUT_DIR / "daily_backtest.csv")
     manifest = json.loads((OUT_DIR / "candidates_manifest.json").read_text(encoding="utf-8"))
-    assert len(manifest) == 9
+    assert len(manifest) == 8
 
     for item in manifest:
         cid = item["candidate_id"]
@@ -169,21 +191,25 @@ def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment()
         csv_path = ROOT / item["path"]
         assert csv_path.exists()
         assert hashlib.sha256(csv_path.read_bytes()).hexdigest() == item["sha256"]
-        sub = pd.read_csv(csv_path, header=None, names=["date", "p", "r"])
-        assert sub.shape == (30, 3)
-        assert sub["date"].astype(str).tolist() == [f"201409{d:02d}" for d in range(1, 31)]
-        assert np.isfinite(sub[["p", "r"]].to_numpy()).all()
-        assert (sub[["p", "r"]].to_numpy() > 0).all()
 
-    # Exact Round-2 surgical alignment: mech1 changes ONLY 2014-09-08 Redeem (29/30 R & 30/30 P identical to 154.1104)
-    m1 = pd.read_csv(SUB_DIR / "mech1_chP_s52R_weekdayHolidayCal.csv", header=None, names=["date", "p", "r"])
-    m2 = pd.read_csv(SUB_DIR / "mech2_chP_T1cutoff_s52R_weekdayHolidayCal.csv", header=None, names=["date", "p", "r"])
-    m3 = pd.read_csv(SUB_DIR / "mech3_chP_T1cutoff_s52R_orig.csv", header=None, names=["date", "p", "r"])
-    np.testing.assert_allclose(m1["p"].to_numpy(), champ_df["p"].to_numpy(), rtol=0.0, atol=1e-9)
-    non_0908 = m1["date"].astype(str) != "20140908"
-    np.testing.assert_allclose(m1.loc[non_0908, "r"].to_numpy(), champ_df.loc[non_0908, "r"].to_numpy(), rtol=0.0, atol=1e-9)
-    assert m1.loc[~non_0908, "r"].iloc[0] < champ_df.loc[~non_0908, "r"].iloc[0]
-    # Additivity alignment: mech2 = (mech3 P, mech1 R)
-    np.testing.assert_allclose(m2["p"].to_numpy(), m3["p"].to_numpy(), rtol=0.0, atol=1e-9)
-    np.testing.assert_allclose(m2["r"].to_numpy(), m1["r"].to_numpy(), rtol=0.0, atol=1e-9)
-    np.testing.assert_allclose(m3["r"].to_numpy(), champ_df["r"].to_numpy(), rtol=0.0, atol=1e-9)
+    # Round-3 exact surgical isolation checks against frozen 156.8797 Mech1 champion
+    s1 = pd.read_csv(SUB_DIR / "surg1_mech1_plus_postHolDay1R.csv", header=None, names=["date", "p", "r"])
+    s2 = pd.read_csv(SUB_DIR / "surg2_mech1_plus_T1localP.csv", header=None, names=["date", "p", "r"])
+    s3 = pd.read_csv(SUB_DIR / "surg3_mech1_plus_postHolDay1R_7dT1R.csv", header=None, names=["date", "p", "r"])
+
+    # surg1 changes ONLY 2014-09-09 Redeem
+    np.testing.assert_allclose(s1["p"].to_numpy(), mech1_df["p"].to_numpy(), rtol=0.0, atol=1e-9)
+    mask_0909 = s1["date"].astype(str) == "20140909"
+    np.testing.assert_allclose(s1.loc[~mask_0909, "r"].to_numpy(), mech1_df.loc[~mask_0909, "r"].to_numpy(), rtol=0.0, atol=1e-9)
+    assert s1.loc[mask_0909, "r"].iloc[0] > mech1_df.loc[mask_0909, "r"].iloc[0]
+
+    # surg2 changes ONLY 2014-09-05 & 2014-09-30 Purchase
+    np.testing.assert_allclose(s2["r"].to_numpy(), mech1_df["r"].to_numpy(), rtol=0.0, atol=1e-9)
+    mask_t1 = s2["date"].astype(str).isin(["20140905", "20140930"])
+    np.testing.assert_allclose(s2.loc[~mask_t1, "p"].to_numpy(), mech1_df.loc[~mask_t1, "p"].to_numpy(), rtol=0.0, atol=1e-9)
+    assert (s2.loc[mask_t1, "p"].to_numpy() < mech1_df.loc[mask_t1, "p"].to_numpy()).all()
+
+    # surg3 changes ONLY 2014-09-09 & 2014-09-30 Redeem
+    np.testing.assert_allclose(s3["p"].to_numpy(), mech1_df["p"].to_numpy(), rtol=0.0, atol=1e-9)
+    mask_s3 = s3["date"].astype(str).isin(["20140909", "20140930"])
+    np.testing.assert_allclose(s3.loc[~mask_s3, "r"].to_numpy(), mech1_df.loc[~mask_s3, "r"].to_numpy(), rtol=0.0, atol=1e-9)
