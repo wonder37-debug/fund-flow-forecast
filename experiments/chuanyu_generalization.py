@@ -223,12 +223,17 @@ def _write_candidate_csv(path: Path, p_vals: np.ndarray, r_vals: np.ndarray, *, 
         }
     )
     assert len(out) == 30 and np.isfinite(out[[P_COL, R_COL]].to_numpy()).all() and (out[[P_COL, R_COL]].to_numpy() > 0).all()
-    if not (skip_if_frozen and path.exists()):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        out.to_csv(path, index=False, header=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = out.to_csv(index=False, header=False, lineterminator="\n").encode("ascii")
+    if path.exists():
+        if path.read_bytes() != payload:
+            raise ValueError(f"Reproduction differs from archived candidate: {path.name}")
+    else:
+        with path.open("xb") as stream:
+            stream.write(payload)
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     return {
-        "path": str(path.relative_to(ROOT)),
+        "path": path.relative_to(ROOT).as_posix(),
         "sha256": sha,
         "sep_p_mean_m_yuan": float(out[P_COL].mean() / FEN_PER_MILLION_YUAN),
         "sep_r_mean_m_yuan": float(out[R_COL].mean() / FEN_PER_MILLION_YUAN),

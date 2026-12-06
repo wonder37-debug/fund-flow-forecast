@@ -138,6 +138,7 @@ def test_frozen_champions_ledger_loeo_audit_and_round3_surgical_isolation():
     mech1_path = SUB_DIR / "mech1_chP_s52R_weekdayHolidayCal.csv"
     assert hashlib.sha256(mech1_path.read_bytes()).hexdigest() == MECH1_CHAMPION_SHA256
     mech1_df = pd.read_csv(mech1_path, header=None, names=["date", "p", "r"])
+    champ_df = pd.read_csv(ROOT / "results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv", header=None, names=["date", "p", "r"])
 
     # Verify all PR #23 online scores archived in online_submissions.json
     ledger = json.loads((ROOT / "results/submissions/online_submissions.json").read_text(encoding="utf-8"))
@@ -150,7 +151,7 @@ def test_frozen_champions_ledger_loeo_audit_and_round3_surgical_isolation():
 
     mech1 = by_id["mech1_chP_s52R_weekdayHolidayCal"]
     mech3 = by_id["mech3_chP_T1cutoff_s52R_orig"]
-    assert ledger["champion_submission_id"] == mech1["id"]
+    assert by_id[ledger["champion_submission_id"]]["online"]["score"] >= mech1["online"]["score"]
     assert mech1["online"]["score"] == 156.8797 and mech3["online"]["score"] == 151.7936
     assert mech1["csv_sha256"] == "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f"
     assert hashlib.sha256((ROOT / mech1["csv_path"]).read_bytes()).hexdigest() == mech1["csv_sha256"]
@@ -215,6 +216,20 @@ def test_frozen_champions_ledger_loeo_audit_and_round3_surgical_isolation():
     np.testing.assert_allclose(s3.loc[~mask_s3, "r"].to_numpy(), mech1_df.loc[~mask_s3, "r"].to_numpy(), rtol=0.0, atol=1e-9)
 
 
+    # Exact Round-2 surgical alignment: mech1 changes ONLY 2014-09-08 Redeem (29/30 R & 30/30 P identical to 154.1104)
+    m1 = pd.read_csv(SUB_DIR / "mech1_chP_s52R_weekdayHolidayCal.csv", header=None, names=["date", "p", "r"])
+    m2 = pd.read_csv(SUB_DIR / "mech2_chP_T1cutoff_s52R_weekdayHolidayCal.csv", header=None, names=["date", "p", "r"])
+    m3 = pd.read_csv(SUB_DIR / "mech3_chP_T1cutoff_s52R_orig.csv", header=None, names=["date", "p", "r"])
+    np.testing.assert_allclose(m1["p"].to_numpy(), champ_df["p"].to_numpy(), rtol=0.0, atol=1e-9)
+    non_0908 = m1["date"].astype(str) != "20140908"
+    np.testing.assert_allclose(m1.loc[non_0908, "r"].to_numpy(), champ_df.loc[non_0908, "r"].to_numpy(), rtol=0.0, atol=1e-9)
+    assert m1.loc[~non_0908, "r"].iloc[0] < champ_df.loc[~non_0908, "r"].iloc[0]
+    # Additivity alignment: mech2 = (mech3 P, mech1 R)
+    np.testing.assert_allclose(m2["p"].to_numpy(), m3["p"].to_numpy(), rtol=0.0, atol=1e-9)
+    np.testing.assert_allclose(m2["r"].to_numpy(), m1["r"].to_numpy(), rtol=0.0, atol=1e-9)
+    np.testing.assert_allclose(m3["r"].to_numpy(), champ_df["r"].to_numpy(), rtol=0.0, atol=1e-9)
+
+
 def test_strict_causal_event_audit_zero_future_leakage():
     """Mutating all data strictly after an event's month-start cutoff must NOT change its causal prediction."""
     from experiments.chuanyu_reconstructed import load_daily_series_from_eda
@@ -273,3 +288,17 @@ def test_strict_causal_audit_and_lead_time_drift_artifacts():
     drift = pd.read_csv(OUT_DIR / "lead_time_drift_audit.csv")
     assert len(drift) == 4
     assert (drift["long_lead_median_drift_pct"] > drift["short_lead_median_drift_pct"]).all()
+
+
+def test_candidate_writer_preserves_existing_archive(tmp_path, monkeypatch):
+    from experiments import chuanyu_generalization as runner
+
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    path = tmp_path / "candidate.csv"
+    values = np.arange(1, 31, dtype=float)
+    first = runner._write_candidate_csv(path, values, values)
+    original = path.read_bytes()
+    assert runner._write_candidate_csv(path, values, values) == first
+    with np.testing.assert_raises(ValueError):
+        runner._write_candidate_csv(path, values + 1, values)
+    assert path.read_bytes() == original

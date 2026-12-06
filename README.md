@@ -2,6 +2,8 @@
 
 机器学习课程实践项目。以阿里天池竞赛历史交易为基础，预测 2014 年 9 月全体用户每日申购和赎回总额，金额统一使用分。阶段一建立数据、EDA 和基线，阶段二完成统计模型比较并生成两份 9 月预测。
 
+传统机器学习与业务机制研究已阶段冻结。可从[研究总索引与冠军复现](docs/research_closeout.md)查找各阶段模型、消融、线上成绩和负向结果；后续神经网络工作从[深度学习专项交接](docs/deep_learning_handoff.md)进入。
+
 独立的 [ChampionBaseline 实验报告](docs/champion_experiments.md) 汇总了冠军方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。用户报告原统一余额版得分 110.0305；后续[修复实验](docs/champion_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
 ## 当前线上冠军
@@ -13,6 +15,8 @@
 三项单目标替换均已实测：Ctrl1 申购 149.6935、Ctrl2 赎回 150.2156、LightGBM 申购 148.4489。Gen1 按两列推算为 145.7987，未提交。[离线与线上反转诊断](docs/online_reversal_audit.md) · [Chuanyu 特征迁移实验](docs/chuanyu_model_transfer.md)
 
 [特殊日期与跨阶段实验](docs/chuanyu_calendar_residuals.md)覆盖 325 个历史日期。申购在三个确认窗均改善冠军列，但跨阶段和已有候选对照未通过；赎回也未通过，本轮未新增提交文件。
+
+[月末银行卡渠道实验](docs/channel_turnover_holdouts.md)逐月留出 11 个事件。局部修正未改善 Mech1 的四窗平均表现，保留原冠军。
 
 ## 环境与数据
 
