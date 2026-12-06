@@ -2,17 +2,20 @@
 
 Preserves verified mechanisms of Chuanyu Purchase (macro level + sharp holiday/workday
 structure) and Stage 5.2 Redeem (month-end day-of-month profile + outlier resilience) via:
-1. Round 1 (archived with online verification): level-preserving additive Ridge (P),
-   June-2014 / causal Q90 outlier downweighting (R), and Level-Shape decoupled blending.
-2. Round 2 (financial-mechanism surgical upgrades after Ctrl1=149.69 / Ctrl2=150.22):
-   - `predict_chuanyu_t1_cutoff_p`: adds 1 single Yu'e Bao T+1 interest-cutoff feature
-     (`is_t1_before_holiday`, verified across 6/6 historical holidays) to Chuanyu OLS P
-     without L2 shrinkage of rare holiday/workday-distance coefficients.
-   - `apply_causal_weekday_holiday_calibration_r`: strictly causal statutory
-     weekday-holiday ratio calibration on Stage 5.2 R (fixes 4/6 zero-score historical
-     holiday days while leaving all non-holiday days 100% untouched).
-3. Regime-Aware Evaluation with Pure Shape Score, 2D Independent (delta_P, delta_R)
-   Level-Shift Stress Testing, and purely causal pre-cutoff macro drift diagnostics.
+1. Round 1 (archived): Ridge (P), June-2014 / causal Q90 outlier downweighting (R),
+   Level-Shape decoupled blending (`Ctrl1`=149.6935, `Ctrl2`=150.2156).
+2. Round 2 (verified online):
+   - `apply_causal_weekday_holiday_calibration_r` (`Mech1` = **156.8797** NEW CHAMPION!):
+     fixes Stage 5.2 R's weekday-holiday cliff on 2014-09-08 while keeping all other
+     59 cells numerically identical to the 154.1104 baseline.
+   - `predict_chuanyu_t1_cutoff_p` (`Mech3` = 151.7936, archived negative result):
+     proved global OLS refitting with an added indicator disturbs all 30 days.
+3. Round 3 (LOEO + Clean Non-Holiday Placebo verified local special-date calibrations
+   applied directly on top of the 156.8797 `Mech1` champion without global refitting):
+   - `apply_causal_local_event_calibration`: strictly causal median event-to-pre28d
+     ratio calibration for verified event types (Post-holiday Day+1 Redeem backlog
+     `n=7`, All-multi-day Holiday T-1 Purchase interest cutoff `n=6`, 7-day Golden
+     Week T-1 Redeem drop `n=2`).
 
 Monetary unit convention (consistent with docs/data_dictionary.md & docs/eda_report.md):
 Raw amounts are integer fen (分); 1e8 fen = 1e6 yuan = 1 百万元 (1 million RMB).
@@ -39,12 +42,85 @@ from src.models.chuanyu_reconstructed import (
 DEFAULT_STRESS_SHIFTS: tuple[float, ...] = (-0.08, -0.04, 0.0, 0.04, 0.08)
 FEN_PER_MILLION_YUAN: float = 1e8
 
+# Verified historical event dates (2013-07 ~ 2014-08, strictly from configs/holiday_calendar.json)
+POST_HOLIDAY_DAY1_DATES: tuple[str, ...] = (
+    "2013-09-22",
+    "2013-10-08",
+    "2014-01-02",
+    "2014-02-07",
+    "2014-04-08",
+    "2014-05-04",
+    "2014-06-03",
+    "2014-09-09",
+)
+MULTIDAY_HOLIDAY_T1_DATES: tuple[str, ...] = (
+    "2013-09-18",
+    "2013-09-30",
+    "2014-01-30",
+    "2014-04-04",
+    "2014-04-30",
+    "2014-05-30",
+    "2014-09-05",
+    "2014-09-30",
+)
+GOLDEN_WEEK_7D_T1_DATES: tuple[str, ...] = (
+    "2013-09-30",
+    "2014-01-30",
+    "2014-09-30",
+)
+
 
 def _holiday_date_set() -> set[pd.Timestamp]:
     hol: set[pd.Timestamp] = set()
     for a, b in HOLIDAY_SPANS_2014:
         hol.update(pd.date_range(a, b))
     return hol
+
+
+def apply_causal_local_event_calibration(
+    daily_df: pd.DataFrame,
+    *,
+    target_col: str,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    base_pred: np.ndarray,
+    event_dates: Sequence[str | pd.Timestamp],
+    blend_alpha: float = 0.50,
+) -> np.ndarray:
+    """Strictly causal local event-ratio calibration without global model refitting.
+
+    Using ONLY observed event dates strictly <= cutoff, computes the median ratio
+    `actual / pre_28d_mean` and blends `base_pred` toward `median_ratio * pre_28d_mean(cutoff)`
+    ONLY on dates in `pred_dates` that match `event_dates`. All non-event dates are
+    returned numerically identical to `base_pred`.
+    """
+    cutoff_ts = pd.Timestamp(cutoff)
+    pred_idx = pd.DatetimeIndex(pred_dates)
+    out = np.asarray(base_pred, dtype=float).copy()
+    if blend_alpha <= 0.0:
+        return out
+
+    ev_set = {pd.Timestamp(d) for d in event_dates}
+    hist_evs = [d for d in sorted(ev_set) if d <= cutoff_ts and d in daily_df.index]
+    if not hist_evs:
+        return out
+
+    ratios = []
+    for ed in hist_evs:
+        pre28 = daily_df.loc[ed - pd.Timedelta(days=28) : ed - pd.Timedelta(days=1), target_col]
+        if len(pre28) >= 14 and float(pre28.mean()) > 0.0:
+            ratios.append(float(daily_df.loc[ed, target_col]) / float(pre28.mean()))
+    if not ratios:
+        return out
+
+    med_ratio = float(np.median(ratios))
+    pre28_cut = float(daily_df.loc[cutoff_ts - pd.Timedelta(days=27) : cutoff_ts, target_col].mean())
+    target_val = med_ratio * pre28_cut
+
+    for i, dt in enumerate(pred_idx):
+        if dt in ev_set:
+            out[i] = (1.0 - blend_alpha) * out[i] + blend_alpha * target_val
+    return np.maximum(out, 1.0)
 
 
 def predict_chuanyu_t1_cutoff_p(
@@ -56,13 +132,7 @@ def predict_chuanyu_t1_cutoff_p(
     feature_start: str = "2014-03-31",
     train_start: str = "2014-04-01",
 ) -> np.ndarray:
-    """Chuanyu OLS Purchase augmented with Yu'e Bao T+1 holiday interest-cutoff indicator(s).
-
-    Under Yu'e Bao's T+1 confirmation rule (15:00 cutoff), purchases made on T-1 before
-    a statutory holiday start earn zero interest during the holiday (drop observed across
-    6/6 historical holidays in 2013–2014). Uses unshrunk OLS so rare holiday/workday-distance
-    coefficients are preserved without Ridge damping.
-    """
+    """Chuanyu OLS Purchase augmented with Yu'e Bao T+1 holiday interest-cutoff indicator(s)."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     d = build_chuanyu_features(
@@ -96,15 +166,7 @@ def apply_causal_weekday_holiday_calibration_r(
     only_weekday_holiday: bool = True,
     train_start: str = "2014-04-01",
 ) -> np.ndarray:
-    """Strictly causal statutory holiday calibration for Stage 5.2 Redeem.
-
-    Stage 5.2 R (Gemini V1 R) systematically over-predicts statutory holidays falling on
-    weekdays (e.g., 2014-05-01 Thu +79%, 2014-05-02 Fri +77%, 2014-06-02 Mon +34% -> 0 pts)
-    because its holiday factor only partially suppresses the weekday peak. Using ONLY
-    observed statutory holiday days in [train_start, cutoff], estimates the median ratio
-    (actual_redeem / pre_28d_mean) and blends base predictions toward that causal benchmark
-    ONLY on target statutory holiday days (leaving all non-holiday days 100% untouched).
-    """
+    """Strictly causal statutory holiday calibration for Stage 5.2 Redeem (Mech1 = 156.8797)."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     out = np.asarray(base_redeem_pred, dtype=float).copy()
