@@ -353,9 +353,29 @@ def main() -> None:
     for h in cal_raw["holidays"]:
         hol_set.update(pd.date_range(h["start"], h["end"]))
     makeup_set = set(pd.to_datetime(cal_raw["makeup_workdays"]))
-    weekday_hol_strs = sorted(d.strftime("%Y-%m-%d") for d in hol_set if pd.Timestamp("2013-09-01") <= d <= pd.Timestamp("2014-08-31") and d.dayofweek < 5)
+    from src.models.chuanyu_generalization import _holiday_date_set
+
+    mech1_hol_pool_2014 = sorted(
+        d.strftime("%Y-%m-%d")
+        for d in _holiday_date_set()
+        if pd.Timestamp("2014-04-01") <= d <= pd.Timestamp("2014-08-31")
+    )
+    mech1_wd_hol_2014 = sorted(
+        d.strftime("%Y-%m-%d")
+        for d in _holiday_date_set()
+        if pd.Timestamp("2014-04-01") <= d <= pd.Timestamp("2014-08-31") and d.dayofweek < 5
+    )
     strict_specs = [
-        ("PosCtrl_WeekdayHol_R_a0.75", "R", weekday_hol_strs, ["2014-09-08"], 0.75, True),
+        (
+            "PosCtrl_Mech1_Production_R_a0.75",
+            "R",
+            mech1_wd_hol_2014,
+            ["2014-09-08"],
+            0.75,
+            True,
+            mech1_hol_pool_2014,
+            "2014-04-01",
+        ),
         ("E4_PostHoliday_Day1_Redeem_a0.50", "R", ["2013-09-22", "2013-10-08", "2014-01-02", "2014-02-07", "2014-04-08", "2014-05-04", "2014-06-03"], ["2014-09-09"], 0.50, False),
         ("E3_AllMultiDay_T1_Purchase_a0.50", "P", ["2013-09-18", "2013-09-30", "2014-01-30", "2014-04-04", "2014-04-30", "2014-05-30"], ["2014-09-05", "2014-09-30"], 0.50, False),
         ("E2_7day_T1_Redeem_a0.60", "R", ["2013-09-30", "2014-01-30"], ["2014-09-30"], 0.60, False),

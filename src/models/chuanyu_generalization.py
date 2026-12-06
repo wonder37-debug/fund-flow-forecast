@@ -576,6 +576,20 @@ def compute_lead_time_drift_audit(
     return pd.DataFrame(rows)
 
 
+def _cluster_event_episodes(dates: Sequence[pd.Timestamp], max_gap_days: int = 3) -> list[list[pd.Timestamp]]:
+    """Group chronologically sorted dates within `max_gap_days` into correlated event episodes."""
+    ordered = sorted(dates)
+    if not ordered:
+        return []
+    episodes: list[list[pd.Timestamp]] = [[ordered[0]]]
+    for dt in ordered[1:]:
+        if (dt - episodes[-1][-1]).days <= max_gap_days:
+            episodes[-1].append(dt)
+        else:
+            episodes.append([dt])
+    return episodes
+
+
 def run_strict_causal_event_audit(
     daily_df: pd.DataFrame,
     mech1_bt_months: pd.DataFrame,
@@ -583,23 +597,34 @@ def run_strict_causal_event_audit(
     *,
     holidays: set[pd.Timestamp],
     makeup_workdays: set[pd.Timestamp],
-    specs: Sequence[tuple[str, str, Sequence[str], Sequence[str], float, bool]],
+    specs: Sequence[tuple],
     n_bootstrap: int = 2000,
     seed: int = 42,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Strictly chronological, forecast-origin-frozen event validation and placebo suite.
 
-    Unlike symmetric LOEO (which leaks future events and uses event-pre-28d actuals),
-    for every evaluated event `d`:
+    Each entry in `specs` is either a 6-tuple:
+        `(rule_name, tgt, eval_strs, sep_strs, alpha, use_prev)`
+    or an 8-tuple:
+        `(rule_name, tgt, eval_strs, sep_strs, alpha, use_prev, hist_pool_strs, train_start)`
+    where `hist_pool_strs` (optional) overrides the historical date pool used to estimate
+    the causal multiplier (e.g., all 2014 holiday days including weekends for the actual
+    Mech1 production rule `apply_causal_weekday_holiday_calibration_r`) and `train_start`
+    enforces the production training-window lower bound.
+
+    For every evaluated target event `d`:
     - Forecast origin is frozen at `cutoff = month_start(d) - 1 day`.
-    - Multiplier is estimated ONLY from historical events strictly `<= cutoff`.
+    - Multiplier is estimated ONLY from `hist_pool_dates` with `train_start <= hist_d <= cutoff`.
     - Forecast baseline `pre28_at_cutoff` and fallback same-weekday 4-week median
       (`frozen_wd4_at_cutoff`) use ONLY data strictly `<= cutoff`.
-    - Three forecast-origin-frozen placebo controls exclude all holidays, makeup
-      workdays, AND `+/-1d` holiday-adjacent transition days:
+    - Consecutive events within 3 days are clustered into episodes (`n_eval_episodes`);
+      descriptive episode-level bootstrap 90% CIs are reported ONLY when `n_eval_episodes >= 4`
+      (and remain descriptive, not exact i.i.d. tests, due to shared macro regimes/priors).
+    - Three forecast-origin-frozen placebo controls exclude all holidays, makeup workdays,
+      AND `+/-1d` holiday-adjacent transition days:
         1. `p1_same_wd`: same cutoff, same month, same day-of-week.
         2. `p2_same_lead`: same cutoff, same month, lead within `+/-7` days.
-        3. `p3_mech1_same_wd`: `p1_same_wd` restricted to out-of-sample `Mech1` months.
+        3. `p3_mech1_same_wd`: `p1_same_wd` restricted to out-of-sample reference model months.
     """
     special_days = set(holidays) | set(makeup_workdays)
     adj_holidays: set[pd.Timestamp] = set()
@@ -632,12 +657,28 @@ def run_strict_causal_event_audit(
     summary_rows = []
     detail_rows = []
 
-    for rule_name, tgt, ev_strs, sep_strs, alpha, use_prev in specs:
+    for spec in specs:
+        if len(spec) == 6:
+            rule_name, tgt, ev_strs, sep_strs, alpha, use_prev = spec
+            hist_pool_strs = ev_strs
+            train_start_ts: pd.Timestamp | None = None
+        elif len(spec) == 8:
+            rule_name, tgt, ev_strs, sep_strs, alpha, use_prev, hist_pool_strs, train_start_str = spec
+            train_start_ts = pd.Timestamp(train_start_str) if train_start_str is not None else None
+        else:
+            raise ValueError(f"Expected 6-tuple or 8-tuple spec, got len={len(spec)}")
+
         col = P_COL if tgt == "P" else R_COL
         bt_col = "purchase" if tgt == "P" else "redeem"
         ref_bt = prev_champ_bt_months if use_prev else mech1_bt_months
         dts = sorted(pd.Timestamp(x) for x in ev_strs)
+        pool_dts = sorted(pd.Timestamp(x) for x in hist_pool_strs)
 
+        pool_ratio_ev = {
+            d: float(daily_df.loc[d, col]) / _pre28_before_event(col, d)
+            for d in pool_dts
+            if d in daily_df.index and np.isfinite(_pre28_before_event(col, d))
+        }
         ev_ratio_ev = {d: float(daily_df.loc[d, col]) / _pre28_before_event(col, d) for d in dts}
         ev_ratio_cut = {
             d: float(daily_df.loc[d, col]) / _pre28_at_cutoff(col, d.replace(day=1) - pd.Timedelta(days=1))
@@ -645,6 +686,7 @@ def run_strict_causal_event_audit(
         }
         ev_ratio_month = {d: float(daily_df.loc[d, col]) / _same_month_clean_mean(col, d) for d in dts}
 
+        eval_date_deltas: dict[pd.Timestamp, float] = {}
         ev_dpts, ev_dape = [], []
         m1_dpts, m1_dape = [], []
         p1_dpts, p1_dape = [], []
@@ -654,7 +696,11 @@ def run_strict_causal_event_audit(
         for d in dts:
             cut = d.replace(day=1) - pd.Timedelta(days=1)
             lead = int((d - cut).days)
-            prior = [x for x in dts if x <= cut]
+            prior = [
+                x
+                for x in pool_dts
+                if x <= cut and x in pool_ratio_ev and (train_start_ts is None or x >= train_start_ts)
+            ]
             act = float(daily_df.loc[d, col])
             m28_cut = _pre28_at_cutoff(col, cut)
             m28_ev = _pre28_before_event(col, d)
@@ -693,7 +739,7 @@ def run_strict_causal_event_audit(
                 )
                 continue
 
-            prior_med = float(np.median([ev_ratio_ev[x] for x in prior]))
+            prior_med = float(np.median([pool_ratio_ev[x] for x in prior]))
             new_pred = max((1.0 - alpha) * bp + alpha * (prior_med * m28_cut), 1.0)
             b_pts = float(cliff_points(abs(bp - act) / act))
             n_pts = float(cliff_points(abs(new_pred - act) / act))
@@ -702,6 +748,7 @@ def run_strict_causal_event_audit(
             d_pts = n_pts - b_pts
             d_ape = n_ape - b_ape
 
+            eval_date_deltas[d] = d_pts
             ev_dpts.append(d_pts)
             ev_dape.append(d_ape)
             if in_ref_bt:
@@ -762,8 +809,14 @@ def run_strict_causal_event_audit(
                     p2_dape.append(pd_ape)
 
         arr = np.asarray(ev_dpts, dtype=float)
-        if len(arr) >= 4:
-            boots = rng.choice(arr, size=(n_bootstrap, len(arr)), replace=True).mean(axis=1)
+        episodes = _cluster_event_episodes(list(eval_date_deltas.keys()), max_gap_days=3)
+        ep_means = np.asarray(
+            [float(np.mean([eval_date_deltas[dt] for dt in ep])) for ep in episodes],
+            dtype=float,
+        )
+        n_ep = len(ep_means)
+        if n_ep >= 4:
+            boots = rng.choice(ep_means, size=(n_bootstrap, n_ep), replace=True).mean(axis=1)
             ci_lo, ci_hi = float(np.percentile(boots, 5)), float(np.percentile(boots, 95))
         else:
             ci_lo, ci_hi = np.nan, np.nan
@@ -774,10 +827,11 @@ def run_strict_causal_event_audit(
         p2_mean = float(np.mean(p2_dpts)) if p2_dpts else np.nan
         p3_mean = float(np.mean(p3_dpts)) if p3_dpts else np.nan
         mean_dpts = float(np.mean(arr)) if len(arr) else np.nan
-        # Strict promotion gate: >=4 chronological events, 90% CI > 0, no cliff loss,
-        # and clear separation against BOTH weekday and lead-time placebos (<= -0.5)
+        ep_mean_dpts = float(np.mean(ep_means)) if n_ep else np.nan
+        # Strict offline promotion gate: >=4 distinct episodes, descriptive episode-bootstrap 90% CI > 0,
+        # zero cliff loss, and clear negative separation on BOTH weekday and lead-time placebos (<= -0.5).
         strict_gate = bool(
-            len(arr) >= 4
+            n_ep >= 4
             and np.isfinite(ci_lo)
             and ci_lo > 0.0
             and int((arr < 0).sum()) == 0
@@ -793,13 +847,15 @@ def run_strict_causal_event_audit(
                 "alpha": alpha,
                 "n_total_events": len(dts),
                 "n_eval_chronological": len(arr),
+                "n_eval_episodes": n_ep,
                 "n_eval_mech1": len(m1_dpts),
                 "med_ratio_pre28_ev": float(np.median(re_vals)),
                 "med_ratio_same_month_clean": float(np.median(rm_vals)),
                 "iqr_ratio_same_month_clean": float(np.percentile(rm_vals, 75) - np.percentile(rm_vals, 25)),
                 "causal_mean_delta_pts": mean_dpts,
-                "causal_ci90_lo": ci_lo,
-                "causal_ci90_hi": ci_hi,
+                "episode_mean_delta_pts": ep_mean_dpts,
+                "episode_ci90_lo": ci_lo,
+                "episode_ci90_hi": ci_hi,
                 "causal_worst_delta_pts": float(np.min(arr)) if len(arr) else np.nan,
                 "causal_wins": int((arr > 0).sum()),
                 "causal_ties": int((arr == 0).sum()),

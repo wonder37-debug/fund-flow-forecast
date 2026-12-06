@@ -267,12 +267,42 @@ def test_strict_causal_event_audit_zero_future_leakage():
 
 
 def test_strict_causal_audit_and_lead_time_drift_artifacts():
-    """Verify strict chronological audit & lead-time drift artifacts and gate verdicts."""
+    """Verify strict chronological audit, exact Mech1 production positive control, and gate verdicts."""
+    from experiments.chuanyu_reconstructed import load_daily_series_from_eda
+    from src.models.chuanyu_generalization import FEN_PER_MILLION_YUAN, apply_causal_weekday_holiday_calibration_r
+
     strict = pd.read_csv(OUT_DIR / "event_strict_causal_audit.csv").set_index("rule")
     assert len(strict) == 8
-    # Positive control (Mech1 weekday holiday rule) must pass strict promotion gate
-    assert bool(strict.loc["PosCtrl_WeekdayHol_R_a0.75", "strict_promotion_gate_passed"])
-    assert int(strict.loc["PosCtrl_WeekdayHol_R_a0.75", "n_eval_chronological"]) == 15
+
+    # Positive control must evaluate the ACTUAL Mech1 production rule (train_start=2014-04-01, all holiday days pool)
+    pc = strict.loc["PosCtrl_Mech1_Production_R_a0.75"]
+    assert int(pc["n_eval_chronological"]) == 3
+    assert int(pc["n_eval_episodes"]) == 2
+    assert int(pc["causal_wins"]) == 3 and int(pc["causal_losses"]) == 0
+    assert float(pc["p1_same_wd_delta_pts"]) < -5.0
+    assert float(pc["p2_same_lead_delta_pts"]) < -5.0
+    # Only 2 correlated episodes -> no fake i.i.d. bootstrap CI, and offline >=4-episode gate stays False
+    assert pd.isna(pc["episode_ci90_lo"]) and not bool(pc["strict_promotion_gate_passed"])
+
+    # Verify exact numerical identity with apply_causal_weekday_holiday_calibration_r on evaluated dates
+    daily = load_daily_series_from_eda(ROOT / "results/eda/daily_activity.csv")
+    details = pd.read_csv(OUT_DIR / "event_strict_causal_details.csv")
+    pc_det = details[(details["rule"] == "PosCtrl_Mech1_Production_R_a0.75") & (details["evaluated"])]
+    assert len(pc_det) == 3
+    for _, row in pc_det.iterrows():
+        prod_val = float(
+            apply_causal_weekday_holiday_calibration_r(
+                daily,
+                cutoff=row["cutoff"],
+                pred_dates=[pd.Timestamp(row["event_date"])],
+                base_redeem_pred=np.array([float(row["base_pred_m_yuan"]) * FEN_PER_MILLION_YUAN]),
+                blend_alpha=0.75,
+                only_weekday_holiday=True,
+                train_start="2014-04-01",
+            )[0]
+        ) / FEN_PER_MILLION_YUAN
+        assert abs(float(row["new_pred_m_yuan"]) - prod_val) < 1e-9
+
     # All Round-3 Surg candidates fail strict promotion gate under forecast-origin-frozen audit
     for rule in (
         "E4_PostHoliday_Day1_Redeem_a0.50",
@@ -281,7 +311,6 @@ def test_strict_causal_audit_and_lead_time_drift_artifacts():
     ):
         assert not bool(strict.loc[rule, "strict_promotion_gate_passed"])
 
-    details = pd.read_csv(OUT_DIR / "event_strict_causal_details.csv")
     assert (details["cutoff"] < details["event_date"]).all()
     assert (details["lead_days"] >= 1).all()
 
