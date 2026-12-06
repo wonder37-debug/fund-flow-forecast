@@ -729,8 +729,8 @@
       "submitted_filename": "ctrl1_p_only_ridge5P_s52R.csv",
       "csv_path": "results/submissions/chuanyu_generalization/ctrl1_p_only_ridge5P_s52R.csv",
       "csv_sha256": "ba81436b2b1564ecfb126a2cae93f2958eff312d279ec052523c1d51dccc10e8",
-      "code_commit": "8daa718",
-      "artifact_commit": "8daa718",
+      "code_commit": "8daa718dd3efa4d445c69e098b747d06c48fa492",
+      "artifact_commit": "8daa718dd3efa4d445c69e098b747d06c48fa492",
       "offline": {
         "metric": "hard_cliff_exponential_proxy_300",
         "raw_11f": 146.72,
@@ -743,7 +743,9 @@
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "changed_target": "purchase",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid"
     },
     {
       "id": "ctrl2_r_only_chP_gen1R",
@@ -751,8 +753,8 @@
       "submitted_filename": "ctrl2_r_only_chP_gen1R.csv",
       "csv_path": "results/submissions/chuanyu_generalization/ctrl2_r_only_chP_gen1R.csv",
       "csv_sha256": "49621ac2a6e27731e92f589d7ee454660a800c8b4f0f1ee1584e5a9bce3718cf",
-      "code_commit": "8daa718",
-      "artifact_commit": "8daa718",
+      "code_commit": "8daa718dd3efa4d445c69e098b747d06c48fa492",
+      "artifact_commit": "8daa718dd3efa4d445c69e098b747d06c48fa492",
       "offline": {
         "metric": "hard_cliff_exponential_proxy_300",
         "raw_11f": 148.63,
@@ -765,7 +767,9 @@
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
-      }
+      },
+      "changed_target": "redeem",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid"
     },
     {
       "id": "mech1_chP_s52R_weekdayHolidayCal",
@@ -802,6 +806,24 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "purchase_LightGBM_clean_w25",
+      "model": "purchase_LightGBM_clean_w25",
+      "submitted_filename": "purchase_LightGBM_clean_w25.csv",
+      "csv_path": "results/submissions/chuanyu_model_transfer/purchase_LightGBM_clean_w25.csv",
+      "csv_sha256": "c2cab0ffa97b1f8fcf79d3152268086d3ad6e52af2842aefbb555a33d5dbda71",
+      "code_commit": "b6ac698fc0f71bb646c8bf0783540f36b0e88a83",
+      "artifact_commit": "b6ac698fc0f71bb646c8bf0783540f36b0e88a83",
+      "changed_target": "purchase",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid",
+      "online": {
+        "status": "submitted",
+        "score": 148.4489,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
@@ -825,6 +847,18 @@
       "formula": "156.8797 + 151.7936 - 154.1104",
       "purchase_source": "mech3_chP_T1cutoff_s52R_orig",
       "redeem_source": "mech1_chP_s52R_weekdayHolidayCal",
+      "reference_submission_id": "chuanyuP_stage52R_hybrid"
+    },
+    {
+      "id": "gen1_ridge5P_blend_s52_juneDeW_R",
+      "csv_path": "results/submissions/chuanyu_generalization/gen1_ridge5P_blend_s52_juneDeW_R.csv",
+      "csv_sha256": "092a3707617bc8b842e5b68f187fb76c41f22042b8a8a8f1b3a4223019073056",
+      "status": "not_submitted",
+      "theoretical_score": 145.7987,
+      "score_source": "additive_inference_from_reported_scores",
+      "formula": "149.6935 + 150.2156 - 154.1104",
+      "purchase_source": "ctrl1_p_only_ridge5P_s52R",
+      "redeem_source": "ctrl2_r_only_chP_gen1R",
       "reference_submission_id": "chuanyuP_stage52R_hybrid"
     }
   ]

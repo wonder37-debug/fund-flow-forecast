@@ -62,7 +62,7 @@ def feature_group(c):
     return 'flags'
 
 
-def late_forecasts(past, dates):
+def late_forecasts(past, dates, *, include_ablations=True):
     labels = past[[P_COL, R_COL]]
     origin = dates[0] - DAY
     base = build_chuanyu_features(labels, cutoff=origin)
@@ -86,6 +86,8 @@ def late_forecasts(past, dates):
         exclusions = {'full': set(), **{f'drop_{k}': {k} for k in ['rates','interaction','weekday','distance','flags']},
                       'drop_rates_interaction': {'rates','interaction'},
                       'compact': {'distance','interaction','rates'}}
+        if not include_ablations:
+            exclusions = {'full': set()}
         for label, excluded in exclusions.items():
             kept = [c for c in cols if feature_group(c) not in excluded]
             y = labels.loc[x.index, COLUMNS[t]]

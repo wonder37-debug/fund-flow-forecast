@@ -39,7 +39,7 @@ def test_complete_panel_and_ols_reproduction():
 def test_candidate_against_champion_bytes_and_independent_fold_score():
     controls, predictions = load_predictions()
     meta, = json.loads((OUT / 'candidates.json').read_text())
-    assert meta['online_score'] is None
+    assert meta['online_score'] == 148.4489
     assert hashlib.sha256(CHAMP.read_bytes()).hexdigest() == CONFIG['champion_sha256']
     path = SUB / meta['path']
     assert hashlib.sha256(path.read_bytes()).hexdigest() == meta['sha256']

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.chuanyu_model_transfer import CHAMP, CONFIG, OUT, SUB, TARGETS, WINDOWS
-from experiments.stage4 import cliff_points
+from experiments.stage4 import ROOT, cliff_points
 
 
 def metrics(actual, pred):
@@ -77,9 +77,15 @@ def export_candidate(predictions, target, model, group, anchor_weight, destinati
         lines.append(','.join(fields))
     path = destination / f'{target}_{model}_{group}_w{round(100*(1-anchor_weight))}.csv'
     path.write_bytes(('\n'.join(lines) + '\n').encode('ascii'))
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    ledger = json.loads((ROOT / 'results/submissions/online_submissions.json').read_text(encoding='utf-8'))
+    scores = {entry['online']['score'] for entry in ledger['submissions']
+              if entry.get('csv_sha256') == digest and entry['online']['status'] == 'submitted'}
+    if len(scores) > 1:
+        raise ValueError(f'Conflicting submitted scores for {digest}')
     return dict(target=target, model=model, features=group,
                 anchor_weight=anchor_weight, path=path.name,
-                sha256=hashlib.sha256(path.read_bytes()).hexdigest(), online_score=None)
+                sha256=digest, online_score=next(iter(scores), None))
 
 
 def main():

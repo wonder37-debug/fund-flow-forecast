@@ -133,6 +133,16 @@ def test_generalization_artifacts_round1_archive_and_round2_surgical_alignment()
     assert by_id["ctrl1_p_only_ridge5P_s52R"]["online"]["score"] == 149.6935
     assert by_id["ctrl2_r_only_chP_gen1R"]["online"]["score"] == 150.2156
 
+    mech1 = by_id["mech1_chP_s52R_weekdayHolidayCal"]
+    mech3 = by_id["mech3_chP_T1cutoff_s52R_orig"]
+    assert ledger["champion_submission_id"] == mech1["id"]
+    assert mech1["online"]["score"] == 156.8797 and mech3["online"]["score"] == 151.7936
+    assert mech1["csv_sha256"] == "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f"
+    assert hashlib.sha256((ROOT / mech1["csv_path"]).read_bytes()).hexdigest() == mech1["csv_sha256"]
+    inferred, = (r for r in ledger["derived_scores_without_submission"] if r["id"].startswith("mech2_"))
+    assert inferred["id"] not in by_id and inferred["theoretical_score"] == 154.5629
+    assert round(mech1["online"]["score"] + mech3["online"]["score"] - 154.1104, 4) == inferred["theoretical_score"]
+
     expected_windows = fold_windows()
     expected_folds = set(expected_windows.keys())
 
