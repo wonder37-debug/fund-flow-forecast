@@ -144,6 +144,31 @@ def plot(curves, scores, out):
     plt.close(fig)
 
 
+def selection_sensitivity(curves, choices, design):
+    """Rank the already frozen checkpoint with each development month omitted."""
+    rows = []
+    eligible = curves[curves.stage.eq("screen") & curves.step.isin(design["checks"])]
+    for choice in choices.itertuples():
+        configs = [c["name"] for c in design["configs"] if c["family"] == choice.family]
+        loss = {"purchase": "valid_p", "redeem": "valid_r"}[choice.target]
+        for omitted in design["dev"]:
+            subset = eligible[eligible.config.isin(configs) & eligible.issue.ne(omitted)]
+            means = subset.groupby(["config", "step"])[loss].mean()
+            position = int(means.rank(method="min").at[(choice.config, choice.step)])
+            rows.append(
+                {
+                    "target": choice.target,
+                    "family": choice.family,
+                    "omitted": omitted,
+                    "config": choice.config,
+                    "step": choice.step,
+                    "rank": position,
+                    "pool": len(means),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def pack(args):
     args.out.mkdir(exist_ok=True, parents=True)
     for name in ("design.json", "shortlist.csv"):
@@ -156,6 +181,10 @@ def pack(args):
     screen = frames["curves"].query('stage == "screen"')
     summary = screen.groupby(["config", "step"])[["train_p", "valid_p", "train_r", "valid_r"]].mean()
     summary.to_csv(args.out / "screen_summary.csv")
+    choices = pd.read_csv(args.runs / "shortlist.csv")
+    design = json.loads((args.runs / "design.json").read_text())
+    sensitivity = selection_sensitivity(frames["curves"], choices, design)
+    sensitivity.to_csv(args.out / "selection_sensitivity.csv", index=False)
     for row in frames["weights"].itertuples():
         if hashlib.sha256((args.weights / row.file).read_bytes()).hexdigest() != row.sha256:
             raise ValueError(f"Changed checkpoint: {row.file}")
