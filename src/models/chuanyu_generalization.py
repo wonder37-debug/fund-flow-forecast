@@ -1,13 +1,17 @@
 """Generalization-focused statistical models and regime-aware evaluation for fund flow forecasting.
 
-Preserves verified mechanisms of Chuanyu Purchase (macro level + holiday structure)
-and Stage 5.2 Redeem (outlier resilience + calibrated level) via:
-1. Level-preserving additive Ridge regularization for Purchase (taming P24 collinearity).
-2. Redeem outlier downweighting (both explicit June-2014 downweighting and
-   data-driven causal top-quantile downweighting for single-factor ablation).
-3. Causal Level-Shape Decoupled Ensembling (preserving verified macro level while
-   combining unit-normalized calendar/holiday shapes).
-4. Regime-Aware Evaluation with Pure Shape Score, 2D Independent (delta_P, delta_R)
+Preserves verified mechanisms of Chuanyu Purchase (macro level + sharp holiday/workday
+structure) and Stage 5.2 Redeem (month-end day-of-month profile + outlier resilience) via:
+1. Round 1 (archived with online verification): level-preserving additive Ridge (P),
+   June-2014 / causal Q90 outlier downweighting (R), and Level-Shape decoupled blending.
+2. Round 2 (financial-mechanism surgical upgrades after Ctrl1=149.69 / Ctrl2=150.22):
+   - `predict_chuanyu_t1_cutoff_p`: adds 1 single Yu'e Bao T+1 interest-cutoff feature
+     (`is_t1_before_holiday`, verified across 6/6 historical holidays) to Chuanyu OLS P
+     without L2 shrinkage of rare holiday/workday-distance coefficients.
+   - `apply_causal_weekday_holiday_calibration_r`: strictly causal statutory
+     weekday-holiday ratio calibration on Stage 5.2 R (fixes 4/6 zero-score historical
+     holiday days while leaving all non-holiday days 100% untouched).
+3. Regime-Aware Evaluation with Pure Shape Score, 2D Independent (delta_P, delta_R)
    Level-Shift Stress Testing, and purely causal pre-cutoff macro drift diagnostics.
 
 Monetary unit convention (consistent with docs/data_dictionary.md & docs/eda_report.md):
@@ -24,6 +28,7 @@ from sklearn.preprocessing import StandardScaler
 
 from experiments.stage4 import cliff_points, summarize_fold
 from src.models.chuanyu_reconstructed import (
+    HOLIDAY_SPANS_2014,
     P_COL,
     PURCHASE_FEATURES_24,
     R_COL,
@@ -33,6 +38,103 @@ from src.models.chuanyu_reconstructed import (
 
 DEFAULT_STRESS_SHIFTS: tuple[float, ...] = (-0.08, -0.04, 0.0, 0.04, 0.08)
 FEN_PER_MILLION_YUAN: float = 1e8
+
+
+def _holiday_date_set() -> set[pd.Timestamp]:
+    hol: set[pd.Timestamp] = set()
+    for a, b in HOLIDAY_SPANS_2014:
+        hol.update(pd.date_range(a, b))
+    return hol
+
+
+def predict_chuanyu_t1_cutoff_p(
+    daily_df: pd.DataFrame,
+    *,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    include_t2: bool = False,
+    feature_start: str = "2014-03-31",
+    train_start: str = "2014-04-01",
+) -> np.ndarray:
+    """Chuanyu OLS Purchase augmented with Yu'e Bao T+1 holiday interest-cutoff indicator(s).
+
+    Under Yu'e Bao's T+1 confirmation rule (15:00 cutoff), purchases made on T-1 before
+    a statutory holiday start earn zero interest during the holiday (drop observed across
+    6/6 historical holidays in 2013–2014). Uses unshrunk OLS so rare holiday/workday-distance
+    coefficients are preserved without Ridge damping.
+    """
+    cutoff_ts = pd.Timestamp(cutoff)
+    pred_idx = pd.DatetimeIndex(pred_dates)
+    d = build_chuanyu_features(
+        daily_df,
+        feature_start=feature_start,
+        cutoff=cutoff_ts,
+        horizon_end=max(pred_idx.max(), pd.Timestamp("2014-10-14")),
+    )
+    h = d["is_holiday"].astype(bool)
+    first_h = h & ~h.shift(1, fill_value=False)
+    d["is_t1_before_holiday"] = first_h.shift(-1, fill_value=False).astype(float)
+    feats = list(PURCHASE_FEATURES_24) + ["is_t1_before_holiday"]
+    if include_t2:
+        d["is_t2_before_holiday"] = first_h.shift(-2, fill_value=False).astype(float)
+        feats.append("is_t2_before_holiday")
+
+    tr = d.loc[train_start:cutoff_ts].dropna(subset=[P_COL])
+    te = d.loc[pred_idx]
+    model = LinearRegression()
+    model.fit(tr[feats].astype(float).to_numpy(), tr[P_COL].to_numpy(dtype=float))
+    return np.maximum(model.predict(te[feats].astype(float).to_numpy()), 1.0)
+
+
+def apply_causal_weekday_holiday_calibration_r(
+    daily_df: pd.DataFrame,
+    *,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    base_redeem_pred: np.ndarray,
+    blend_alpha: float = 0.75,
+    only_weekday_holiday: bool = True,
+    train_start: str = "2014-04-01",
+) -> np.ndarray:
+    """Strictly causal statutory holiday calibration for Stage 5.2 Redeem.
+
+    Stage 5.2 R (Gemini V1 R) systematically over-predicts statutory holidays falling on
+    weekdays (e.g., 2014-05-01 Thu +79%, 2014-05-02 Fri +77%, 2014-06-02 Mon +34% -> 0 pts)
+    because its holiday factor only partially suppresses the weekday peak. Using ONLY
+    observed statutory holiday days in [train_start, cutoff], estimates the median ratio
+    (actual_redeem / pre_28d_mean) and blends base predictions toward that causal benchmark
+    ONLY on target statutory holiday days (leaving all non-holiday days 100% untouched).
+    """
+    cutoff_ts = pd.Timestamp(cutoff)
+    pred_idx = pd.DatetimeIndex(pred_dates)
+    out = np.asarray(base_redeem_pred, dtype=float).copy()
+    hol_dates = _holiday_date_set()
+
+    hist_hol = [
+        d for d in sorted(hol_dates)
+        if pd.Timestamp(train_start) <= d <= cutoff_ts and d in daily_df.index
+    ]
+    if not hist_hol or blend_alpha <= 0.0:
+        return out
+
+    ratios = []
+    for hd in hist_hol:
+        pre28 = float(daily_df.loc[hd - pd.Timedelta(days=28) : hd - pd.Timedelta(days=1), R_COL].mean())
+        if pre28 > 0.0:
+            ratios.append(float(daily_df.loc[hd, R_COL]) / pre28)
+    if not ratios:
+        return out
+
+    med_ratio = float(np.median(ratios))
+    pre28_cut = float(daily_df.loc[cutoff_ts - pd.Timedelta(days=27) : cutoff_ts, R_COL].mean())
+    target_hol_val = med_ratio * pre28_cut
+
+    for i, dt in enumerate(pred_idx):
+        if dt in hol_dates:
+            if only_weekday_holiday and dt.dayofweek >= 5:
+                continue
+            out[i] = (1.0 - blend_alpha) * out[i] + blend_alpha * target_hol_val
+    return np.maximum(out, 1.0)
 
 
 def predict_chuanyu_ridge_p(
@@ -203,13 +305,7 @@ def causal_macro_level_diagnostic(
     recent_days: int = 28,
     tolerance: float = 0.08,
 ) -> dict[str, float | bool]:
-    """Purely causal pre-cutoff macro drift diagnostic (no post-hoc hardcoded September range).
-
-    Computes a transparent reference envelope from strictly <= cutoff history:
-        [min(apr_to_cutoff_mean, recent_28d_mean) * (1 - tolerance),
-         max(apr_to_cutoff_mean, recent_28d_mean) * (1 + tolerance)]
-    and reports whether the horizon forecast mean stays within this causal envelope.
-    """
+    """Purely causal pre-cutoff macro drift diagnostic (no post-hoc hardcoded September range)."""
     cutoff_ts = pd.Timestamp(cutoff)
     hist = daily_df.loc[train_start:cutoff_ts].dropna(subset=[P_COL, R_COL])
     recent = hist.tail(recent_days)
@@ -292,12 +388,7 @@ def evaluate_joint_regime_aware(
     *,
     shifts: Sequence[float] = DEFAULT_STRESS_SHIFTS,
 ) -> tuple[dict[str, float], pd.DataFrame]:
-    """Evaluate joint (Purchase, Redeem) predictions with 2D independent (delta_P, delta_R) stress grid.
-
-    Evaluates all len(shifts) x len(shifts) independent combinations of Purchase and Redeem
-    macro level shifts (e.g., 5x5 = 25 pairs including opposite-sign shocks such as
-    (+8%, -8%) and (-8%, +8%)), rather than assuming delta_P == delta_R.
-    """
+    """Evaluate joint (Purchase, Redeem) predictions with 2D independent (delta_P, delta_R) stress grid."""
     ap_all = np.asarray(actual_p, dtype=float)
     ar_all = np.asarray(actual_r, dtype=float)
     pp_all = np.maximum(np.asarray(pred_p, dtype=float), 1.0)

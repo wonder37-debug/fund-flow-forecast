@@ -67,7 +67,7 @@
       },
       "online": {
         "status": "submitted",
-        "score": 112.4350,
+        "score": 112.435,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -127,7 +127,7 @@
       "artifact_location": "local_archive",
       "online": {
         "status": "submitted",
-        "score": 133.7200,
+        "score": 133.72,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -568,7 +568,7 @@
       },
       "online": {
         "status": "submitted",
-        "score": 136.4950,
+        "score": 136.495,
         "score_source": "user_reported",
         "submitted_at": null,
         "leaderboard": null
@@ -722,6 +722,50 @@
         "leaderboard": null
       },
       "csv_sha256": "a43338189dacd3bba11b4a128c108863fb745e8718a3529d7127144adcac90b0"
+    },
+    {
+      "id": "ctrl1_p_only_ridge5P_s52R",
+      "model": "chuanyu_ridge5_p_stage52_r",
+      "submitted_filename": "ctrl1_p_only_ridge5P_s52R.csv",
+      "csv_path": "results/submissions/chuanyu_generalization/ctrl1_p_only_ridge5P_s52R.csv",
+      "csv_sha256": "ba81436b2b1564ecfb126a2cae93f2958eff312d279ec052523c1d51dccc10e8",
+      "code_commit": "8daa718",
+      "artifact_commit": "8daa718",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "raw_11f": 146.72,
+        "aug_holdout_cliff": 166.85,
+        "note": "PR #23 Round-1 controlled Purchase-only test (Ridge alpha=5 P + Stage 5.2 R). Online 149.6935 (-4.4169 total; -9.815 on Purchase vs 154.1104 champion) proved L2 shrinkage damages rare holiday/workday-distance OLS coefficients on Sep 6 & Sep 27-30."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 149.6935,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "ctrl2_r_only_chP_gen1R",
+      "model": "chuanyu_ols_p_blend_s52_june_deweight_r",
+      "submitted_filename": "ctrl2_r_only_chP_gen1R.csv",
+      "csv_path": "results/submissions/chuanyu_generalization/ctrl2_r_only_chP_gen1R.csv",
+      "csv_sha256": "49621ac2a6e27731e92f589d7ee454660a800c8b4f0f1ee1584e5a9bce3718cf",
+      "code_commit": "8daa718",
+      "artifact_commit": "8daa718",
+      "offline": {
+        "metric": "hard_cliff_exponential_proxy_300",
+        "raw_11f": 148.63,
+        "aug_holdout_cliff": 166.51,
+        "note": "PR #23 Round-1 controlled Redeem-only test (Chuanyu OLS P + 0.60 Stage 5.2 R + 0.40 June-deweighted Chuanyu Ridge10 R). Online 150.2156 (-3.8948 total; -7.081 on Redeem vs 154.1104 champion) proved mixing Chuanyu R into ordinary/month-end days hurts Stage 5.2 R's superior day-of-month profile."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 150.2156,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
