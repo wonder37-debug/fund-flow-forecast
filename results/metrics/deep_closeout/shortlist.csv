@@ -1,5 +1,0 @@
-target,family,config,step,dev
-purchase,inverted,inverted_separate,80,0.19722339759270346
-purchase,mlp,mlp_long,80,0.1974800477425257
-redeem,inverted,inverted_long,800,0.3697196394205093
-redeem,mlp,mlp_wide,80,0.34719904015461606

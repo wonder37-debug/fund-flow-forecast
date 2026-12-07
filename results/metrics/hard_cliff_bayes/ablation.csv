@@ -1,9 +1,0 @@
-model,parent,group,delta_selection_cliff,delta_aug_month,delta_month_mean,delta_weekly_mean,delta_zero_days_11f
-ledger_m2e_bayes_var,ledger_m2e_raw,b1_bayes_var,2.8358,3.4277,3.6609,3.5729,-12
-ledger_m2e_bayes_full,ledger_m2e_raw,b1_bayes_full,0.9154,-2.2743,1.0921,0.9590,-13
-itransformer_bayes_var,itransformer_raw,b1_bayes_var,-0.9462,5.0642,0.5380,0.9312,-8
-itransformer_bayes_full,itransformer_raw,b1_bayes_full,-0.6778,1.2869,1.0138,-2.9001,5
-b2_lgbm_l2,ledger_m2e_raw,b2_loss_ablation,-4.1993,-10.1814,-7.0319,-9.1379,8
-b2_lgbm_l1,b2_lgbm_l2,b2_loss_ablation,2.1807,-11.0010,-0.2929,-2.3701,-3
-b2_lgbm_hard_cliff,b2_lgbm_l1,b2_loss_ablation,1.3942,10.3462,2.5271,7.0846,-15
-b2_lgbm_hard_cliff_bayes,b2_lgbm_hard_cliff,b2_combined,1.6340,-1.9490,2.2409,1.0206,-3

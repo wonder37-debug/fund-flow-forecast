@@ -1,5 +1,0 @@
-{
- "base":{"hidden":80,"lookback":28,"history":224,"dropout":0.18,"lr":0.0003,"epochs":40,"patience":8,"batch":12,"strength":0.16,"recent":0.65,"refit":true,"condition":true,"grain":"fine","full":true},
- "candidates":{"recent_refit":{},"raw_anchor":{"recent":0},"no_refit":{"refit":false},"no_condition":{"condition":false},"tight":{"strength":0.06},"wide":{"hidden":184},"long":{"lookback":56,"history":300},"coarse":{"grain":"coarse"},"deep_budget":{"hidden":128,"epochs":96,"patience":16,"lr":0.00015}},
- "seeds":[42,1024,2024,71,313]
-}

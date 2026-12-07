@@ -1,63 +1,6 @@
-# 原始竞赛数据与本地数据产物
-/Purchase Redemption Data/
-/data/raw/
-user_balance_table.csv
-user_profile_table.csv
-mfd_day_share_interest.csv
-mfd_bank_shibor.csv
-comp_predict_table.csv
-/data/cache/
-/data/interim/
-/data/processed/
-/2.资金流入流出预测_实践指导书.pdf
-/ml_report.tex
-*.parquet
-
-# 本地 Gemini 归档与备份
-/tianchi_fund_flow_archive/
-/local-backups/tianchi-fund-flow/
-
-# 模型权重与训练检查点
-/checkpoints/
-*.ckpt
-*.pt
-*.pth
-*.safetensors
-*.onnx
-
-# Python 环境与缓存
-.venv/
-venv/
+/data/
+/outputs/
+/.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-.coverage
-htmlcov/
-*.egg-info/
-/build/
-/dist/
-
-# IDE 与系统本地文件
-.idea/
-.vscode/
-.vs/
-.DS_Store
-Thumbs.db
-
-# 本地凭据与环境变量
-.env
-.env.*
-!.env.example
-.envrc
-.netrc
-.pypirc
-.aws/
-credentials.json
-secrets.json
-*.pem
-*.key
-*.p12
-*.pfx

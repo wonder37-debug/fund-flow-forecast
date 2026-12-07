@@ -1,6 +1,0 @@
-{
-  "default": {"groups":"total","business":false,"hierarchy":false,"side":"both","lookback":28,"history":240,"hidden":40,"dropout":0.12,"loss":"huber","residual":false,"full":true,"aggregate_weight":0.35},
-  "screen": {"total":{},"coarse":{"groups":"coarse"},"fine":{"groups":"fine"},"business":{"groups":"coarse","business":true},"residual":{"groups":"coarse","residual":true},"tree":{"groups":"coarse","hierarchy":true}},
-  "ablate": {"capacity200":{"hidden":80},"capacity500":{"hidden":128},"capacity1000":{"hidden":184},"short":{"lookback":14},"long_history":{"history":365},"target_only":{"full":false},"strong_dropout":{"dropout":0.35},"mse":{"loss":"mse"},"relative":{"loss":"relative"},"cliff":{"loss":"cliff"},"independent":{"side":"independent","business":false},"group_only":{"aggregate_weight":0}},
-  "seeds":[42,1024,2024],"epochs":9,"patience":3,"batch":6,"updates":4,"stride":3,"lr":0.001
-}

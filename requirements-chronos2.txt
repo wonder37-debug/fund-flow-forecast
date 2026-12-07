@@ -1,7 +1,0 @@
-# Standalone dependencies for Stage 6.2 Chronos-2 experiments (not required by core CI)
--r requirements-stage3.txt
-chronos-forecasting==2.3.2
-torch>=2.5.0
-transformers>=4.48.0
-huggingface-hub>=0.25.0
-safetensors>=0.4.0

@@ -1,6 +1,0 @@
-{
-  "defaults": {"grain":"fine","stable":true,"mode":"hierarchical","anchor":"periodic","amount_weight":true,"total_weight":2.0,"bound":0.28,"lookback":28,"full":true,"hidden":64,"dropout":0.12,"decay":0.01,"lr":0.0005,"epochs":24,"patience":6,"history":300,"batch":12,"loss":"huber"},
-  "structure": {"fine_joint":{},"old_cohorts":{"stable":false},"unweighted":{"amount_weight":false},"local_only":{"mode":"bottom","total_weight":0,"amount_weight":false},"bottom":{"mode":"bottom"},"coarse":{"grain":"coarse"},"total":{"grain":"total"},"level":{"anchor":"level"},"larger_residual":{"bound":0.65}},
-  "tune": {"small":{"hidden":40},"medium":{"hidden":128},"large":{"hidden":184},"xl":{"hidden":400},"slow":{"lr":0.00015},"fast":{"lr":0.0015},"regularized":{"dropout":0.30,"decay":0.05},"short":{"lookback":14},"long":{"lookback":56},"lean":{"full":false},"relative":{"loss":"relative"},"long_fit":{"epochs":64,"patience":12}},
-  "promoted":2,"seeds":[42,1024,2024,71,313],"min_epochs":6,"stride":2
-}

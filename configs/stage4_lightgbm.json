@@ -1,6 +1,0 @@
-{
-  "min_child_samples": 12,
-  "max_depth": 3,
-  "num_leaves": 7,
-  "colsample_bytree": 0.8
-}

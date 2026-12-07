@@ -1,3 +1,0 @@
--r requirements-stage3.txt
-catboost==1.2.8
-torch==2.8.0

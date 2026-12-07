@@ -1,9 +1,0 @@
-model,parent,group,delta_selection_cliff,delta_aug_month,delta_month_mean,delta_weekly_mean,delta_zero_days_11f
-ens_equal_model,member_stage52_hybrid,ensemble_vs_s52,3.5917,-2.0746,3.1785,0.0756,9
-ens_equal_family,ens_equal_model,family_weighting,-1.3496,-0.8947,-1.0628,0.2851,-1
-ens_stage52_anchored,member_stage52_hybrid,ensemble_vs_s52,1.8292,-2.0203,2.3887,-0.1877,7
-ens_reg_opt_chrono_oos,ens_equal_family,chrono_oos_opt,0.4375,-3.4185,-0.0168,-3.3993,10
-ens_special_route,ens_equal_model,special_day_routing,-1.0603,0.0000,-1.5904,0.0000,1
-ens_bayes_var_linear,ens_equal_model,bayes_linear_decoder,0.8130,-0.3068,0.9035,1.9742,1
-ens_bayes_var_exp,ens_equal_model,bayes_exp_decoder,1.4042,-0.8887,0.9082,3.2065,-1
-ens_special_route_bayes_exp,ens_special_route,bayes_exp_on_routed,2.0459,-0.7897,1.7098,3.4062,-4
