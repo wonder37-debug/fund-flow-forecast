@@ -3,11 +3,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 import pandas as pd
 
-from experiments.stage4 import cliff_points
+from experiments.stage4 import ROOT, cliff_points
 from src.features.calendar import build_calendar
 
 TARGETS = ("purchase", "redeem")
@@ -16,6 +17,33 @@ WEIGHT = .10
 ARCH = ["inverted", "long", "targets", "no_macro", "calendar_only", "mae", "patch", "mlp"]
 DEVELOPMENT = ["month_2014-05", "month_2014-06", "month_2014-07"]
 AUGUST = "month_2014-08"
+PROTECTION = ["is_holiday", "is_makeup_workday", "is_pre_holiday", "is_post_holiday"]
+FROZEN_METRICS = ROOT / "results/metrics"
+
+
+def check_report_destination(path):
+    if path.resolve().is_relative_to(FROZEN_METRICS.resolve()):
+        raise ValueError(f"Choose a scratch directory outside the frozen metrics archive: {path}")
+
+
+def save_candidate(path, csv_text):
+    """Update the ephemeral candidate while protecting any scored release."""
+    ledger = json.loads((ROOT / "results/submissions/online_submissions.json").read_text(encoding="utf8"))
+    for entry in ledger["submissions"]:
+        if entry.get("csv_path") and path.resolve() == (ROOT / entry["csv_path"]).resolve():
+            raise ValueError(f"Candidate destination is a historical submission: {path}")
+    if csv_text is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.parent.mkdir(exist_ok=True, parents=True)
+        with NamedTemporaryFile(mode="w", encoding="ascii", newline="", dir=path.parent, delete=False) as stream:
+            staged = Path(stream.name)
+            try:
+                stream.write(csv_text)
+                stream.close()
+                staged.replace(path)
+            finally:
+                staged.unlink(missing_ok=True)
 
 
 def reference():
@@ -94,13 +122,19 @@ def decide(scores):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=Path("results/metrics/final_deep"))
+    parser.add_argument("--runs", type=Path, help="Directory with the archived per-model runs")
+    parser.add_argument("--out", type=Path, default=Path("data/cache/final_deep_report"))
     parser.add_argument("--sub", type=Path, default=Path("results/submissions/final_deep"))
     args = parser.parse_args()
+    check_report_destination(args.out)
+    # Keep the original single-directory workflow for scratch archives.
+    runs = args.runs or (args.out if (args.out / "daily_inverted.csv").is_file()
+                         else FROZEN_METRICS / "final_deep")
     ref = reference()
-    forecasts, seeds = load_runs(args.out, ref)
+    forecasts, seeds = load_runs(runs, ref)
+    args.out.mkdir(parents=True, exist_ok=True)
     cal = build_calendar("2014-05-01", "2014-09-30").set_index("report_date")
-    protected_dates = cal.is_holiday | cal.is_makeup_workday | cal.is_pre_holiday | cal.is_post_holiday
+    protected_dates = cal[PROTECTION].any(axis=1)
     protected = pd.Series(protected_dates.loc[ref.index.get_level_values("date")].values, index=ref.index)
     base = ref[list(TARGETS)]
     mixes = {"mix_"+key: (base*(1-WEIGHT)+pred*WEIGHT).where(~protected, base, axis=0)
@@ -113,9 +147,10 @@ def main():
     for target, choice in choices.items():
         if choice["nominate"]:
             chosen[target] = mixes[choice["best"]][target]
+    candidate = None
     if any(c["nominate"] for c in choices.values()):
-        args.sub.mkdir(exist_ok=True, parents=True)
-        chosen.loc["september"].to_csv(args.sub/"selected.csv", header=False, date_format="%Y%m%d")
+        candidate = chosen.loc["september"].to_csv(header=False, date_format="%Y%m%d")
+    save_candidate(args.sub / "selected.csv", candidate)
     report = {"mech1": base, **forecasts, **mixes, "selected": chosen}
     pd.concat(report, names=["model"]).join(ref[["purchase_actual", "redeem_actual"]]).to_csv(args.out/"ensemble_daily.csv")
     import matplotlib.pyplot as plt

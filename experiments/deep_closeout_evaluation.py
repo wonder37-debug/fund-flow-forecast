@@ -8,7 +8,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from experiments.final_deep_evaluation import MECH, TARGETS, metrics, reference
+from experiments.final_deep_evaluation import (
+    MECH, PROTECTION, TARGETS, check_report_destination, metrics, reference, save_candidate,
+)
+from experiments.final_deep_replay import forecast_groups
 from src.features.calendar import build_calendar
 
 MONTHS = ["month_2014-07", "month_2014-08"]
@@ -72,7 +75,7 @@ def evaluate(daily, chosen, out):
     for seed in SEEDS:
         pred[f"seed_{seed}"] = (by_seed["mlp", seed] + by_seed["inverted", seed]) / 2
     cal = build_calendar("2014-05-01", "2014-09-30").set_index("report_date")
-    protected = cal[["is_holiday", "is_makeup_workday", "is_pre_holiday", "is_post_holiday"]].any(axis=1)
+    protected = cal[PROTECTION].any(axis=1)
     protected = pd.Series(protected.loc[idx.get_level_values("date")].values, index=idx)
     mixes = {
         "mix_" + k: (0.9 * base + 0.1 * v).where(~protected, base, axis=0)
@@ -169,15 +172,30 @@ def selection_sensitivity(curves, choices, design):
     return pd.DataFrame(rows)
 
 
-def pack(args):
-    args.out.mkdir(exist_ok=True, parents=True)
-    for name in ("design.json", "shortlist.csv"):
-        (args.out / name).write_bytes((args.runs / name).read_bytes())
+def read_runs(runs):
     frames = {}
     for kind in ("weights", "curves", "daily"):
-        pieces = sorted(args.runs.glob(f"*_{kind}.csv"))
+        pieces = sorted(
+            path for stage in ("confirm", "screen") for path in runs.glob(f"{stage}_*_{kind}.csv")
+        )
         frames[kind] = pd.concat([pd.read_csv(p) for p in pieces], ignore_index=True)
-        frames[kind].to_csv(args.out / f"{kind}.csv", index=False)
+    return frames
+
+
+def pack(args):
+    check_report_destination(args.out)
+    frames = read_runs(args.runs)
+    keys = ["config", "stage", "seed", "issue", "step"]
+    forecast_groups(frames["weights"], frames["daily"], keys, "file", "deep_closeout")
+    for row in frames["weights"].itertuples():
+        if hashlib.sha256((args.weights / row.file).read_bytes()).hexdigest() != row.sha256:
+            raise ValueError(f"Changed checkpoint: {row.file}")
+    args.out.mkdir(exist_ok=True, parents=True)
+    if args.out.resolve() != args.runs.resolve():
+        for name in ("design.json", "shortlist.csv"):
+            (args.out / name).write_bytes((args.runs / name).read_bytes())
+    for kind, frame in frames.items():
+        frame.to_csv(args.out / f"{kind}.csv", index=False)
     screen = frames["curves"].query('stage == "screen"')
     summary = screen.groupby(["config", "step"])[["train_p", "valid_p", "train_r", "valid_r"]].mean()
     summary.to_csv(args.out / "screen_summary.csv")
@@ -185,13 +203,11 @@ def pack(args):
     design = json.loads((args.runs / "design.json").read_text())
     sensitivity = selection_sensitivity(frames["curves"], choices, design)
     sensitivity.to_csv(args.out / "selection_sensitivity.csv", index=False)
-    for row in frames["weights"].itertuples():
-        if hashlib.sha256((args.weights / row.file).read_bytes()).hexdigest() != row.sha256:
-            raise ValueError(f"Changed checkpoint: {row.file}")
     frames["daily"]["date"] = pd.to_datetime(frames["daily"].date)
     decision, candidate, protected = evaluate(
         frames["daily"], pd.read_csv(args.out / "shortlist.csv"), args.out
     )
+    csv_text = None
     if any(v["nominate"] for v in decision.values()):
         frozen = pd.read_csv(
             f"results/submissions/chuanyu_generalization/{MECH}.csv", dtype=str, header=None
@@ -202,15 +218,15 @@ def pack(args):
                 frozen.loc[change, i] = (
                     candidate.loc["september", t].to_numpy()[change].round().astype("int64").astype(str)
                 )
-        args.sub.mkdir(exist_ok=True, parents=True)
-        frozen.to_csv(args.sub / "protected_pair.csv", header=False, index=False, lineterminator="\n")
+        csv_text = frozen.to_csv(header=False, index=False, lineterminator="\n")
+    save_candidate(args.sub / "protected_pair.csv", csv_text)
     plot(frames["curves"], pd.read_csv(args.out / "folds.csv"), args.out)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--runs", type=Path, default=Path("data/cache/deep_closeout"))
-    p.add_argument("--out", type=Path, default=Path("results/metrics/deep_closeout"))
+    p.add_argument("--out", type=Path, default=Path("data/cache/deep_closeout_report"))
     p.add_argument("--weights", type=Path, default=Path("checkpoints/deep_closeout"))
     p.add_argument("--sub", type=Path, default=Path("results/submissions/deep_closeout"))
     pack(p.parse_args())

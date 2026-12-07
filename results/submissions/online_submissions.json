@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "champion_submission_id": "mech1_chP_s52R_weekdayHolidayCal",
+  "champion_submission_id": "final_mech1_neural_pair_P10",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -774,6 +774,7 @@
     {
       "id": "mech1_chP_s52R_weekdayHolidayCal",
       "model": "mech1_chP_s52R_weekdayHolidayCal",
+      "formal_name": "CAHE-Base",
       "reproduction_module": "experiments.verify_mech1",
       "changed_date": "2014-09-08",
       "submitted_filename": "mech1_chP_s52R_weekdayHolidayCal.csv",
@@ -826,6 +827,68 @@
         "submitted_at": null,
         "leaderboard": null
       }
+    },
+    {
+      "id": "final_itransformer_5seed",
+      "model": "final_itransformer_5seed",
+      "formal_name": "CP-iTransformer（五种子双目标）",
+      "submitted_filename": "final_itransformer_5seed.csv",
+      "csv_path": "results/submissions/deep_closeout/final_itransformer_5seed.csv",
+      "csv_sha256": "032c4bfac87f271002087715d2a4f9b15ad3d89f1b252e79fb502f30937aa133",
+      "config_path": "results/metrics/deep_closeout/design.json",
+      "shortlist_path": "results/metrics/deep_closeout/shortlist.csv",
+      "forecast_source_path": "results/metrics/deep_closeout/ensemble_daily.csv",
+      "forecast_source_commit": "9a7f508b504e7d04f75cd9c02b4b95d921957384",
+      "reproduction_module": "experiments.verify_cahe",
+      "online": {
+        "status": "submitted",
+        "score": 119.6580,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "final_neural_pair_5seed",
+      "model": "final_neural_pair_5seed",
+      "formal_name": "CP-iTransformer + CP-MLP（五种子双目标等权）",
+      "submitted_filename": "final_neural_pair_5seed.csv",
+      "csv_path": "results/submissions/deep_closeout/final_neural_pair_5seed.csv",
+      "csv_sha256": "11bedbf4b2272ec3c440de26b6b844f6a7be87dd776a8e5828133b0c75470f18",
+      "config_path": "results/metrics/deep_closeout/design.json",
+      "shortlist_path": "results/metrics/deep_closeout/shortlist.csv",
+      "forecast_source_path": "results/metrics/deep_closeout/ensemble_daily.csv",
+      "forecast_source_commit": "9a7f508b504e7d04f75cd9c02b4b95d921957384",
+      "reproduction_module": "experiments.verify_cahe",
+      "online": {
+        "status": "submitted",
+        "score": 116.8634,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "final_mech1_neural_pair_P10",
+      "model": "final_mech1_neural_pair_P10",
+      "formal_name": "CAHE",
+      "submitted_filename": "final_mech1_neural_pair_P10.csv",
+      "csv_path": "results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv",
+      "csv_sha256": "98e645b44519404a2790536519a61a74327971aa92d3b6aae7a2f96fe759138a",
+      "config_path": "results/metrics/deep_closeout/design.json",
+      "shortlist_path": "results/metrics/deep_closeout/shortlist.csv",
+      "forecast_source_path": "results/metrics/deep_closeout/ensemble_daily.csv",
+      "forecast_source_commit": "9a7f508b504e7d04f75cd9c02b4b95d921957384",
+      "reproduction_module": "experiments.verify_cahe",
+      "online": {
+        "status": "submitted",
+        "score": 157.1242,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      },
+      "changed_target": "purchase",
+      "reference_submission_id": "mech1_chP_s52R_weekdayHolidayCal"
     }
   ],
   "model_scores_without_verified_csv": [

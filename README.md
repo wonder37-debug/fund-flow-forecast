@@ -2,21 +2,27 @@
 
 机器学习课程实践项目。以阿里天池竞赛历史交易为基础，预测 2014 年 9 月全体用户每日申购和赎回总额，金额统一使用分。阶段一建立数据、EDA 和基线，阶段二完成统计模型比较并生成两份 9 月预测。
 
-传统机器学习与业务机制研究已阶段冻结。可从[研究总索引与冠军复现](docs/research_closeout.md)查找各阶段模型、消融、线上成绩和负向结果；深度学习专项已完成，见[最终优化、训练曲线与项目收尾](docs/deep_closeout.md)、[首轮 GPU 实验](docs/final_deep.md)及[历史技术交接](docs/deep_learning_handoff.md)。
+项目已完成模型开发与优化。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。
 
 独立的 [ChampionBaseline 实验报告](docs/champion_experiments.md) 汇总了冠军方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。用户报告原统一余额版得分 110.0305；后续[修复实验](docs/champion_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
-## 当前线上冠军
+## 最终线上冠军
 
-**Mech1 用户实测 156.8797**，比上一任冠军高 2.7693 分。只改 2014-09-08 的赎回预测，从 230691098 分调至 166407385.3647713 分；其余 59 个目标金额数值一致。Mech3 实测 151.7936，Mech2 理论 154.5629，未提交。[最新冠军 CSV](results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv) · [机制实验](docs/chuanyu_generalization_research.md)
+**CAHE（Calendar-Aware Heterogeneous Ensemble）实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[最终提交 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
-上任冠军实测 **154.1104**。9 月逐日取原始 Chuanyu OLS 申购与 Stage 5.2 Hybrid 赎回。原始 OLS 为 143.5028，Stage 5.2 为 141.0157，优化版虽有 161.63 的成熟离线代理分，线上仅 120.4943。后文其他阶段的首选均为当时记录。[历史冠军 CSV](results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv) · [成绩台账](results/submissions/online_submissions.json) · [实验记录](docs/chuanyu_optimization_experiments.md)
+| 最新提交方案 | 天池实测分 |
+| --- | ---: |
+| CP-iTransformer，双目标五种子均值 | 119.6580 |
+| CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
+| **CAHE** | **157.1242** |
 
-三项单目标替换均已实测：Ctrl1 申购 149.6935、Ctrl2 赎回 150.2156、LightGBM 申购 148.4489。Gen1 按两列推算为 145.7987，未提交。[离线与线上反转诊断](docs/online_reversal_audit.md) · [Chuanyu 特征迁移实验](docs/chuanyu_model_transfer.md)
+成绩来自用户的天池测评记录。三份原件均已从归档预测逐字节复现。[成绩台账与 SHA256](results/submissions/online_submissions.json)
 
-[特殊日期与跨阶段实验](docs/chuanyu_calendar_residuals.md)覆盖 325 个历史日期。申购在三个确认窗均改善冠军列，但跨阶段和已有候选对照未通过；赎回也未通过，本轮未新增提交文件。
+```powershell
+python -m experiments.verify_cahe --output data/cache/cahe_reproduced
+```
 
-[月末银行卡渠道实验](docs/channel_turnover_holdouts.md)逐月留出 11 个事件。局部修正未改善 Mech1 的四窗平均表现，保留原冠军。
+CP Features 与 CP-OLS 借鉴 ChuanyuXue 的公开方案。项目后续工作包括因果周期率、深度残差模型、五种子复核、WHC 与 CAHE 的日期感知融合。[开源方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [项目复现与技术来源](docs/cahe_final_report.md)
 
 ## 环境与数据
 
@@ -141,7 +147,7 @@ Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的�
 `feature/user-level-behavior-forecast`（PR #17）完成了原始用户明细账本上的严格 PIT 直推多步预测（Two-Part、单阶段 Tweedie）及 Stage 8.1 微观—宏观协同与目标对齐研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
 
 - **Stage 8（用户级交易概率与条件金额建模）**：[实验报告](docs/stage8_user_level_experiments.md) · `src/models/stage8_user_level.py` · `experiments/stage8_user_level.py`（实测 `recommended_blend_s8_tweedie_1stage_both_w25.csv` 真实线上 `139.0858`，未能超越 `141.0157`）
-- **Stage 8.1（用户级 Tweedie 优化与微观—宏观协同预测）**：[实验报告](docs/stage81_micro_macro_experiments.md) · `src/models/stage81_micro_macro.py` · `experiments/stage81_micro_macro.py`（未产生合格挑战者，正式保留 **Stage 5.2 Hybrid `141.0157`** 为唯一已验证线上冠军）
+- **Stage 8.1（用户级 Tweedie 优化与微观—宏观协同预测）**：[实验报告](docs/stage81_micro_macro_experiments.md) · `src/models/stage81_micro_macro.py` · `experiments/stage81_micro_macro.py`（该阶段未产生合格挑战者，沿用当时实测 141.0157 的历史发布）
 
 ## 实验材料
 

@@ -10,6 +10,7 @@ import torch
 
 from experiments.deep_closeout import CONFIG, Network, load_panel
 from experiments.final_deep import CHANNEL
+from experiments.final_deep_replay import forecast_groups
 
 
 @torch.inference_mode()
@@ -17,12 +18,10 @@ def replay(args):
     origins, past, features, anchor, _ = load_panel(args.daily)
     keys = ["config", "stage", "seed", "issue", "step"]
     day = pd.read_csv(args.out / "daily.csv", parse_dates=["date"])
-    if day.duplicated(keys + ["date"]).any():
-        raise ValueError("Duplicate checkpoint/date in the forecast archive")
-    groups = day.groupby(keys)
     weights = pd.read_csv(args.out / "weights.csv")
-    if weights.duplicated(keys).any() or len(weights) != groups.ngroups:
-        raise ValueError("Checkpoint inventory differs from forecast inventory")
+    groups = forecast_groups(weights, day, keys, "file", "deep_closeout")
+    if len(weights) != 768:
+        raise ValueError("Expected 768 frozen checkpoints")
     log = []
     for name, rows in weights.groupby("config"):
         cfg = CONFIG[name]
@@ -44,8 +43,10 @@ def replay(args):
             actual = pred.cpu().numpy()
             np.testing.assert_allclose(actual, ref, rtol=1e-6, atol=0)
             log.append({"file": row.file, "max_relative_error": np.abs(actual / ref - 1).max()})
-    pd.DataFrame(log).to_csv(args.out / "checkpoint_replay.csv", index=False)
-    print(f"{len(log)} CUDA checkpoints reproduced")
+    if args.report is not None:
+        pd.DataFrame(log).to_csv(args.report, index=False, mode="x")
+    print(f"{len(log)} CUDA checkpoints reproduced; max relative error "
+          f"{max(row['max_relative_error'] for row in log):.3g}")
 
 
 if __name__ == "__main__":
@@ -53,4 +54,5 @@ if __name__ == "__main__":
     parser.add_argument("--daily", type=Path, default=Path("data/processed/daily.parquet"))
     parser.add_argument("--weights", type=Path, default=Path("checkpoints/deep_closeout"))
     parser.add_argument("--out", type=Path, default=Path("results/metrics/deep_closeout"))
+    parser.add_argument("--report", type=Path, help="Optional new report path")
     replay(parser.parse_args())
