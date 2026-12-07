@@ -1,0 +1,36 @@
+{
+  "purchase": {
+    "july": 4.546820050038235,
+    "august": 1.7752197872423494,
+    "weekly_mean": 0.8978543113032174,
+    "seed_wins": {
+      "month_2014-07": 5,
+      "month_2014-08": 5
+    },
+    "checks": {
+      "both_months_positive": true,
+      "both_beat_anchor": false,
+      "development_positive": true,
+      "four_seeds_each_month": true,
+      "weekly_positive": true
+    },
+    "nominate": false
+  },
+  "redeem": {
+    "july": -6.500978483840754,
+    "august": -2.92216806250633,
+    "weekly_mean": -6.21418357561073,
+    "seed_wins": {
+      "month_2014-07": 0,
+      "month_2014-08": 0
+    },
+    "checks": {
+      "both_months_positive": false,
+      "both_beat_anchor": false,
+      "development_positive": true,
+      "four_seeds_each_month": false,
+      "weekly_positive": false
+    },
+    "nominate": false
+  }
+}

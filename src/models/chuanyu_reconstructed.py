@@ -173,7 +173,7 @@ def build_chuanyu_features(
         if c not in d.columns:
             d[c] = np.nan
         # Fill NaNs using median of populated values (all computed strictly from <= cutoff labels)
-        med = d[c].median()
+        med = d[c].median() if d[c].notna().any() else np.nan
         d[c] = d[c].fillna(1.0 if pd.isna(med) else med)
 
     return d

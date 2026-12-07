@@ -1,0 +1,112 @@
+{
+  "torch": "2.8.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "python": "3.13.5",
+  "pandas": "2.2.3",
+  "numpy": "2.2.6",
+  "daily_sha256": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+  "seeds": [
+    42,
+    1024,
+    2024
+  ],
+  "configs": [
+    {
+      "name": "inverted",
+      "arch": "inverted",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "full",
+      "future": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "long",
+      "arch": "inverted",
+      "length": 56,
+      "width": 32,
+      "dropout": 0.25,
+      "steps": 120,
+      "lr": 0.002,
+      "history": "full",
+      "future": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "targets",
+      "arch": "inverted",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "targets",
+      "future": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "no_macro",
+      "arch": "inverted",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "business",
+      "future": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "calendar_only",
+      "arch": "inverted",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "full",
+      "future": "calendar",
+      "loss": "huber"
+    },
+    {
+      "name": "mae",
+      "arch": "inverted",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "full",
+      "future": "full",
+      "loss": "mae"
+    },
+    {
+      "name": "patch",
+      "arch": "patch",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "full",
+      "future": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "mlp",
+      "arch": "mlp",
+      "length": 28,
+      "width": 16,
+      "dropout": 0.15,
+      "steps": 80,
+      "lr": 0.002,
+      "history": "full",
+      "future": "full",
+      "loss": "huber"
+    }
+  ]
+}

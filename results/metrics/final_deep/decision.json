@@ -1,0 +1,34 @@
+{
+  "purchase": {
+    "best": "mix_long",
+    "dev": 5.216529552331565,
+    "august": 1.5945005018422478,
+    "weekly": 1.996108550388661,
+    "checks": {
+      "dev_mean_above_one": true,
+      "majority_months": true,
+      "august_gain": true,
+      "worst_month": true,
+      "beats_anchor_dev": true,
+      "beats_anchor_august": false,
+      "weekly_positive": true
+    },
+    "nominate": false
+  },
+  "redeem": {
+    "best": "mix_patch",
+    "dev": 1.8698258350737689,
+    "august": -7.6850513288686955,
+    "weekly": -4.8592720603376405,
+    "checks": {
+      "dev_mean_above_one": true,
+      "majority_months": false,
+      "august_gain": false,
+      "worst_month": false,
+      "beats_anchor_dev": false,
+      "beats_anchor_august": false,
+      "weekly_positive": false
+    },
+    "nominate": false
+  }
+}
