@@ -53,9 +53,9 @@
 
 ## 混合方案补充线上实验
 
-用户报告 9 月实际线上成绩 **141.0157**，较 Stage 5.1（140.9074）提高 **0.1083 分**，较原始 V1（140.6838）提高 **0.3319 分**。已按日期逐行核对实际文件的 30 个申购值与原导出的 `masked_equal_cal.csv` 相同，30 个赎回值与线上原版 V1 文件相同。Stage 5.1 的赎回也沿用原版 V1，因此它与混合文件在 9 月的预测差异集中于申购列。[实际提交 CSV](../results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [SHA256 与列来源台账](../results/submissions/online_submissions.json)
+天池测评记录显示 9 月实际线上成绩 **141.0157**，较 Stage 5.1（140.9074）提高 **0.1083 分**，较原始 V1（140.6838）提高 **0.3319 分**。已按日期逐行核对实际文件的 30 个申购值与原导出的 `masked_equal_cal.csv` 相同，30 个赎回值与线上原版 V1 文件相同。Stage 5.1 的赎回也沿用原版 V1，因此它与混合文件在 9 月的预测差异集中于申购列。[实际提交 CSV](../results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [文件标识 与列来源台账](../results/submissions/online_submissions.json)
 
-实际提交文件 SHA256 为 `28d235bb6a7f19891650b2cdc65783ce3b7bfee7e31816bd1047c53185bc35e9`。历史回放按同一列规则，将每折的 `masked_equal_cal` 申购和 V1 赎回拼接。申购沿用原先截止日可用的自然月残差与固定半幅收缩，逐折核对原发布倍率和两列各自的父模型指标。通过 `python -m experiments.stage52_hybrid` 可从本地数据复现。[11 折分目标结果](../results/metrics/stage52/hybrid_fold_metrics.csv)
+实际提交文件 文件标识 为 `28d235bb6a7f19891650b2cdc65783ce3b7bfee7e31816bd1047c53185bc35e9`。历史回放按同一列规则，将每折的 `masked_equal_cal` 申购和 V1 赎回拼接。申购沿用原先截止日可用的自然月残差与固定半幅收缩，逐折核对原发布倍率和两列各自的父模型指标。通过 `python -m experiments.stage52_hybrid` 可从本地数据复现。[11 折分目标结果](../results/metrics/stage52/hybrid_fold_metrics.csv)
 
 | 窗口 | 目标 | 指数代理 | 线性代理 | MAPE | Bad Day Rate | 金额偏差 |
 |---|---|---:|---:|---:|---:|---:|

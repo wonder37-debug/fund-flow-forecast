@@ -4,9 +4,9 @@
 
 项目已完成模型开发与优化。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。
 
-独立的 [ChampionBaseline 实验报告](docs/champion_experiments.md) 汇总了冠军方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。用户报告原统一余额版得分 110.0305；后续[修复实验](docs/champion_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
+独立的 [ReferenceBaseline 实验报告](docs/reference_experiments.md) 汇总了开源参考方案的数据处理、11 折真实回测、与 Stage 5.2 的同窗对照及两份 9 月预测。天池测评记录显示原统一余额版得分 110.0305；后续[修复实验](docs/reference_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
-## 最终线上冠军
+## 线上评测最高得分
 
 **CAHE（Calendar-Aware Heterogeneous Ensemble）实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[最终提交 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
@@ -16,7 +16,7 @@
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
 | **CAHE** | **157.1242** |
 
-成绩来自用户的天池测评记录。三份原件均已从归档预测逐字节复现。[成绩台账与 SHA256](results/submissions/online_submissions.json)
+成绩来自天池测评记录。三份原件均已从归档预测逐字节复现。[成绩台账](results/submissions/online_submissions.json)
 
 ```powershell
 python -m experiments.verify_cahe --output data/cache/cahe_reproduced
@@ -35,7 +35,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 
 也可以用 `python -m venv .venv` 创建环境，再用 `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` 安装。
 
-运行全量 `pytest` 时使用 CI 同款依赖。阶段 3.5 及后续的真实 Gemini 复现实验另外使用 `requirements-stage35.txt` 和本地原始归档。
+运行全量 `pytest` 时使用 CI 同款依赖。阶段 3.5 及后续的真实 归档融合模型 复现实验另外使用 `requirements-stage35.txt` 和本地原始归档。
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
@@ -67,7 +67,7 @@ $python = '.\.venv\Scripts\python.exe'
 & $python -m experiments.baselines
 ```
 
-数据流水线先在 `data/processed/` 生成 L1 用户明细、L2 群体日序列和 L3 全体用户日序列。EDA 读取本地数据，回测模型只接收训练截止日及以前的日级目标与未来已知日期。默认在 2014 年 4—7 月选型、8 月固定评估，随后生成 30 天的 9 月基线预测。加权 MAPE 与 11 折硬悬崖评分均属于**离线代理指标**，与天池真实线上评分存在口径差异，不代表真实线上表现。
+数据流水线先在 `data/processed/` 生成 L1 用户明细、L2 群体日序列和 L3 全体用户日序列。EDA 读取本地数据，回测模型只接收训练截止日及以前的日级目标与未来已知日期。默认在 2014 年 4—7 月选型、8 月固定评估，随后生成 30 天的 9 月基线预测。加权 MAPE 与 11 折硬悬崖评分均属于**离线代理指标**，与天池评分口径不同。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -103,57 +103,56 @@ uv pip install --python $python -r requirements-stage3.txt
 
 ## 阶段 3.5 预测
 
-阶段 3.5 复现 Gemini V1、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
+阶段 3.5 复现 四模型融合、V2，并在同一前向评估协议下比较赎回水平、双周期、渠道分解与模型融合。两份 9 月预测按 B、A 顺序供天池评测。 [候选 B](results/submissions/stage3.5/phase3_backup_tree50.csv) · [候选 A](results/submissions/stage3.5/phase3_backup_v1_shape.csv) · [研究结果](docs/stage3.5_summary.md)
 
-## Stage 7 自主预测研究
+## Stage 7 预测研究
 
 Stage 5.2 Hybrid 保持线上最高分 **141.0157**。TimesFM 与 Chronos-2 的赎回方案在 27 个历史窗口赢了 25 个，线上得 **132.3999**。续研核对了评分、9 月渠道变化与账户流水，实际检验了账户预测、余额约束、定期交易和节前节后资金转移。长周末候选仅调整 9 月 5、8、9 日的申购和赎回，实测 **134.0828**，低于 Hybrid **6.9329** 分。[续研报告与提交依据](docs/stage7_reassessment.md) · [已评分长周末 CSV](results/submissions/stage7/long_weekend_settlement.csv) · [上一轮扩展](docs/stage7_extension.md) · [首轮研究](docs/stage7_research.md)
 
 ## Stage 8 资金来源与持有时间研究
 
-本轮 Stage 8 续研检验了提前公布的 IPO 日程、入金后的首次转出及全账户余额的持有时间结构。普通日 LIFO 的自然月代理为 157.65，但使用四周前的年龄结构也达到 158.07，修正右删失后首次转出 MAE 改善，但覆盖整月赎回仅 4.22%，保留现有冠军。[研究报告与复现](docs/stage8_funding_research.md)
+本轮 Stage 8 续研检验了提前公布的 IPO 日程、入金后的首次转出及全账户余额的持有时间结构。普通日 LIFO 的自然月代理为 157.65，但使用四周前的年龄结构也达到 158.07，修正右删失后首次转出 MAE 改善，但覆盖整月赎回仅 4.22%，保留现有最高分方案。[研究报告与复现](docs/stage8_funding_research.md)
 
 ## 历史线上成绩对照
 
-下表保留各阶段与当时 Stage 5.2 基线的差值。最新冠军和对应提交见页首。
+下表保留各阶段与当时 Stage 5.2 基线的差值。最新最高分方案和对应提交见页首。
 
-| 阶段 / 模型 | 已评测提交 CSV | 真实线上成绩 | 相对 Stage 5.2 | 结论 |
+| 阶段 / 模型 | 已评测提交 CSV | 天池测评成绩 | 相对 Stage 5.2 | 结论 |
 | --- | --- | ---: | ---: | --- |
 | **Stage 5.2 Hybrid（历史基线）** | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | **141.0157** | **0.0000** | **历史对照** |
 | Stage 5.1 (`purchase_half`) | `results/submissions/stage51/v1_purchase_half.csv` | 140.9074 | -0.1083 | 历史次优 |
-| Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越冠军；归档并停止现有模型融合调参 |
-| Gemini V1 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
-| Stage 8 (`blend_s8_tweedie_1stage_both_w25`) | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 139.0858 | -1.9299 | 未超越冠军；Stage 8.1 未产生合格挑战者，保留 Stage 5.2 |
+| Stage 7.1 (`p_only_itransformer_w10`) | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 140.8667 | -0.1490 | 未超越最高分方案；归档并停止现有模型融合调参 |
+| 四模型融合 | `comp_predict_table.csv`（本地归档） | 140.6838 | -0.3319 | Stage 5.2 赎回底座 |
+| Stage 8 (`blend_s8_tweedie_1stage_both_w25`) | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 139.0858 | -1.9299 | 未超越最高分方案；Stage 8.1 未产生合格挑战者，保留 Stage 5.2 |
 | Stage 4 (`mixed_base_lgbm_leaf12`) | `results/submissions/stage4/mixed_base_lgbm_leaf12.csv` | 136.9298 | -4.0859 | 树模型基线 |
-| Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释冠军信号导致明显退化 |
+| Stage C (`stage52_anchored`) | `results/submissions/stage7/stage52_anchored.csv` | 136.4950 | -4.5207 | 全局 50% 稀释最高分方案信号导致明显退化 |
 | Stage 7 长周末 | `results/submissions/stage7/long_weekend_settlement.csv` | 134.0828 | -6.9329 | 仅三个日期有差异 |
-| Stage 7 赎回组合 | `results/submissions/stage7/timesfm_direct_total_consensus50.csv` | 132.3999 | -8.6158 | 申购与冠军逐分相同 |
+| Stage 7 赎回组合 | `results/submissions/stage7/timesfm_direct_total_consensus50.csv` | 132.3999 | -8.6158 | 申购与最高分方案逐分相同 |
 | Stage 6.5 (`iTransformer` 3-seed) | `results/submissions/itransformer/best.csv` | 125.5343 | -15.4814 | Stage 6 独立模型最高 |
 | Stage 6.1–6.4 独立模型 | `tabpfn_ts` / `ci_prreg` / `chronos2` / `softs` | 112.23 / 104.75 / 99.14 / 97.09 | -28.78 ~ -43.92 | 独立研究归档 |
 
-> **口径声明**：上表仅列出用户实测的**真实线上成绩**。各实验报告中的 11 折离线评分属于**离线代理评分**，多锚点 9 月拟合属于**风险诊断评分**，均不得等同于真实线上预测效果。
 
 ## 阶段 A / B / C / 7.1 研究归档
 
-`feature/ledger-bottom-up`（PR #15）完成了从用户明细账本自底向上建模到异构集成与局部残差修正的系统研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
+`feature/ledger-bottom-up`（PR #15）完成了从用户明细账本自底向上建模到异构集成与局部残差修正的系统研究，已以**研究成果归档**形式合并至 `main`（沿用当时的 Stage 5.2 Hybrid）：
 
 - **Stage A（明细账本拆解、周期用户分群与跨假期倍率）**：[实验报告](docs/ledger_bottom_up_experiments.md) · `src/models/ledger_bottom_up.py` · `experiments/ledger_bottom_up.py`
 - **Stage B（贝叶斯硬悬崖解码与可微硬悬崖 LGBM）**：[实验报告](docs/hard_cliff_bayes_experiments.md) · `src/models/hard_cliff_bayes.py` · `experiments/hard_cliff_bayes.py`
-- **Stage C / Stage 7（分目标异构集成与指数型硬悬崖校准）**：[实验报告](docs/stage7_ensemble_experiments.md) · `experiments/stage7_ensemble.py`（实测 `stage52_anchored.csv` 真实线上 `136.4950`）
-- **Stage 7.1（冠军保留、分目标低权重消融与因果局部修正）**：[实验报告](docs/stage71_local_correction_experiments.md) · `experiments/stage71_local_correction.py`（实测 `recommended_p_only_itransformer_w10.csv` 真实线上 `140.8667`，未超越 `141.0157`，正式停止对现有模型的融合与后处理优化）
+- **Stage C / Stage 7（分目标异构集成与指数型硬悬崖校准）**：[实验报告](docs/stage7_ensemble_experiments.md) · `experiments/stage7_ensemble.py`（实测 `stage52_anchored.csv` 天池测评 `136.4950`）
+- **Stage 7.1（最高分方案保留、分目标低权重消融与因果局部修正）**：[实验报告](docs/stage71_local_correction_experiments.md) · `experiments/stage71_local_correction.py`（实测 `recommended_p_only_itransformer_w10.csv` 天池测评 `140.8667`，未超越 `141.0157`，正式停止对现有模型的融合与后处理优化）
 
 ## 阶段 8 / 8.1 用户级行为建模与微观—宏观协同研究归档
 
-`feature/user-level-behavior-forecast`（PR #17）完成了原始用户明细账本上的严格 PIT 直推多步预测（Two-Part、单阶段 Tweedie）及 Stage 8.1 微观—宏观协同与目标对齐研究，已以**研究成果归档**形式合并至 `main`（不替换 `Stage 5.2 Hybrid` 冠军）：
+`feature/user-level-behavior-forecast`（PR #17）完成了原始用户明细账本上的严格 PIT 直推多步预测（Two-Part、单阶段 Tweedie）及 Stage 8.1 微观—宏观协同与目标对齐研究，已以**研究成果归档**形式合并至 `main`（沿用当时的 Stage 5.2 Hybrid）：
 
-- **Stage 8（用户级交易概率与条件金额建模）**：[实验报告](docs/stage8_user_level_experiments.md) · `src/models/stage8_user_level.py` · `experiments/stage8_user_level.py`（实测 `recommended_blend_s8_tweedie_1stage_both_w25.csv` 真实线上 `139.0858`，未能超越 `141.0157`）
+- **Stage 8（用户级交易概率与条件金额建模）**：[实验报告](docs/stage8_user_level_experiments.md) · `src/models/stage8_user_level.py` · `experiments/stage8_user_level.py`（实测 `recommended_blend_s8_tweedie_1stage_both_w25.csv` 天池测评 `139.0858`，未能超越 `141.0157`）
 - **Stage 8.1（用户级 Tweedie 优化与微观—宏观协同预测）**：[实验报告](docs/stage81_micro_macro_experiments.md) · `src/models/stage81_micro_macro.py` · `experiments/stage81_micro_macro.py`（该阶段未产生合格挑战者，沿用当时实测 141.0157 的历史发布）
 
 ## 实验材料
 
 - [Stage 6.1 TabPFN-TS 独立预测](docs/stage61_experiments.md)
 - [Stage A 明细账本自底向上实验](docs/ledger_bottom_up_experiments.md)、[Stage B 硬悬崖贝叶斯解码实验](docs/hard_cliff_bayes_experiments.md)
-- [Stage C 分目标异构集成实验](docs/stage7_ensemble_experiments.md)、[Stage 7.1 冠军保留与局部修正实验](docs/stage71_local_correction_experiments.md)
+- [Stage C 分目标异构集成实验](docs/stage7_ensemble_experiments.md)、[Stage 7.1 最高分方案保留与局部修正实验](docs/stage71_local_correction_experiments.md)
 - [数据字典](docs/data_dictionary.md)、[数据质量审计](docs/data_audit.md)
 - [EDA 报告](docs/eda_report.md)、[日历口径](docs/calendar.md)
 - [评估协议](docs/evaluation_protocol.md)、[阶段一结果](docs/stage1_summary.md)

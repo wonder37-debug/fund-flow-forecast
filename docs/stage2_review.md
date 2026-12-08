@@ -2,7 +2,7 @@
 
 ## 审查意见和修复
 
-1. **8 月清单完整性。** 原导出接受清单内自带的产物哈希，缺少独立的预期值。正式入口现在从版本管理中的 `configs/stage2_release.json` 取得冻结方案和 8 月清单的 LF SHA256。两者来自先前单独提交的复验记录 `6596238`，运行时不会根据待校验文件生成预期值。通过这两项检查后，再检查候选、配置、源码、日历、环境、开发输入及切分，核对 31 日的 8 月训练输入指纹和指标、逐日预测、失败及分组记录。未知模型、重复和缺漏会被拒绝。完整性失败时不创建预测目录。[审查意见](https://github.com/wonder37-debug/fund-flow-forecast/pull/2#discussion_r4719153918)
+1. **8 月清单完整性。** 原导出接受清单内自带的产物哈希，缺少独立的预期值。正式入口现在从版本管理中的 `configs/stage2_release.json` 取得冻结方案和 8 月清单的 LF 文件标识。两者来自先前单独提交的复验记录 `6596238`，运行时不会根据待校验文件生成预期值。通过这两项检查后，再检查候选、配置、源码、日历、环境、开发输入及切分，核对 31 日的 8 月训练输入指纹和指标、逐日预测、失败及分组记录。未知模型、重复和缺漏会被拒绝。完整性失败时不创建预测目录。[审查意见](https://github.com/wonder37-debug/fund-flow-forecast/pull/2#discussion_r4719153918)
 2. **奇数等权样本误报。** 累计权重 `[1, 2, 3, 4, 5]` 的中点为 `2.5`，NumPy `left` 和 `right` 均返回索引 `2`。另发现两个实际数值边界，浮点累计舍入会制造假平分，分半后相加会使极小金额下溢。修复后精确累计二进制浮点可表示的权重，对金额中点只舍入一次。归一化后完全不可表示的微小权重按零处理。新增 14 项测试，统计模型专项共 29 项通过。[审查意见](https://github.com/wonder37-debug/fund-flow-forecast/pull/2#discussion_r4719153983)
 3. **日期和范围。** 阶段二读入后统一日期精度，修复毫秒、微秒 Parquet 时间戳被误判缺日的问题。事件诊断现在在金额校验和指纹计算前限定开发范围。两处均通过针对性合成回归。
 
@@ -16,7 +16,7 @@
 
 ## 导出与后续研究
 
-默认导出使用仓库中已固定的复验清单。独立重跑的清单有自己的版本、耗时和指纹。核验后先在独立记录中固定两个 LF SHA256，再在导出时明确传入。
+默认导出使用仓库中已固定的复验清单。独立重跑的清单有自己的版本、耗时和指纹。核验后先在独立记录中固定两个 LF 文件标识，再在导出时明确传入。
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
@@ -24,7 +24,7 @@ $python = '.\.venv\Scripts\python.exe'
 
 # 下列变量从事先审核的独立记录取得
 & $python -m experiments.stage2_forecast --freeze $freezePath --holdout $holdoutManifestPath `
-  --expected-freeze-sha256 $approvedFreezeSha256 --expected-holdout-sha256 $approvedHoldoutSha256 `
+  --expected-freeze-文件标识 $approvedFreeze文件标识 --expected-holdout-文件标识 $approvedHoldout文件标识 `
   --output-dir data/cache/stage2-independent/september
 ```
 

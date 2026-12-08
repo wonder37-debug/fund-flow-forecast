@@ -2,7 +2,7 @@
 
 ## 1. 研究目标、验证口径与实验边界
 
-本阶段基于最新 `main`（已合并 PR #9 Chronos-2、PR #10 TabPFN-TS、PR #11 CI/PRReg，并纳入 PR #12 SOFTS 11 折基准与真实线上成绩），对 **iTransformer**（Liu et al., *iTransformer: Inverted Transformers Are Effective for Time Series Forecasting*, [ICLR 2024 / arXiv:2310.06625](https://arxiv.org/abs/2310.06625)，官方实现 [thuml/iTransformer](https://github.com/thuml/iTransformer)）开展独立模型研究，并在首轮实验基础上完成了**多随机种子验证（42、1024、2024）**与**保留日历交互的关闭跨目标 Attention 匹配对照**。
+本阶段基于最新 `main`（已合并 PR #9 Chronos-2、PR #10 TabPFN-TS、PR #11 CI/PRReg，并纳入 PR #12 SOFTS 11 折基准与天池测评成绩），对 **iTransformer**（Liu et al., *iTransformer: Inverted Transformers Are Effective for Time Series Forecasting*, [ICLR 2024 / arXiv:2310.06625](https://arxiv.org/abs/2310.06625)，官方实现 [thuml/iTransformer](https://github.com/thuml/iTransformer)）开展独立模型研究，并在首轮实验基础上完成了**多随机种子验证（42、1024、2024）**与**保留日历交互的关闭跨目标 Attention 匹配对照**。
 
 核心口径与边界：
 - **真实训练与可复现**：基于 PyTorch（CPU）在余额宝真实原始数据（`2013-07-01` 至 `2014-08-31`）上逐折点位训练，完整记录每折参数量、有效训练样本数、末轮 loss 与 CPU 耗时（`results/metrics/itransformer/train_log.csv` 及 `multiseed_fold_metrics.csv`）。
@@ -54,7 +54,7 @@
 
 ### 3.2 与全部固定对照的 11 折对比（含修复前后对照）
 
-| 模型 / 固定对照 | 类别 | 参数量 | 11折CPU耗时(s) | 成熟选型分 (`<=07-31`) | 8月 Holdout (`month_08`) | 4月均值 | 7周滚动均值 | 已知真实线上分 |
+| 模型 / 固定对照 | 类别 | 参数量 | 11折CPU耗时(s) | 成熟选型分 (`<=07-31`) | 8月 Holdout (`month_08`) | 4月均值 | 7周滚动均值 | 已知天池测评分 |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | `ref_chronos2` | 固定对照 (PR #9) | — | — | 170.42 | 163.07 | 162.01 | 170.70 | **99.1412** |
 | `ref_stage52_hybrid` | 固定对照 (Stage 5.2) | — | — | 152.56 | **169.36** | **152.57** | 157.61 | **141.0157**（最高） |
@@ -65,8 +65,8 @@
 | `base_periodic_only` | **纯周期统计底座** | 0 | 0.00 | 144.40 | 148.33 | 140.78 | 147.59 | 未提交 |
 | `a4_resid_periodic_nonorm_no_cross_target` (seed=42) | 修复后最优单 seed | 11,583 | 6.59 | 143.87 | 155.93 | 139.00 | 152.10 | — |
 | `a4_resid_periodic_nonorm` (seed=42，修复前入选) | 修复前单 seed 快照 | 11,583 | 7.32 | 143.40 | 155.97 | 138.31 | 152.15 | — |
-| `ref_gemini_v1` | 固定对照 (V1) | — | — | 140.71 | 167.74 | 145.12 | 150.75 | **140.6838** |
-| `ref_champion_repair` | 固定对照 (PR #8) | — | — | 140.43 | 161.39 | 145.60 | 145.66 | 未单独提交 |
+| `ref_four_model_ensemble` | 固定对照 (V1) | — | — | 140.71 | 167.74 | 145.12 | 150.75 | **140.6838** |
+| `ref_reference_repair` | 固定对照 (PR #8) | — | — | 140.43 | 161.39 | 145.60 | 145.66 | 未单独提交 |
 | `ref_softs` | 固定对照 (PR #12) | — | — | 138.07 | 151.86 | 132.28 | 131.14 | **97.0927** |
 | `base_champion_only` | **纯 Champion 底座** | 0 | 0.00 | 137.81 | 146.43 | 137.80 | 135.97 | 未提交 |
 | `ref_champion_orig` | 固定对照 (Champion) | — | — | 134.04 | 152.28 | 135.52 | 139.07 | 未提交 |
@@ -106,7 +106,7 @@
 
 ---
 
-## 5. 结合 14 个真实线上成绩的 2014 年 9 月预测深度审查
+## 5. 结合 14 个天池测评成绩的 2014 年 9 月预测深度审查
 
 | 模型 / 锚点 | 已知线上分 | 9月申购均值 (亿) | 相对 Stage 5.2 | 9月赎回均值 (亿) | 相对 Stage 5.2 | 9月累计净申购 (亿) | `09-08` 中秋周一 P 偏差 | `09-28` 调休周日 R 偏差 |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -137,7 +137,7 @@
    # 一键复现全量单 seed 消融、三 seed 验证（42/1024/2024）、逐日回测、最终选型与 9 月提交文件
    python3 -m experiments.itransformer --raw "Purchase Redemption Data"
    ```
-   已实测从头运行上述单条命令（总耗时 `442.2s`）即可逐比特复现当前最终选型（`a4_resid_periodic_nonorm_no_cross_target`, `3seed_avg`, `selection_cliff=146.80`）及 `results/submissions/itransformer/best.csv`（SHA256 `1377a2c3ab28...`）。
+   已实测从头运行上述单条命令（总耗时 `442.2s`）即可逐比特复现当前最终选型（`a4_resid_periodic_nonorm_no_cross_target`, `3seed_avg`, `selection_cliff=146.80`）及 `results/submissions/itransformer/best.csv`（文件标识 `1377a2c3ab28...`）。
 3. **单 seed vs 多 seed 产出文件清晰区分（保留修复前后完整对照，供 Stage 7 复用）**：
    - 模型与独立锁定依赖：`src/models/itransformer.py`、`requirements-itransformer.txt`
    - 实验入口与测试：`experiments/itransformer.py`、`tests/test_itransformer.py`

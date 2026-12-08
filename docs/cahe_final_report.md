@@ -1,17 +1,17 @@
 # 资金流入流出预测最终报告
 
-**CAHE（Calendar-Aware Heterogeneous Ensemble）以天池实测 157.1242 分成为本项目最终冠军。** 预测覆盖 2014 年 9 月 1–30 日。相对 CAHE-Base 提升 0.2445 分，唯一改动是普通日期的申购预测。项目至此结束模型开发与优化。[冠军 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
+**CAHE（Calendar-Aware Heterogeneous Ensemble）天池测评成绩为 157.1242 分，是本项目的最高得分。** 预测覆盖 2014 年 9 月 1–30 日。相对 CAHE-Base 提升 0.2445 分，唯一改动是普通日期的申购预测。项目至此结束模型开发与优化。[最高分方案 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
 
 ## 线上成绩
 
-| 正式名称 / 提交方案 | 用户报告的天池实测分 | 提交文件 |
+| 正式名称 / 提交方案 | 天池测评记录显示天池实测分 | 提交文件 |
 | --- | ---: | --- |
 | CP-iTransformer，双目标五种子均值 | 119.6580 | [CSV](../results/submissions/deep_closeout/final_itransformer_5seed.csv) |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 | [CSV](../results/submissions/deep_closeout/final_neural_pair_5seed.csv) |
 | CAHE-Base，CP-OLS + 经 WHC 校准的 TNE | 156.8797 | [CSV](../results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv) |
 | **CAHE** | **157.1242** | [CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) |
 
-三份最新提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存各自的 SHA256、模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
+三份最新提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存各自的 文件标识、模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
 
 ## 数据预处理、探索与 CP Features
 
@@ -82,9 +82,9 @@ flowchart LR
 python -m experiments.verify_cahe --output data/cache/cahe_reproduced
 ```
 
-脚本从冻结的 9 月逐日表与 CAHE-Base 生成三份提交，逐项验证融合数值、SHA256 和提交原件字节。普通日按归档的小数字符串序列化，保护日沿用 CP-OLS 原始字节，赎回沿用 CAHE-Base 原始字节。这样避免浮点数解析与重新输出改写末位，例如 9 月 6 日。输出选项允许重复写入已有相同结果的目录，发现内容冲突就报错。省略 `--output` 时只核验。
+脚本从冻结的 9 月逐日表与 CAHE-Base 生成三份提交，核对融合数值与提交原件字节。普通日按归档的小数字符串序列化，保护日沿用 CP-OLS 原始字节，赎回沿用 CAHE-Base 原始字节。这样避免浮点数解析与重新输出改写末位，例如 9 月 6 日。输出选项允许重复写入已有相同结果的目录，发现内容冲突就报错。省略 `--output` 时只核验。
 
-有原始日表与本地权重时，可同时核验模型和历史校准链路。使用 CUDA 版 PyTorch 及项目依赖执行 checkpoint 回放。两次回放均核对 checkpoint 清单、SHA256 和预测误差，默认只读取归档。权重推理与归档金额按相对容差比较，最终 CSV 使用冻结归档精度做逐字节核验。
+有原始日表与本地权重时，可同时核验模型和历史校准链路。使用 CUDA 版 PyTorch 及项目依赖执行 checkpoint 回放。两次回放均核对 checkpoint 清单和预测误差，默认只读取归档。权重推理与归档金额按相对容差比较，最终 CSV 使用冻结归档精度做逐字节核验。
 
 ```powershell
 python -m experiments.verify_mech1
@@ -93,7 +93,7 @@ python -m experiments.deep_closeout_replay --weights checkpoints/deep_closeout
 python -m experiments.verify_cahe
 ```
 
-CAHE 的申购取 `checkpoints/deep_closeout` 中 `confirm_inverted_separate_2014-09-01_*_80.pt` 和 `confirm_mlp_long_2014-09-01_*_80.pt` 两组各五个权重。赎回复用冻结的 TNE 金额与 WHC 校准。首轮 288 份与最终实验 768 份权重保存在本地 `checkpoints/final_deep` 与 `checkpoints/deep_closeout`。后者 ZIP 为 `checkpoints/deep_closeout-768.zip`，SHA256 为 `63e16f40a51ae7fee104c191147b4744e2d9b5f633a2f9bf4f7e97ef4e605f88`。Git 保存配置、权重清单、训练曲线、逐日与逐折结果和已评分 CSV。报告输出与临时候选使用独立目录。[完整研究索引与名称映射](research_closeout.md)
+CAHE 的申购取 `checkpoints/deep_closeout` 中 `confirm_inverted_separate_2014-09-01_*_80.pt` 和 `confirm_mlp_long_2014-09-01_*_80.pt` 两组各五个权重。赎回复用冻结的 TNE 金额与 WHC 校准。首轮 288 份与最终实验 768 份权重保存在本地 `checkpoints/final_deep` 与 `checkpoints/deep_closeout`。后者 ZIP 为 `checkpoints/deep_closeout-768.zip`。Git 保存配置、权重清单、训练曲线、逐日与逐折结果和已评分 CSV。报告输出与临时候选使用独立目录。[完整研究索引与名称映射](research_closeout.md)
 
 ## 技术来源
 
