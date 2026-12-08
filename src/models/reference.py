@@ -1,4 +1,4 @@
-"""Independent statistical baseline inspired by the Tianchi champion slides."""
+"""Independent statistical baseline inspired by a public Tianchi solution."""
 from dataclasses import dataclass
 from functools import lru_cache
 import warnings
@@ -8,12 +8,12 @@ import pandas as pd
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.seasonal import STL
 
-from src.data.champion import business_features, calendar_inputs
+from src.data.reference import business_features, calendar_inputs
 from src.models.calendar_adjustment import makeup_forecast
 
 
 @dataclass(frozen=True)
-class ChampionBaseline:
+class ReferenceBaseline:
     split: bool = True
     grouped: bool = True
     clean: bool = True

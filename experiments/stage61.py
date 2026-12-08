@@ -15,12 +15,12 @@ import pandas as pd
 from experiments.stage3 import read_daily
 from experiments.stage4 import END, ROOT, SAMPLE, fold_windows, sha256, summarize_fold
 from experiments.stage52 import columns, member_matrix
-from src.data.champion import daily_panel, load_ledger
+from src.data.reference import daily_panel, load_ledger
 from src.data.inputs import BALANCE_FILE
 from src.features.calendar import build_calendar
 from src.features.multistep import FEATURE_GROUPS, build_examples
 from src.models.baselines import DATE_COLUMN, TARGET_COLUMNS
-from src.models.champion import forecast_users
+from src.models.reference import forecast_users
 from src.models.tabpfn_ts import CHECKPOINT_SHA256, LocalForecast
 from src.submission import SUBMISSION_DATES, write_submission
 
@@ -128,11 +128,11 @@ def reference_predictions(members_path, daily, windows):
     stage52 = ROOT / 'results/metrics/stage52'
     weights = pd.read_csv(stage52 / 'weights.csv').query("policy == 'masked_equal' and target == 'purchase'")
     factors = weights.set_index('fold', verify_integrity=True).multiplier
-    champion = pd.read_csv(ROOT / 'results/metrics/champion_repair/daily_backtest.csv', parse_dates=[DATE_COLUMN])
+    champion = pd.read_csv(ROOT / 'results/metrics/reference_repair/daily_backtest.csv', parse_dates=[DATE_COLUMN])
     published = pd.concat([
         pd.read_csv(stage52 / 'fold_metrics.csv').query("model == 'v1'"),
         pd.read_csv(stage52 / 'hybrid_fold_metrics.csv'),
-        pd.read_csv(ROOT / 'results/metrics/champion_repair/fold_metrics.csv').query("model in ('original', 'repair_recent28_amount_scale_purchase')"),
+        pd.read_csv(ROOT / 'results/metrics/reference_repair/fold_metrics.csv').query("model in ('original', 'repair_recent28_amount_scale_purchase')"),
     ]).set_index(['model', 'fold'], verify_integrity=True)
     rows = []
     for fold, (family, dates) in windows.items():
@@ -151,7 +151,7 @@ def reference_predictions(members_path, daily, windows):
         for source in ('original', 'repair_recent28_amount_scale_purchase'):
             stored = champion.loc[champion.fold.eq(fold) & champion.model.eq(source)].set_index(DATE_COLUMN)
             if not stored.index.equals(dates):
-                raise ValueError(f'ChampionBaseline cache does not match {fold} / {source}')
+                raise ValueError(f'ReferenceBaseline cache does not match {fold} / {source}')
             np.testing.assert_array_equal(stored[[f'{target}_actual' for target in TARGETS]], actual)
             predictions[source] = stored[TARGETS]
         names = {'v1': 'gemini_v1', 'masked_p_v1_r_hybrid': 'stage52', 'original': 'champion_original',

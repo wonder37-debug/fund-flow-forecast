@@ -12,10 +12,10 @@ import torch
 
 from experiments.chronos2 import RAW, development_scores, sha256_file
 from experiments.softs_cache import cache_signature
-from experiments.stage35_gemini import DEFAULT_ARCHIVE, load_pipeline
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE, load_pipeline
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
 from experiments.stage52_members import calendar_features, periodic_windows
-from src.data.champion import load_ledger
+from src.data.reference import load_ledger
 from src.models.chronos2 import align_macro_strictly_past, load_macro_series, MACRO_COLS
 from src.models.softs import CONFIGS, PARENTS, SEEDS, causal_groups, samples, train
 from src.submission import SUBMISSION_DATES, write_submission
@@ -59,8 +59,8 @@ def make_batch(cfg, actual, grouped, macro, dates):
 
 def controls(windows):
     sources = [("stage52/fold_metrics.csv", "minisofts"), ("stage52/hybrid_fold_metrics.csv", "masked_p_v1_r_hybrid"),
-               ("champion_repair/fold_metrics.csv", "repair_recent28_amount_scale_purchase"),
-               ("champion_repair/fold_metrics.csv", "original"), ("chronos2/fold_metrics.csv", "e6_target_specific_best"),
+               ("reference_repair/fold_metrics.csv", "repair_recent28_amount_scale_purchase"),
+               ("reference_repair/fold_metrics.csv", "original"), ("chronos2/fold_metrics.csv", "e6_target_specific_best"),
                ("stage61/fold_metrics.csv", "history_route_residual_ensemble4")]
     rows = []
     for source, name in sources:
@@ -91,10 +91,10 @@ def run(upstream):
                     configs={k: asdict(v) for k, v in CONFIGS.items()})
     paths = [Path(__file__), ROOT / "src/models/softs.py", Path(module.__file__),
              ROOT / "experiments/stage52_members.py", ROOT / "src/features/calendar.py",
-             ROOT / "configs/holiday_calendar.json", ROOT / "src/data/champion.py", ROOT / "src/models/chronos2.py",
+             ROOT / "configs/holiday_calendar.json", ROOT / "src/data/reference.py", ROOT / "src/models/chronos2.py",
              *(RAW / f for f in ["user_balance_table.csv", "mfd_day_share_interest.csv", "mfd_bank_shibor.csv"])]
     paths.extend(ROOT / name for name in (
-        "experiments/softs_cache.py", "experiments/chronos2.py", "experiments/stage35_gemini.py", "experiments/stage4.py",
+        "experiments/softs_cache.py", "experiments/chronos2.py", "experiments/stage35_ensemble.py", "experiments/stage4.py",
         "experiments/stage4_models.py", "src/data/inputs.py", "src/evaluation.py",
         "src/submission.py", "src/models/baselines.py"))
     signature = cache_signature(manifest, paths, ROOT)

@@ -19,7 +19,7 @@ SOURCES = {
     'softs': ('softs/daily_predictions.csv', 'groups_no_calendar', 'ensemble'),
     'softs_calendar': ('softs/daily_predictions.csv', 'groups', 'ensemble'),
     'tft': ('global_tft_followup/refit/daily.csv', 'tight', 'average'),
-    'champion': ('champion_repair/daily_backtest.csv', 'repair_recent28_amount_scale_purchase', None),
+    'champion': ('reference_repair/daily_backtest.csv', 'repair_recent28_amount_scale_purchase', None),
     'itransformer': (
         'itransformer/multiseed_daily_backtest.csv',
         'a4_resid_periodic_nonorm_no_cross_target',

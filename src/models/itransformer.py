@@ -13,7 +13,7 @@ Key architectural fidelity & controlled ablations:
   count while strictly eliminating cross-variate interaction.
 - Enhanced iTransformer: embeds strictly-causal past business/financial covariates as inverted
   variate tokens (`Linear(L, d_model)`) and future-known calendar covariates as inverted
-  future-horizon tokens (`Linear(S, d_model)`), reusing `src.data.champion`,
+  future-horizon tokens (`Linear(S, d_model)`), reusing `src.data.reference`,
   `align_macro_strictly_past`, `causal_forward_periodic_base`, and `champion_consistent_base`.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.champion import calendar_inputs
+from src.data.reference import calendar_inputs
 from src.models.chronos2 import (
     MACRO_COLS,
     PAST_BUSINESS_COLS,
@@ -206,7 +206,7 @@ def count_model_parameters(
 
 
 class ITransformerForecaster:
-    """Point-in-time PyTorch iTransformer forecaster compatible with `src.data.champion` panels."""
+    """Point-in-time PyTorch iTransformer forecaster compatible with `src.data.reference` panels."""
 
     def __init__(self, config: ITransformerConfig, macro_df: pd.DataFrame | None = None):
         self.config = config

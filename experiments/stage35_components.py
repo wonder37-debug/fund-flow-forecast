@@ -6,7 +6,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from experiments.stage35_gemini import ARCHIVE_COLUMNS, VERSIONS, archive_inputs
+from experiments.stage35_ensemble import ARCHIVE_COLUMNS, VERSIONS, archive_inputs
 from src.evaluation import DAILY_COLUMNS
 from src.models.baselines import DATE_COLUMN
 

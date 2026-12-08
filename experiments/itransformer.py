@@ -1,10 +1,10 @@
 """Stage 6.5: Official & small-sample adapted iTransformer (ICLR 2024) standalone study.
 
-Reuses the repository's point-in-time data interfaces (`src.data.champion`),
+Reuses the repository's point-in-time data interfaces (`src.data.reference`),
 11 rolling evaluation windows (`experiments.stage4.fold_windows`), and
 strict pre-2014-07-31 development selection protocol (50% 3 mature month folds +
 50% 2 mature weekly folds) with August holdout.
-Includes Stage 5.2, Gemini V1, ChampionBaseline (orig/repair), Chronos-2 (LB 99.1412),
+Includes Stage 5.2, Gemini V1, ReferenceBaseline (orig/repair), Chronos-2 (LB 99.1412),
 TabPFN-TS (LB 112.2319), CI/PRReg (LB 104.7471), SOFTS (LB 97.0927), and pure statistical
 bases as fixed controls.
 
@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
-from src.data.champion import calendar_inputs, daily_panel, load_ledger
+from src.data.reference import calendar_inputs, daily_panel, load_ledger
 from src.models.chronos2 import load_macro_series
 from src.models.itransformer import ITransformerConfig, ITransformerForecaster
 from src.submission import SUBMISSION_DATES, write_submission
@@ -305,7 +305,7 @@ def load_fixed_controls(windows: dict, cols: list[str], out_dir: Path = OUT) -> 
     s52_all = pd.read_csv(ROOT / "results/metrics/stage52/fold_metrics.csv")
     frames.append(_align(s52_all, "v1", "ref_gemini_v1"))
 
-    cr = pd.read_csv(ROOT / "results/metrics/champion_repair/fold_metrics.csv")
+    cr = pd.read_csv(ROOT / "results/metrics/reference_repair/fold_metrics.csv")
     frames.append(_align(cr, "original", "ref_champion_orig"))
     frames.append(_align(cr, "repair_recent28_amount_scale_purchase", "ref_champion_repair"))
 

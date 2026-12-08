@@ -207,7 +207,7 @@
       "id": "champion_balance_scale",
       "model": "champion_balance_scale",
       "submitted_filename": "champion_balance_scale.csv",
-      "csv_path": "results/submissions/champion/champion_balance_scale.csv",
+      "csv_path": "results/submissions/reference/reference_balance_scale.csv",
       "csv_sha256": "c9f7d50f0a289c2877c272645867717ffbb36615a892a28604fec7d9e4823381",
       "artifact_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
       "code_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
@@ -222,10 +222,10 @@
     {
       "id": "champion_champion",
       "model": "champion_champion",
-      "csv_path": "results/submissions/champion/champion.csv",
+      "csv_path": "results/submissions/reference/reference.csv",
       "csv_sha256": "640e550572e5b871c203be260aac4f9c8118c0bafa39be54f2226f1298d72573",
       "artifact_commit": "c502c07f5b03f04010984e2edeace0e3437ee1b4",
-      "config_path": "experiments/champion.py",
+      "config_path": "experiments/reference.py",
       "online": {
         "status": "unknown",
         "score": null,
@@ -237,10 +237,10 @@
     {
       "id": "champion_repair_best",
       "model": "champion_repair_best",
-      "csv_path": "results/submissions/champion_repair/best.csv",
+      "csv_path": "results/submissions/reference_repair/best.csv",
       "csv_sha256": "261feb3b8e4400a5c261c4c064355258795bb57198926bc611ddcf8a8c42799d",
       "artifact_commit": "210e0d626b1a6b38cd04a15d91fe628aaf295235",
-      "config_path": "experiments/champion_repair.py",
+      "config_path": "experiments/reference_repair.py",
       "online": {
         "status": "unknown",
         "score": null,

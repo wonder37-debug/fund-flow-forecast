@@ -228,7 +228,7 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     for name, data in [('daily',daily),('folds',folds),('rank_summary',summary),('date_scores',date_scores), ('event_days',events),
                        ('event_episodes',pd.concat(episodes)),('business_months',business_months(history)),
-                       ('stage52_members',members.reset_index()), ('champion_diagnostics',champion_diagnostics(history,daily)),
+                       ('stage52_members',members.reset_index()), ('reference_diagnostics',champion_diagnostics(history,daily)),
                        ('forward_signs',forward_signs(daily,folds))]:
         data.to_csv(OUT/f'{name}.csv',index=False,lineterminator='\n')
 

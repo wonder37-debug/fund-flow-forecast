@@ -9,7 +9,7 @@ import pandas as pd
 
 from experiments.stage7 import ROOT, WINDOWS, shifted_windows
 from experiments.stage7_offsets import EXT, monday_windows, new_windows
-from src.data.champion import daily_panel, load_ledger
+from src.data.reference import daily_panel, load_ledger
 from src.models.chronos2 import Chronos2Config, Chronos2Forecaster
 
 

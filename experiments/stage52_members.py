@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage3 import DEFAULT_DAILY, read_daily
-from experiments.stage35_gemini import DEFAULT_ARCHIVE, archive_inputs, load_pipeline
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE, archive_inputs, load_pipeline
 from experiments.stage4 import END, fold_windows
 from experiments.stage4_models import AMOUNTS, archive_run, calibrate
 from src.features.calendar import build_calendar
