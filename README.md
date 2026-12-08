@@ -1,45 +1,92 @@
-# CAHE 课程交付版
+# 资金流入流出预测（CAHE 课程交付包）
 
-CAHE（Calendar-Aware Heterogeneous Ensemble）预测 2014 年 9 月 1–30 日的每日申购、赎回总额。冠军提交的用户报告天池成绩为 **157.1242**。[提交原件](release/final_mech1_neural_pair_P10.csv)
+本交付包为阿里云天池《资金流入流出预测》课程大作业的可运行代码、模型权重与最终提交文件。最终模型为 **CAHE（Calendar-Aware Heterogeneous Ensemble，日历感知异构集成）**，2014 年 9 月 1--30 日预测结果的天池测评成绩为 **157.1242**（累计提交 22 次，最终提交时间 `2026-12-08 08:54:50`）。
 
-## 运行
+完整研究过程中的多阶段历史实验、消融数据与分析文档存放于 GitHub 仓库：<https://github.com/wonder37-debug/fund-flow-forecast>。
 
-在 Windows/Linux x64 的 Python 3.13.5 环境中运行。依赖文件使用 CPU 版 PyTorch。
+## 模型结构
+
+- **申购预测**：由 **CP-OLS**（日历与周期特征增强普通最小二乘回归）作为主干，结合 5 种子 **CP-iTransformer**（独立申购子网，28 天历史窗口）与 **CP-MLP**（56 天历史窗口）的对数残差预测。法定假日、调休工作日及节前后各 3 天（9 月共 12 天）保留 CP-OLS，其余 18 个普通日按 90% CP-OLS、5% CP-iTransformer、5% CP-MLP 加权融合。
+- **赎回预测**：由 **TNE（Tree--Neural Ensemble）** 对 CatBoost、LightGBM、NLinear 与 MiniSOFTS 四类模型各取 25% 等权集成，再通过 **WHC（Weekday Holiday Calibration）** 仅对工作日法定假日按 25% TNE 与 75% 历史假日水平估计融合。
+
+## 目录结构
+
+| 路径 | 说明 |
+| --- | --- |
+| `main.py` | 模型预测、神经网络训练、历史验证与历史提交复现入口 |
+| `cahe/` | 核心模块：`data.py`（日级聚合与基线）、`calendar.py`（法定日历）、`cp.py`（CP Features 与 CP-OLS）、`neural.py`（CP-iTransformer / CP-MLP 训练与推理）、`tne.py`（TNE 与 WHC） |
+| `cahe/holiday_calendar.json` | 2013--2014 年法定节假日与调休配置 |
+| `weights/purchase.pt` | 已训练的 5 种子申购神经网络权重（覆盖 2014-08 与 2014-09 起报日） |
+| `release/final_mech1_neural_pair_P10.csv` | 已归档的 157.1242 分天池提交文件（只读保留） |
+| `release/components.tsv` | `release` 模式复现原提交所需的中间预测分量 |
+| `requirements.txt` | Python 依赖清单 |
+| `NOTICE.md`、`licenses/` | 开源参考来源与第三方许可证 |
+
+## 环境安装与原始数据放置
+
+推荐使用 Python 3.13（兼容 Python 3.11+）。依赖文件默认安装 CPU 版 PyTorch（如需 GPU 加速，可替换为对应 CUDA 版本的 PyTorch）：
 
 ```bash
 python -m pip install -r requirements.txt
-python main.py
-python main.py --validate
-python main.py --mode model --output outputs/model.csv
 ```
 
-将原始 `user_balance_table.csv`、`mfd_day_share_interest.csv`、`mfd_bank_shibor.csv` 和 `comp_predict_table.csv` 放到 `data/raw/`，或传入 `--data`。真实样例包含 9 月前 3 天，用于核对日期和列序，模型生成完整 30 天。用户画像表的主键为 `user_id`，本项目按日汇总，画像列未入模。原始数据需单独取得，必要权重已随分支交付。[天池数据集](https://tianchi.aliyun.com/dataset/13319)
+从 [天池公开数据集](https://tianchi.aliyun.com/dataset/13319) 下载原始 CSV 文件，将以下四个文件放置于 `data/raw/` 目录（也可通过 `--data` 参数指定其他路径）：
 
-- **默认模式**从原始数据重拟合 CP-OLS、重载两类五种子神经权重并推理。核对申购中间值后恢复原提交的数值精度。以冻结的 V1 等权 TNE 赎回整数为输入，从日表重算 WHC 和最终融合。输出 `outputs/comp_predict_table.csv`，生成文件通过冠军 SHA256 和字节校验后才写出。
-- **`--mode model`**直接使用申购模型的推理值，并从原始数据按固定配置重拟合 TNE 四个成员，执行原同构假期校准、取整及 WHC。原 V1 提交没有留存权重，重拟合结果存在差异。该模式生成独立预测文件，157.1242 只归属于冻结原件。
-- **`--validate`**使用 8 月起报权重并在其截止日重拟合 TNE，再对比星期均值。验证标签只用于计算误差，额外将验证期申赎与利率乘 7，检查各分支的预测或输入保持一致。
+- `data/raw/user_balance_table.csv`
+- `data/raw/mfd_day_share_interest.csv`
+- `data/raw/mfd_bank_shibor.csv`
+- `data/raw/comp_predict_table.csv`
 
-输出为 ASCII（兼容 UTF-8）、逗号分隔、LF、无表头，列序为 `YYYYMMDD,申购,赎回`。金额以分计，保留冠军原件中的小数。SHA256 为 `98e645b44519404a2790536519a61a74327971aa92d3b6aae7a2f96fe759138a`。
+## 运行命令
 
-## 代码与模型配置
+1. **独立模型预测（默认 `model` 模式）**：加载已有神经网络权重 `weights/purchase.pt`，重新拟合 CP-OLS 与 TNE 并执行 WHC，独立生成 2014 年 9 月预测结果：
 
-- `cahe/data.py` 检查流水的 `user_id + report_date` 唯一键、日期连续性和金额，再按日聚合申赎、渠道、余额及用户数。收益率和 Shibor 按日期左连接并仅向前填充。历史交易覆盖 2013-07-01 至 2014-08-31，共 427 天。
-- `cahe/cp.py` 包含 CP Features、P24/R19 特征列表及 CP-OLS。CP-OLS 从 2014-04-01 起拟合至起报日前一天。普通日期的申购按 90% CP-OLS、5% CP-iTransformer、5% CP-MLP 加权，9 月 3–11 日和 28–30 日保留 CP-OLS。
-- `cahe/neural.py` 使用起报前的历史业务和宏观变量、已知日历与 CP Features 直接预测 30 天对数修正。CP-iTransformer 使用 28 天输入、16 维、1 层 2 头独立申购子网。CP-MLP 使用 56 天输入和 16 维共享网络，两者共用 56 天归一化尺度。冻结训练选择 80 步 checkpoint，训练使用 AdamW（学习率 0.001、weight decay 0.01、Huber delta 0.25、batch 32、梯度裁剪 1 及余弦调度）。各自的种子为 42、1024、2024、77、314。权重包包含 9 月部署和 8 月验证各十份 checkpoint，并省去独立 iTransformer 的赎回子网。[原 checkpoint 指纹](weights/source_sha256.json)
-- `cahe/tne.py` 包含 CatBoost、LightGBM、NLinear、MiniSOFTS 四个等权赎回成员，种子 42。树模型从 2014-03-01 起拟合，神经成员使用 2014-01-01 起的 28→30 天窗口。TNE 继承 V1 同构假期和周日调休校准（权重 0.55）。WHC 再对星期一至五的放假日取 25% TNE 和 75% 历史倍率估计，使用 28 天历史水平，9 月仅 8 日触发。
-- `release/components.tsv` 保存冻结中间量。CP-OLS 与 WHC 前的 TNE 分别来自 `main` 上 `results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv` 的申购、赎回列。18 个普通日的神经组合值来自 `results/metrics/deep_closeout/ensemble_daily.csv` 的 `pair` 申购列。中间量补偿数值平台造成的末位差异，完整融合及 WHC 仍由代码计算。
+   ```bash
+   python main.py
+   ```
 
-## 课程验证
+   默认输出至 `outputs/cahe_model_forecast.csv`。
 
-指导书第 5 页要求日表、星期均值基线、机器学习模型、时间切分、两项目标相对误差及合规 CSV。按截至 2014-07-31 的历史拟合，验证 2014-08-01 至 08-30 的 30 天。指标为 `mean(|预测−真实| / max(|真实|, 1))`，加权申购 45%、赎回 55%。
+2. **从原始数据重新训练神经网络并预测（`train` 模式）**：默认起报日为 `2014-09-01`，从头训练 5 种子 CP-iTransformer 与 CP-MLP（每种子 80 步，保存新权重至 `outputs/trained_purchase_2014-09-01.pt`）并生成独立预测：
 
-| Windows CPU 实跑 | 申购相对误差 | 赎回相对误差 | 加权相对误差 |
-| --- | ---: | ---: | ---: |
-| 星期均值 | 15.5284% | 18.7339% | 17.2914% |
-| CAHE 全模型 | 13.4433% | 18.4135% | 16.1769% |
+   ```bash
+   python main.py --mode train --output outputs/cahe_trained_forecast.csv
+   ```
 
-验证表衡量 8 月历史误差。9 月线上成绩归属于对应提交，9 月逐日真值未参与复现。
+   也可通过 `--issue-date 2014-08-01` 仅使用截至 2014-07-31 的历史数据重新训练 8 月验证权重，再用 `--validate` 加载评估：
 
-## 开源方法与署名
+   ```bash
+   python main.py --mode train --issue-date 2014-08-01
+   python main.py --validate --weights outputs/trained_purchase_2014-08-01.pt
+   ```
 
-CP Features、CP-OLS 借鉴 ChuanyuXue 的公开竞赛方案，项目复现其特征和 OLS 方法并加入按起报日屏蔽未来标签、周期率回填和可核验部署。五种子深度分支、日期融合和 WHC 属于项目后续工作。MiniSOFTS 是借鉴 Series-Core Fusion 的轻量实现。[ChuanyuXue 原方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [模型引用与许可证](NOTICE.md)
+3. **2014 年 8 月历史验证与防泄漏检查（`--validate`）**：以 2014-07-31 为起报截止日，验证 2014-08-01 至 2014-08-30（30 天），对比 B3 最近 28 日同星期均值、4 月起同星期均值与 CAHE 全模型，并执行验证期 7 倍数据扰动检查：
+
+   ```bash
+   python main.py --validate
+   ```
+
+   在原始天池数据上的实测验证结果如下：
+
+   | 模型 | 申购 MAPE | 赎回 MAPE | 加权 MAPE |
+   | --- | ---: | ---: | ---: |
+   | B3 最近 28 日同星期均值 | 12.6088% | 19.8618% | 16.5979% |
+   | 4 月起同星期均值 | 15.5284% | 18.7339% | 17.2914% |
+   | CAHE 全模型（重拟合 TNE） | 13.4433% | 18.4129% | 16.1766% |
+
+4. **精确复现原始高分提交（`release` 模式）**：实时校验 CP-OLS 与申购神经推理后，结合 `release/components.tsv` 与 WHC 精确复现 157.1242 提交文件：
+
+   ```bash
+   python main.py --mode release
+   ```
+
+   默认输出至 `outputs/cahe_release_repro.csv`。
+
+## 输出格式与成绩说明
+
+- **输出文件格式**：无表头、LF 换行的三列逗号分隔 CSV（`YYYYMMDD,申购,赎回`），覆盖 20140901 至 20140930 连续 30 天，金额单位为分。
+- **成绩说明**：157.1242 分对应已归档的 `release/final_mech1_neural_pair_P10.csv`；默认 `model` 模式与 `train` 模式独立生成的新文件均保存在 `outputs/` 下，未单独提交天池测评。
+
+## 开源参考与许可
+
+CP Features 与 CP-OLS 借鉴 [ChuanyuXue 开源参考方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline)；神经网络分支参考 [iTransformer](https://github.com/thuml/iTransformer)、[NLinear](https://github.com/cure-lab/LTSF-Linear) 与 [SOFTS](https://github.com/Secilia-Cxy/SOFTS)。详细出处与第三方许可证见 [NOTICE.md](NOTICE.md) 及 `licenses/`。

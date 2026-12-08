@@ -1,8 +1,7 @@
-"""Tree–Neural Ensemble for redemption, rebuilt from the project's V1 recipe.
+"""Tree–Neural Ensemble for redemption, combining CatBoost, LightGBM, NLinear, and MiniSOFTS.
 
 NLinear follows Zeng et al. (AAAI 2023). MiniSOFTS adapts Han et al.
-(NeurIPS 2024) with uniform core aggregation. The historical V1 script is
-not required. Fit the frozen configurations using pre-issue data only.
+(NeurIPS 2024) with uniform core aggregation. Fit all four member models strictly using pre-cutoff historical data.
 """
 
 import numpy as np
@@ -21,7 +20,7 @@ SUNDAY_MAKEUP = pd.to_datetime(["2014-05-04", "2014-09-28"])
 
 
 def calendar_matrix(index):
-    # V1's known-event table ended after Mid-Autumn, including when it looked ahead seven days.
+    # Known-event calendar ends after Mid-Autumn, including when it looked ahead seven days.
     cal = build_calendar(index[0] - 7 * DAY, min(index[-1] + 7 * DAY, pd.Timestamp("2014-09-30")))
     calendar = cal.set_index("report_date")
     holiday_dates = calendar.index[calendar.is_holiday]
@@ -48,7 +47,7 @@ def periodic_level(series, dates):
         subset = clipped.loc[weekday == day]
         if len(subset) >= 5:
             clipped.loc[weekday == day] = subset.clip(*subset.quantile([.05, .95]))
-    # Retain V1's calendar-year/ISO-week grouping at year boundaries.
+    # Retain calendar-year/ISO-week grouping at year boundaries.
     week = series.index.year * 100 + series.index.isocalendar().week.to_numpy(dtype=int)
     relative = clipped / clipped.groupby(week).transform("mean").clip(lower=1)
     factors = relative.groupby(weekday).median()
