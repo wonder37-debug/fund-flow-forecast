@@ -4,11 +4,11 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from experiments.champion import BASE, ROOT, backtest, fold_windows, summarize_fold
-from src.data.champion import calendar_inputs, daily_panel, load_ledger
+from experiments.reference import BASE, ROOT, backtest, fold_windows, summarize_fold
+from src.data.reference import calendar_inputs, daily_panel, load_ledger
 from src.submission import SUBMISSION_DATES, write_submission
 
-OUT = ROOT / "results/metrics/champion_repair"
+OUT = ROOT / "results/metrics/reference_repair"
 RAW = ROOT / "Purchase Redemption Data"
 SUB = ROOT / "results/submissions"
 METHODS = ("arima", "recent28", "ewma", "damped")
@@ -79,7 +79,7 @@ def run():
     best = development_scores(combined, windows).idxmax()
     selected = combinations[best]
 
-    frozen = pd.read_csv(ROOT / "results/metrics/champion/fold_metrics.csv")
+    frozen = pd.read_csv(ROOT / "results/metrics/reference/fold_metrics.csv")
     for old, new in [("champion", "original"), ("balance_scale", "scored_balance")]:
         stored = frozen.loc[frozen.model.eq(old)].set_index("fold").sort_index()
         replay = singles.loc[singles.model.eq(new)].set_index("fold").sort_index()
@@ -119,11 +119,11 @@ def export_forecast(panel, selected):
         pred, detail = model.predict(panel, SUBMISSION_DATES)
         comparison = comparison.join(pred.add_prefix(name + "_"))
         if name == "candidate":
-            write_submission(pred.reset_index(), SUB / "champion_repair/best.csv", RAW / "comp_predict_table.csv")
+            write_submission(pred.reset_index(), SUB / "reference_repair/best.csv", RAW / "comp_predict_table.csv")
             detail.to_csv(OUT / "candidate_components.csv")
         if name in ("original", "scored_balance"):
-            filename = "champion.csv" if name == "original" else "champion_balance_scale.csv"
-            published = pd.read_csv(SUB / "champion" / filename, header=None)
+            filename = "reference.csv" if name == "original" else "reference_balance_scale.csv"
+            published = pd.read_csv(SUB / "reference" / filename, header=None)
             assert published[0].astype(str).tolist() == SUBMISSION_DATES.strftime("%Y%m%d").tolist()
             np.testing.assert_allclose(pred, published[[1,2]], atol=.5, rtol=0)
     comparison.to_csv(OUT / "september_comparison.csv", index_label="report_date", float_format="%.4f")

@@ -26,10 +26,10 @@
 | CI/PRReg | 149.10 | 148.71 | 143.53 | 138.70 |
 | iTransformer 三 seed | 146.80 | 153.32 | 141.43 | 154.17 |
 | 纯周期底座 | 144.40 | 148.33 | 140.78 | 147.59 |
-| Gemini V1 | 140.71 | 167.74 | 145.12 | 150.75 |
-| Champion 修复版 | 140.43 | 161.39 | 145.60 | 145.66 |
+| 四模型融合 | 140.71 | 167.74 | 145.12 | 150.75 |
+| 参考基线修复版 | 140.43 | 161.39 | 145.60 | 145.66 |
 | SOFTS 无日历三 seed | 138.10 | 151.57 | 133.66 | 133.01 |
-| ChampionBaseline 原版 | 134.04 | 152.28 | 135.52 | 139.07 |
+| ReferenceBaseline 原版 | 134.04 | 152.28 | 135.52 | 139.07 |
 | Global TFT 入选单 seed | 130.77 | 36.80 | 101.48 | 104.53 |
 
 固定对照来自已保存的同窗指标，SOFTS 使用 main 的新选型，未重新训练对照。详见[含分目标、偏差及所有消融的比较表](../results/metrics/global_tft/comparison.csv)。
@@ -57,6 +57,6 @@
 本轮共 245 次网络拟合（含独立双网络和 9 月部署）。各次计时之和 133.69 秒，包含样本打包和 checkpoint I/O；峰值 CUDA allocator 分配 195.43 MiB。每次拟合结束时的整卡利用率快照范围 10%–75%，中位数 38%；桌面负载与部分重叠进程也计入，因此不能据此计算训练进程的平均利用率。入选配置三个部署权重已分别在 GPU 重载，复算 30 天与保存预测在相对误差 1e-6 内一致。
 
 - [逐 seed、逐折逐日预测](../results/metrics/global_tft/daily.csv) · [逐折指标](../results/metrics/global_tft/fold_metrics.csv) · [逐 epoch 损失、学习率、资源与耗时](../results/metrics/global_tft/epochs.csv)
-- [特殊日期](../results/metrics/global_tft/special_days.csv) · [9 月逐 seed 输出](../results/metrics/global_tft/september_seeds.csv) · [竞赛格式 CSV](../results/submissions/global_tft/best.csv)，SHA256 为 `600b6719354e84b3cabc74d7efc8ed7290f6eb9d52d71b97bc65ff2217ea0516`。
+- [特殊日期](../results/metrics/global_tft/special_days.csv) · [9 月逐 seed 输出](../results/metrics/global_tft/september_seeds.csv) · [竞赛格式 CSV](../results/submissions/global_tft/best.csv)。
 
 [续研报告：8 月低估诊断、金额加权与五 seed 复训](global_tft_followup.md)

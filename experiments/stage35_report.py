@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage35_diagnostics import sha256
-from experiments.stage35_gemini import DEFAULT_ARCHIVE
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE
 
 
 ROOT = Path(__file__).resolve().parents[1]

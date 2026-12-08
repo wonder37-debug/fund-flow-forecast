@@ -1,4 +1,4 @@
-"""Run the user-supplied Gemini archive against the project's fold protocol."""
+"""Run the archived ensemble against the project's fold protocol."""
 
 from pathlib import Path
 from types import ModuleType
@@ -19,17 +19,17 @@ VERSIONS = {
 ARCHIVE_COLUMNS = dict(zip(TARGET_COLUMNS, ("total_purchase_amt", "total_redeem_amt")))
 
 
-class InsufficientGeminiHistory(ValueError):
+class InsufficientEnsembleHistory(ValueError):
     """The original fixed training start leaves no valid training sample."""
 
 
 def load_pipeline(archive: Path, version: str):
     if version not in VERSIONS:
-        raise ValueError(f"Unknown Gemini pipeline: {version}")
+        raise ValueError(f"Unknown Ensemble pipeline: {version}")
     source = archive / "02_v1_v2_algorithms_and_code" / f"tianchi_fund_flow_pipeline_{version}.py"
     if not source.is_file():
-        raise FileNotFoundError(f"User-supplied Gemini pipeline required: {source}")
-    module = ModuleType(f"tianchi_gemini_{version}")
+        raise FileNotFoundError(f"Archived ensemble pipeline required: {source}")
+    module = ModuleType(f"tianchi_ensemble_{version}")
     module.__file__ = str(source)
     # The archived scripts suppress warnings at import. Keep that local to the import.
     with warnings.catch_warnings():
@@ -45,28 +45,28 @@ def archive_inputs(module, version: str, history: pd.DataFrame, dates: pd.Dateti
     observed = history.loc[:, list(DAILY_COLUMNS)].reset_index(drop=True)
     past = pd.DatetimeIndex(observed[DATE_COLUMN])
     if not len(past) or not len(dates) or past.hasnans or dates.hasnans:
-        raise ValueError("Gemini requires known training and forecast dates")
+        raise ValueError("Ensemble requires known training and forecast dates")
     forecast_start = past[-1] + pd.Timedelta(days=1)
     if not past.equals(pd.date_range(past[0], past[-1])) or not dates.equals(pd.date_range(forecast_start, periods=len(dates))):
-        raise ValueError("Gemini requires contiguous history and dates immediately after its cutoff")
+        raise ValueError("Ensemble requires contiguous history and dates immediately after its cutoff")
     table_start, neural_start, _ = VERSIONS[version]
     table_rows = int((past >= table_start).sum())
     neural_rows = int((past >= neural_start).sum())
     neural_windows = max(0, neural_rows - 28 - len(dates) + 1)
     if table_rows == 0 or neural_windows == 0:
-        raise InsufficientGeminiHistory(
+        raise InsufficientEnsembleHistory(
             f"table_rows={table_rows}, neural_rows={neural_rows}, neural_windows={neural_windows}"
         )
     values = observed[list(TARGET_COLUMNS)].to_numpy(dtype=float)
     if not np.isfinite(values).all() or (values < 0).any() or (values[past >= neural_start] == 0).any():
-        raise ValueError("Gemini requires finite nonnegative amounts and positive neural training amounts")
+        raise ValueError("Ensemble requires finite nonnegative amounts and positive neural training amounts")
     source = _date_frame(past)
     for target, archive_column in ARCHIVE_COLUMNS.items():
         source[archive_column] = observed[target]
     return module.add_calendar_features(source), module.add_calendar_features(_date_frame(dates))
 
 
-def predict_gemini(module, version: str, history: pd.DataFrame, dates: pd.DatetimeIndex) -> dict[str, pd.DataFrame]:
+def predict_ensemble(module, version: str, history: pd.DataFrame, dates: pd.DatetimeIndex) -> dict[str, pd.DataFrame]:
     """Fit once, then obtain the original forecasts with and without post-calibration."""
     source, future = archive_inputs(module, version, history, dates)
     table_start, _, function_name = VERSIONS[version]

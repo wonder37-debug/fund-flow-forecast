@@ -1,13 +1,13 @@
 # Chuanyu 在资金水平变化与特殊日期上的跨窗实验
 
-线上冠军仍为 **154.1104**。本轮预先指定的日历残差模型在三个确认窗均改善了冠军申购，但相对 #23 申购平均落后 17.89 个目标代理分。赎回相对冠军平均下降 8.12。两个目标均未通过筛选，未生成 9 月预测或新增线上成绩。[逐窗结果](../results/metrics/chuanyu_calendar_residuals/folds.csv) · [预设判定结果](../results/metrics/chuanyu_calendar_residuals/gate.json)
+本轮实验时的天池测评最高分为 **154.1104**。本轮预先指定的日历残差模型在三个确认窗均改善了最高分方案申购，但相对 #23 申购平均落后 17.89 个目标代理分。赎回相对最高分方案平均下降 8.12。两个目标均未通过筛选，未生成 9 月预测或新增线上成绩。[逐窗结果](../results/metrics/chuanyu_calendar_residuals/folds.csv) · [预设判定结果](../results/metrics/chuanyu_calendar_residuals/gate.json)
 
 ## 怎样划分历史
 
 | 用途 | 预测首日与跨度 | 比较对象 |
 | --- | --- | --- |
-| 早期泛化 | 从 2013-09-29 起连续 7 个互不重叠的 30 日窗，至 2014-04-26 | 每次用最近 28 日同星期均值作锚。冠军 Chuanyu 从 2014-04-01 开始训练，早期无法作等价比较 |
-| 确认 | 2014-05-08、06-08、07-08 各起算 30 日，共 90 个不同日期 | 同窗冠军方法、#23 分目标对照与 #24 方法 |
+| 早期泛化 | 从 2013-09-29 起连续 7 个互不重叠的 30 日窗，至 2014-04-26 | 每次用最近 28 日同星期均值作锚。最高分方案 Chuanyu 从 2014-04-01 开始训练，早期无法作等价比较 |
+| 确认 | 2014-05-08、06-08、07-08 各起算 30 日，共 90 个不同日期 | 同窗最高分方案方法、#23 分目标对照与 #24 方法 |
 | 诊断 | 2014-08-02 至 08-31 | 与 #23、#24 共享的历史窗口，仅有否决权，与第三个确认窗重叠 5 天 |
 
 11 个起点覆盖 **325 个不同日期**。确认窗起点区别于 #23、#24 常用的 11 折，但其日期有过往研究记录，Stage 7 也已使用这些偏移起点。因此只能检验固定方法换起点后的表现。各窗独立做预测，后窗可以使用已发生的前窗事实。时间顺序的划分及多起点误差汇总参考了滚动验证与非平稳序列的实证比较。[Forecasting: Principles and Practice](https://otexts.com/fpp3/tscv.html) · [Cerqueira 等](https://arxiv.org/abs/1905.11744)
@@ -18,19 +18,19 @@
 
 - 星期锚只读起点之前 28 日。训练集以 14 日为一批，从每批开头构造冻结的锚及特征，仅使用截至预测日前已经成熟的标签，最多保留 126 行。用 Ridge（标准化，α=12）拟合实际流量与锚之比的对数，再乘回锚。另比较仅事件、仅业务特征、Huber 和普通/特殊日期各自拟合；分组不足 14 行时回退到共用模型。训练批为 14 天而部署跨度为 30 天，未估计额外的远期趋势。
 - 事件包括整段法定放假安排、节前后两天、调休上班及月末三天。业务特征包括复工前连续休息天数、当月最后工作日、复工天数与过去 28 日转出占赎回比例的乘积。2013 年 12 月 12 日之前的起点只使用 2013 年排班。没有节后观测值进入节前预测。[2014 年放假安排](https://www.sport.gov.cn/bgt/n4961/c644255/content.html) · [节假日与交易日预测变量](https://otexts.com/fpp3/useful-predictors.html)
-- 冠军申购按原训练期与 24 维特征重拟合 OLS。赎回在确认期使用 Stage 7 归档的偏移窗 Stage 5.2 Hybrid 同方法预测；8 月使用 #24 对照的原始归档。两套历史赎回归档在共享窗口最大相差 481,900.085 分，不能混用。#23 申购用 Ridge(5)，赎回用 60% Stage 5.2 + 40% Ridge(10)，后者对 6 月训练行赋 0.25 权重。这些前人选定的方法用于回顾对照。#24 申购用 75% 冠军 + 25% LightGBM clean，赎回沿用冠军。8 月两目标四组预测与上游逐日对齐，最大差异小于 0.000001 分。[原始参赛者的分目标特征实现](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [对照与文件 SHA256](../results/metrics/chuanyu_calendar_residuals/controls_audit.json)
+- 最高分方案申购按原训练期与 24 维特征重拟合 OLS。赎回在确认期使用 Stage 7 归档的偏移窗 Stage 5.2 Hybrid 同方法预测；8 月使用 #24 对照的原始归档。两套历史赎回归档在共享窗口最大相差 481,900.085 分，不能混用。#23 申购用 Ridge(5)，赎回用 60% Stage 5.2 + 40% Ridge(10)，后者对 6 月训练行赋 0.25 权重。这些前人选定的方法用于回顾对照。#24 申购用 75% 最高分方案 + 25% LightGBM clean，赎回沿用最高分方案。8 月两目标四组预测与上游逐日对齐，最大差异小于 0.000001 分。[原始参赛者的分目标特征实现](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [对照审计](../results/metrics/chuanyu_calendar_residuals/controls_audit.json)
 - M4 竞赛展示了不同方法组合的效果，本实验固定新方法权重为 25%，并用同一份逐日数据单独衡量各目标的边际变化。目标代理分为 300 × 日均值，其中相对绝对误差不超过 30% 的日期取 exp(−4 × 误差)，其余取零。表中的增量均为单目标离线分，不可加到线上 154.1104。[M4 竞赛结果](https://www.sciencedirect.com/science/article/pii/S0169207019301128)
 
 ## 申购、赎回与资金阶段
 
-| 目标 | 早期 Ridge 胜星期锚 | 确认期混合 − 冠军，按 5/6/7 月起点 | 确认期均差，对 #23 / #24 | 8 月对冠军 / #23 / #24 |
+| 目标 | 早期 Ridge 胜星期锚 | 确认期混合 − 最高分方案，按 5/6/7 月起点 | 确认期均差，对 #23 / #24 | 8 月对最高分方案 / #23 / #24 |
 | --- | ---: | --- | ---: | --- |
 | 申购 | 4/7 | +12.86 / +6.42 / +10.34 | −17.89 / +0.41 | +8.18 / +7.64 / +6.56 |
 | 赎回 | 6/7 | −5.33 / +6.17 / −25.22 | −19.18 / −8.12 | −4.70 / −7.29 / −4.70 |
 
 申购早期的增长阶段有 5 窗，Ridge 平均领先星期锚 **31.40**；唯一平稳窗和回落窗分别落后 **86.15、59.07**。5 月确认时 OLS 只有 37 行训练样本，对 5 月 26 日输出 −45,031,917 分，真实金额为 344,890,868 分。逐日归档保留原值，评估该日得零。混合可缓解该窗失准，但其 91.24 分仍远低于 #23 的 167.65；即使 8 月三个对照全部胜出，也不能抵消失败阶段。[阶段汇总](../results/metrics/chuanyu_calendar_residuals/regimes.csv)
 
-赎回早期增长 6 窗平均 +14.14、平稳 1 窗 +26.31，没有预先判为回落的窗口。确认期混合相对冠军的平均绝对总量偏差扩大 **1.74 个百分点**。逐模型比较中，早期分开建模的均分为申购 82.7、赎回 91.7，高于统建的 79.9、87.4；确认期分别为 153.3、96.8，对应统建 149.5、99.8。Huber 在确认期为 146.2、102.2，两个目标没有出现一致的稳健化收益。[逐窗模型比较](../results/metrics/chuanyu_calendar_residuals/folds.csv)
+赎回早期增长 6 窗平均 +14.14、平稳 1 窗 +26.31，没有预先判为回落的窗口。确认期混合相对最高分方案的平均绝对总量偏差扩大 **1.74 个百分点**。逐模型比较中，早期分开建模的均分为申购 82.7、赎回 91.7，高于统建的 79.9、87.4；确认期分别为 153.3、96.8，对应统建 149.5、99.8。Huber 在确认期为 146.2、102.2，两个目标没有出现一致的稳健化收益。[逐窗模型比较](../results/metrics/chuanyu_calendar_residuals/folds.csv)
 
 ## 特殊日期与业务解释
 
@@ -64,7 +64,7 @@
 
 ## 复现
 
-使用项目已有的 `data/processed/daily.parquet`，程序会核对固定 SHA256。Windows CPU 实跑环境为 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。输入只用到 2014-08-31，未使用 9 月标签或线上提交机会。对照审计需要本地 Git 包含 #23 的固定提交；浅克隆可先获取该 PR。原始交易不在本次新增归档中。
+使用项目已有的 `data/processed/daily.parquet`，程序会核验输入文件。Windows CPU 实跑环境为 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。输入只用到 2014-08-31，未使用 9 月标签或线上提交机会。对照审计需要本地 Git 包含 #23 的固定提交；浅克隆可先获取该 PR。原始交易不在本次新增归档中。
 
 ```shell
 git fetch origin refs/pull/23/head
@@ -73,4 +73,4 @@ python -m experiments.chuanyu_calendar_audit
 python -m pytest -q
 ```
 
-[全部 6,840 行逐日预测及真实金额](../results/metrics/chuanyu_calendar_residuals/daily.csv) 可复算 228 条目标、模型与窗口组合。各阶段独立汇总，8 月未与确认窗合并。[PR #23](https://github.com/wonder37-debug/fund-flow-forecast/pull/23) 的六份候选和 [PR #24](https://github.com/wonder37-debug/fund-flow-forecast/pull/24) 的一份候选在本实验归档时均已核对指纹。后续 Ctrl1、Ctrl2、LightGBM 申购的三次实测均低于冠军，见[线上反转诊断](online_reversal_audit.md)。
+[全部 6,840 行逐日预测及真实金额](../results/metrics/chuanyu_calendar_residuals/daily.csv) 可复算 228 条目标、模型与窗口组合。各阶段独立汇总，8 月未与确认窗合并。[PR #23](https://github.com/wonder37-debug/fund-flow-forecast/pull/23) 的六份候选和 [PR #24](https://github.com/wonder37-debug/fund-flow-forecast/pull/24) 的一份候选在本实验归档时均已核对指纹。后续 Ctrl1、Ctrl2、LightGBM 申购的三次实测均低于最高分方案，见[线上反转诊断](online_reversal_audit.md)。

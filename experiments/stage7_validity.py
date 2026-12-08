@@ -21,7 +21,7 @@ MATCHES = [
     ('v1_purchase_half', M / 'stage51/fold_metrics.csv', 'purchase_half'),
     ('gemini_v1', M / 'stage51/fold_metrics.csv', 'v1'),
     ('mixed_base_lgbm_leaf12', M / 'stage51/fold_metrics.csv', 'mixed_base_lgbm_leaf12'),
-    ('champion_balance_scale', M / 'champion_repair/fold_metrics.csv', 'scored_balance'),
+    ('champion_balance_scale', M / 'reference_repair/fold_metrics.csv', 'scored_balance'),
     ('itransformer_3seed', EXT / 'archive_folds.csv', 'itransformer_standalone'),
     ('softs_best', EXT / 'archive_folds.csv', 'softs_standalone'),
     ('tabpfn_ts', EXT / 'archive_folds.csv', 'tabpfn_standalone'),

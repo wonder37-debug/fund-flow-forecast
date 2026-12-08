@@ -20,7 +20,7 @@ def test_future_month_perturbation_preserves_as_of_predictions():
 
 def test_archived_event_holdouts_reconcile_to_champion_and_channels():
     daily = pd.read_csv(OUT/'paired_days.csv',parse_dates=['issue','date','paired_date'])
-    champ = pd.read_csv(OUT/'champion_daily.csv',parse_dates=['issue','date'])
+    champ = pd.read_csv(OUT/'reference_daily.csv',parse_dates=['issue','date'])
     source = pd.read_csv(OUT.parent/'chuanyu_generalization/daily_backtest.csv',parse_dates=['report_date'])
     source = source[source.model.eq(CFG['base']) & source.fold.str.startswith('month_')].set_index('report_date')
     for (target,kind), group in champ.groupby(['target','kind']):

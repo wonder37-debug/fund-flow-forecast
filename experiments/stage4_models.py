@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage35_components import _trace_archived_call
-from experiments.stage35_gemini import ARCHIVE_COLUMNS, archive_inputs
+from experiments.stage35_ensemble import ARCHIVE_COLUMNS, archive_inputs
 from src.features.calendar import build_calendar
 from src.models.baselines import DATE_COLUMN
 

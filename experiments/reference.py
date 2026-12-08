@@ -1,4 +1,4 @@
-"""Backtest frozen champion variants on precisely the Stage 5.2 evaluation dates."""
+"""Backtest frozen reference variants on precisely the Stage 5.2 evaluation dates."""
 import argparse
 from dataclasses import replace
 from pathlib import Path
@@ -7,13 +7,13 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
-from src.data.champion import business_features, daily_panel, load_ledger
+from src.data.reference import business_features, daily_panel, load_ledger
 from src.features.calendar import build_calendar
-from src.models.champion import ChampionBaseline, forecast_users
+from src.models.reference import ReferenceBaseline, forecast_users
 from src.submission import SUBMISSION_DATES, write_submission
 
 # Preserve the c502c07 experiment even when the deployable model defaults change.
-BASE = ChampionBaseline(per_capita=True, arima=True, business_scale=False, residual_transfer=False,
+BASE = ReferenceBaseline(per_capita=True, arima=True, business_scale=False, residual_transfer=False,
                         adjust_makeup=False, balance_target="legacy_all")
 VARIANTS = {
     "champion": BASE, "raw_rows": replace(BASE, clean=False),
@@ -111,7 +111,7 @@ def run(raw, output, submission):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=ROOT / "Purchase Redemption Data")
-    parser.add_argument("--output", type=Path, default=ROOT / "results/metrics/champion")
-    parser.add_argument("--submission", type=Path, default=ROOT / "results/submissions/champion/champion.csv")
+    parser.add_argument("--output", type=Path, default=ROOT / "results/metrics/reference")
+    parser.add_argument("--submission", type=Path, default=ROOT / "results/submissions/reference/reference.csv")
     args = parser.parse_args()
     run(args.raw, args.output, args.submission)

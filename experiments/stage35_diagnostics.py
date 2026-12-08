@@ -13,8 +13,8 @@ import pandas as pd
 from experiments.stage3 import (
     _calendar_segments, build_development_folds, evaluate, feature_table, read_daily,
 )
-from experiments.stage35_gemini import (
-    DEFAULT_ARCHIVE, InsufficientGeminiHistory, VERSIONS, load_pipeline, predict_gemini,
+from experiments.stage35_ensemble import (
+    DEFAULT_ARCHIVE, InsufficientEnsembleHistory, VERSIONS, load_pipeline, predict_ensemble,
 )
 from src.evaluation import Fold, TARGET_WEIGHTS, build_folds, fold_actuals, score_forecast, training_history
 from src.features.multistep import build_examples
@@ -156,8 +156,8 @@ def run_backtest(archive: Path, daily_path: Path, output: Path, *, statistical_o
         history = training_history(daily, fold.cutoff)
         for v, module in modules.items():
             try:
-                results = predict_gemini(module, v, history, fold.future_dates)
-            except InsufficientGeminiHistory as exc:
+                results = predict_ensemble(module, v, history, fold.future_dates)
+            except InsufficientEnsembleHistory as exc:
                 failures.append({"fold": fold_id, "model": f"gemini_{v}", "reason": str(exc)})
                 continue
             for variant, prediction in results.items():
@@ -188,7 +188,7 @@ def run_backtest(archive: Path, daily_path: Path, output: Path, *, statistical_o
         "daily_sha256": sha256(daily_path),
         "archive_source_sha256": {v: sha256(Path(m.__file__)) for v, m in modules.items()},
         "runner_source_sha256": {path.name: sha256(path) for path in (
-            Path(__file__), Path(__file__).with_name("stage35_gemini.py")
+            Path(__file__), Path(__file__).with_name("stage35_ensemble.py")
         )},
         "folds": {name: {"cutoff": f"{fold.cutoff:%Y-%m-%d}", "days": len(fold.future_dates)} for name, fold in _folds().items()},
         "environment": {package: package_version(package) for package in

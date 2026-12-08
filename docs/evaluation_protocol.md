@@ -64,7 +64,7 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `results/metrics/<run-id>/manifest.json` | 运行 ID、输入 SHA256、可取得时的 Git HEAD 与运行源码变更状态、运行源码 SHA256、环境版本、配置、特征名单、入选模型和耗时 |
+| `results/metrics/<run-id>/manifest.json` | 运行 ID、输入文件校验值、可取得时的 Git HEAD 与运行源码变更状态、源码文件校验值、环境版本、配置、特征名单、入选模型和耗时 |
 | `results/metrics/<run-id>/fold_metrics.csv` | 全部 30 个模型和折组合的评分、训练窗和有效历史范围、预测范围、拟合和推理耗时 |
 | `results/metrics/<run-id>/daily_predictions.csv` | 逐日真实值、预测值与两目标相对误差，含截止日和预测步长 |
 | `results/metrics/<run-id>/selection_summary.csv` | 4–7 月按模型汇总的各指标均值和标准差，按加权 MAPE 排序 |

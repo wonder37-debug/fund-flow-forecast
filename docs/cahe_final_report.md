@@ -1,17 +1,17 @@
 # 资金流入流出预测最终报告
 
-**CAHE（Calendar-Aware Heterogeneous Ensemble）以天池实测 157.1242 分成为本项目最终冠军。** 预测覆盖 2014 年 9 月 1–30 日。相对 CAHE-Base 提升 0.2445 分，唯一改动是普通日期的申购预测。项目至此结束模型开发与优化。[冠军 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
+**CAHE（Calendar-Aware Heterogeneous Ensemble）天池测评成绩为 157.1242 分，是本项目的最高得分。** 预测覆盖 2014 年 9 月 1–30 日。相对 CAHE-Base 提升 0.2445 分，唯一改动是普通日期的申购预测。项目至此结束模型开发与优化。[最终提交 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
 
 ## 线上成绩
 
-| 正式名称 / 提交方案 | 用户报告的天池实测分 | 提交文件 |
+| 正式名称 / 提交方案 | 天池测评成绩 | 提交文件 |
 | --- | ---: | --- |
 | CP-iTransformer，双目标五种子均值 | 119.6580 | [CSV](../results/submissions/deep_closeout/final_itransformer_5seed.csv) |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 | [CSV](../results/submissions/deep_closeout/final_neural_pair_5seed.csv) |
 | CAHE-Base，CP-OLS + 经 WHC 校准的 TNE | 156.8797 | [CSV](../results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv) |
 | **CAHE** | **157.1242** | [CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) |
 
-三份最新提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存各自的 SHA256、模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
+三份最新提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
 
 ## 数据预处理、探索与 CP Features
 
@@ -19,7 +19,7 @@
 
 CP Features（Calendar and Periodicity Features）将星期、月内位置、节假日、调休、节前节后距离及交互，与星期申购率 `purchase_weekdayrate` 和月日赎回率 `redeem_dayrate` 组合。CP-OLS（Calendar and Periodicity-enhanced OLS）沿用开源方案的日历与周期特征构造和最小二乘思路，项目将其复现为可运行模块，核对原始结果并保留固定特征列。冻结 CP-OLS 申购以 2014-03-31 为特征起算日，2014-04-01 至 2014-08-31 为拟合区间。迁移实验将 CP Features 用于 Ridge、LightGBM、CatBoost、SVR 等，保留固定 OLS 对照、逐折指标与候选的线上结果。[ChuanyuXue 开源方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [项目复现](chuanyu_reconstructed_experiments.md) · [模型迁移](chuanyu_model_transfer.md)
 
-本项目后续完成了逐起报周期率构造、深度残差模型与特征消融、五种子集成、分目标选择、WHC 校准和最终融合。CP 系列、TNE、WHC 和 CAHE 均为本项目的描述性名称。CP-OLS 延续原方案，TNE 继承项目原 V1 赎回分支。
+本项目后续完成了逐起报周期率构造、深度残差模型与特征消融、五种子集成、分目标选择、WHC 校准和最终融合。CP 系列、TNE、WHC 和 CAHE 均为本项目的描述性名称。CP-OLS 延续原方案，TNE 继承项目原四模型融合的赎回分支。
 
 ## CAHE 架构
 
@@ -58,7 +58,7 @@ flowchart LR
 
 ### 赎回
 
-**TNE（Tree–Neural Ensemble）** 对 CatBoost、LightGBM、NLinear 和 MiniSOFTS 的赎回预测各取 25%，沿用原成员的训练、预测与同构假期调整。原实现对正金额的假期调整是仿射变换，对成员先校准再等权与原集成一致。MiniSOFTS 借鉴 SOFTS 的跨变量共享核心，使用本项目简化的平均聚合与融合。冻结的 TNE 赎回列来自原 V1，经已归档的历史混合版传入 CAHE-Base 的父文件。[TNE 训练与成员配置](stage3.5_experiments.md#源码重建) · [TNE 归档链路](stage52_experiments.md#混合方案补充线上实验) · [父文件](../results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv)
+**TNE（Tree–Neural Ensemble）** 对 CatBoost、LightGBM、NLinear 和 MiniSOFTS 的赎回预测各取 25%，沿用原成员的训练、预测与同构假期调整。原实现对正金额的假期调整是仿射变换，对成员先校准再等权与原集成一致。MiniSOFTS 借鉴 SOFTS 的跨变量共享核心，使用本项目简化的平均聚合与融合。冻结的 TNE 赎回列来自四模型融合，经已归档的历史混合版传入 CAHE-Base 的父文件。[TNE 训练与成员配置](stage3.5_experiments.md#源码重建) · [TNE 归档链路](stage52_experiments.md#混合方案补充线上实验) · [父文件](../results/submissions/chuanyu_optimization/chuanyuP_stage52R_hybrid.csv)
 
 **WHC（Weekday Holiday Calibration）** 在 2014-04-01 至 2014-08-31 的项目法定假日集合中取 9 个日期，分别为 4 月 5–7 日、5 月 1–3 日、5 月 31 日和 6 月 1–2 日。对每个历史假日 `h` 计算 `R(h) / mean(R[h−28, h−1])`，仅纳入分母为正的日期，历史假日可落在周末。倍率中位数为 0.5623483247896811。它乘以预测起点前 28 天（8 月 4–31 日）日均赎回 257810817.17857143 分，得到历史假日水平估计。
 
@@ -82,9 +82,9 @@ flowchart LR
 python -m experiments.verify_cahe --output data/cache/cahe_reproduced
 ```
 
-脚本从冻结的 9 月逐日表与 CAHE-Base 生成三份提交，逐项验证融合数值、SHA256 和提交原件字节。普通日按归档的小数字符串序列化，保护日沿用 CP-OLS 原始字节，赎回沿用 CAHE-Base 原始字节。这样避免浮点数解析与重新输出改写末位，例如 9 月 6 日。输出选项允许重复写入已有相同结果的目录，发现内容冲突就报错。省略 `--output` 时只核验。
+脚本从冻结的 9 月逐日表与 CAHE-Base 生成三份提交，核对融合数值与提交原件字节。普通日按归档的小数字符串序列化，保护日沿用 CP-OLS 原始字节，赎回沿用 CAHE-Base 原始字节。这样避免浮点数解析与重新输出改写末位，例如 9 月 6 日。输出选项允许重复写入已有相同结果的目录，发现内容冲突就报错。省略 `--output` 时只核验。
 
-有原始日表与本地权重时，可同时核验模型和历史校准链路。使用 CUDA 版 PyTorch 及项目依赖执行 checkpoint 回放。两次回放均核对 checkpoint 清单、SHA256 和预测误差，默认只读取归档。权重推理与归档金额按相对容差比较，最终 CSV 使用冻结归档精度做逐字节核验。
+有原始日表与本地权重时，可同时核验模型和历史校准链路。使用 CUDA 版 PyTorch 及项目依赖执行 checkpoint 回放。两次回放均核对 checkpoint 清单和预测误差，默认只读取归档。权重推理与归档金额按相对容差比较，最终 CSV 使用冻结归档精度做逐字节核验。
 
 ```powershell
 python -m experiments.verify_mech1
@@ -93,7 +93,7 @@ python -m experiments.deep_closeout_replay --weights checkpoints/deep_closeout
 python -m experiments.verify_cahe
 ```
 
-CAHE 的申购取 `checkpoints/deep_closeout` 中 `confirm_inverted_separate_2014-09-01_*_80.pt` 和 `confirm_mlp_long_2014-09-01_*_80.pt` 两组各五个权重。赎回复用冻结的 TNE 金额与 WHC 校准。首轮 288 份与最终实验 768 份权重保存在本地 `checkpoints/final_deep` 与 `checkpoints/deep_closeout`。后者 ZIP 为 `checkpoints/deep_closeout-768.zip`，SHA256 为 `63e16f40a51ae7fee104c191147b4744e2d9b5f633a2f9bf4f7e97ef4e605f88`。Git 保存配置、权重清单、训练曲线、逐日与逐折结果和已评分 CSV。报告输出与临时候选使用独立目录。[完整研究索引与名称映射](research_closeout.md)
+CAHE 的申购取 `checkpoints/deep_closeout` 中 `confirm_inverted_separate_2014-09-01_*_80.pt` 和 `confirm_mlp_long_2014-09-01_*_80.pt` 两组各五个权重。赎回复用冻结的 TNE 金额与 WHC 校准。首轮 288 份与最终实验 768 份权重保存在本地 `checkpoints/final_deep` 与 `checkpoints/deep_closeout`。后者 ZIP 为 `checkpoints/deep_closeout-768.zip`。Git 保存配置、权重清单、训练曲线、逐日与逐折结果和已评分 CSV。报告输出与临时候选使用独立目录。[完整研究索引与名称映射](research_closeout.md)
 
 ## 技术来源
 
