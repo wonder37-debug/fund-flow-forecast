@@ -4,7 +4,7 @@
 
 ## 线上与离线对照
 
-天池测评最高分方案为原始 Chuanyu OLS 申购搭配 Stage 5.2 Hybrid 赎回，154.1104。原始 OLS 为 143.5028，完整 Stage 5.2 为 141.0157。优化版 Chuanyu 曾以 161.63 的成熟综合代理分获得线上 120.4943。本实验的 25% LightGBM 申购候选随后实测 148.4489，比最高分方案低 5.6615。9 月只使用各模型预测。[线上台账](../results/submissions/online_submissions.json)
+本轮实验时的天池测评最高分方案为原始 Chuanyu OLS 申购搭配 Stage 5.2 Hybrid 赎回，154.1104。原始 OLS 为 143.5028，完整 Stage 5.2 为 141.0157。优化版 Chuanyu 曾以 161.63 的成熟综合代理分获得线上 120.4943。本实验的 25% LightGBM 申购候选随后实测 148.4489，比最高分方案低 5.6615。9 月只使用各模型预测。[线上台账](../results/submissions/online_submissions.json)
 
 | 已冻结对照 | 成熟自然月综合代理 | 成熟滚动窗综合代理 | 8 月整月综合代理 | 天池测评 |
 |---|---:|---:|---:|---:|
@@ -16,7 +16,7 @@
 
 ## 四组特征怎样比较
 
-全部方法使用同一训练窗口，首日为 2014-04-01，末日为预测起点前一日。各折训练标签有 30 至 153 个自然日。申购和赎回独立拟合。每个目标除以该折训练均值后拟合，预测时还原为分。SVR 的 StandardScaler 只在该折训练行拟合。六类模型在四组特征上均实际拟合和预测，共 576 次基础拟合。CPU 运行 OLS、SVR、LightGBM、CatBoost、XGBoost；TabPFN 使用本地 v2 权重和 RTX 4070 Laptop GPU，每次使用 2 个 ensemble members。运行环境与种子均已归档。[配置](../configs/chuanyu_model_transfer.json) · [特征列与输入 文件一致性](../results/metrics/chuanyu_model_transfer/design.json)
+全部方法使用同一训练窗口，首日为 2014-04-01，末日为预测起点前一日。各折训练标签有 30 至 153 个自然日。申购和赎回独立拟合。每个目标除以该折训练均值后拟合，预测时还原为分。SVR 的 StandardScaler 只在该折训练行拟合。六类模型在四组特征上均实际拟合和预测，共 576 次基础拟合。CPU 运行 OLS、SVR、LightGBM、CatBoost、XGBoost；TabPFN 使用本地 v2 权重和 RTX 4070 Laptop GPU，每次使用 2 个 ensemble members。运行环境与种子均已归档。[配置](../configs/chuanyu_model_transfer.json) · [特征列与输入记录](../results/metrics/chuanyu_model_transfer/design.json)
 
 | 特征组 | 申购 / 赎回维数 | 输入 |
 |---|---:|---|
@@ -50,7 +50,7 @@ Chuanyu 特征从 3 月 31 日开始。为让学习器在训练时看到与部�
 
 ## 缩小模型改动
 
-第一轮按成熟自然月和成熟周窗中较小的一项平均提升排序，同时检查至少两个月获胜、最差月损失、月度绝对偏差和部署资金水平。原先同时对比了纯模型与 25% 模型权重两个方案。排名第一的是申购 LightGBM clean 和赎回 XGBoost original。两份纯模型输出作为诊断归档。[首轮结果与指纹](../results/metrics/chuanyu_model_transfer/nominations.json)
+第一轮按成熟自然月和成熟周窗中较小的一项平均提升排序，同时检查至少两个月获胜、最差月损失、月度绝对偏差和部署资金水平。原先同时对比了纯模型与 25% 模型权重两个方案。排名第一的是申购 LightGBM clean 和赎回 XGBoost original。两份纯模型输出作为诊断归档。[首轮结果](../results/metrics/chuanyu_model_transfer/nominations.json)
 
 只对这两种模型进一步做单因素实验，保留原训练窗口。以下每格依次给出成熟自然月、成熟滚动窗和 8 月整月相对于最高分方案列的目标代理分差。移除周期率时其他特征不变；缩小树时，LightGBM 的 num_leaves 从 7 降到 3，XGBoost 的 max_depth 从 2 降到 1；校准总量时仅按最高分方案的同窗预测总量等比例缩放。8 月已被查看，这轮属于探索性分析。[逐折消融](../results/metrics/chuanyu_model_transfer/refinement_folds.csv) · [逐日预测](../results/metrics/chuanyu_model_transfer/refinement_daily.csv)
 
@@ -63,11 +63,11 @@ Chuanyu 特征从 3 月 31 日开始。为让学习器在训练时看到与部�
 
 直接替换全部申购时，成熟月收益集中在 5 月（+47.73），6、7 月分别仅 +5.51、+3.75；9 月单日相对变动最高达 38.33%。采用预先运行的 **25% LightGBM 权重**后，5、6、7 月申购分差分别为 +15.96、+4.31、+4.01，8 月 +4.88。七个滚动窗中唯一负值为 7 月 26 日起报的 −0.82。这个较低权重是在看过 8 月后，结合跨月稳定性作出的研究选择。它在成熟自然月、成熟周窗及 8 月整月的**综合代理**增量分别为 +3.64、+2.79、+2.19。
 
-9 月日均申购从最高分方案的 272.30 万元变为 269.92 万元，逐日差异范围 −5.88% 至 +9.58%。赎回和日期列按原 CSV 的文本逐行复用。候选 。赎回纯模型在 8 月的明显退化、低权重方案在 8 月仅 +0.04 的赎回分差，都不足以支持动用一次单独提交。此轮未引入其他神经网络。[候选清单](../results/metrics/chuanyu_model_transfer/candidates.json)
+9 月日均申购从最高分方案的 272.30 万元变为 269.92 万元，逐日差异范围 −5.88% 至 +9.58%。赎回和日期列按原 CSV 的文本逐行复用。赎回纯模型在 8 月的明显退化、低权重方案在 8 月仅 +0.04 的赎回分差，都不足以支持动用一次单独提交。此轮未引入其他神经网络。[候选清单](../results/metrics/chuanyu_model_transfer/candidates.json)
 
 ## 复现
 
-使用本项目的原始流水生成 `data/processed/daily.parquet`，指纹为 `0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc`。CPU 环境基于 requirements-stage3.txt，另用 CatBoost 1.2.8、XGBoost 3.1.3，具体以各模型 env 文件为准。先准备同一批矩阵，在 CPU 环境分别执行下列命令。
+使用本项目的原始流水生成 `data/processed/daily.parquet`。CPU 环境基于 requirements-stage3.txt，另用 CatBoost 1.2.8、XGBoost 3.1.3，具体以各模型 env 文件为准。先准备同一批矩阵，在 CPU 环境分别执行下列命令。
 
 ```powershell
 python -m experiments.chuanyu_model_transfer prepare
@@ -77,7 +77,7 @@ foreach ($model in 'OLS','SVR','LightGBM','CatBoost','XGBoost') {
 }
 ```
 
-在项目既有 Stage 6.1 GPU 环境中运行下一步。实际环境为 PyTorch 2.8.0+cu128、TabPFN 2.0.9、scikit-learn 1.6.1；CPU 环境为 scikit-learn 1.7.2。GPU 环境需要能导入项目的 LightGBM 依赖。两套解释器直接读取准备步骤生成的相同矩阵。权重指纹在初始化前校验。[TabPFN 环境](../results/metrics/chuanyu_model_transfer/env_TabPFN.json)
+在项目既有 Stage 6.1 GPU 环境中运行下一步。实际环境为 PyTorch 2.8.0+cu128、TabPFN 2.0.9、scikit-learn 1.6.1；CPU 环境为 scikit-learn 1.7.2。GPU 环境需要能导入项目的 LightGBM 依赖。两套解释器直接读取准备步骤生成的相同矩阵。初始化前核验权重文件。[TabPFN 环境](../results/metrics/chuanyu_model_transfer/env_TabPFN.json)
 
 ```powershell
 $env:TABPFN_DISABLE_TELEMETRY='1'

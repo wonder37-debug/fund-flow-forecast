@@ -60,4 +60,4 @@ uv pip install --python $python -r requirements-stage3.txt
 & $python -m pytest -q
 ```
 
-`holdout` 的重跑清单包含新运行时间和版本。默认 `forecast` 使用提交中的正式 8 月证据。独立复验要生成自己的发布产物时，先审核并固定冻结与重跑清单的 LF 文件一致性，再同时通过 `--expected-freeze-文件一致性` 和 `--expected-holdout-文件一致性` 传入，并用 `--holdout` 指向重跑清单。指纹用于验证实验发布的完整性与一致性，信任来源是已审核的 Git 证据。
+`holdout` 的重跑清单包含新运行时间和版本。默认 `forecast` 使用提交中的正式 8 月证据。独立复验要生成自己的发布产物时，先审核并固定冻结与重跑清单的校验值（LF 换行格式），再同时通过 `--expected-freeze-sha256` 和 `--expected-holdout-sha256` 传入，并用 `--holdout` 指向重跑清单。指纹用于验证实验发布的完整性与一致性，信任来源是已审核的 Git 证据。

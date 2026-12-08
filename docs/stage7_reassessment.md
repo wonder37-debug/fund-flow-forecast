@@ -55,7 +55,7 @@
 
 **只有清明和端午两次同形事件。** 在 4 月 1 日起报的清明三个受影响日，加权 MAPE 从 94.7% 降至 74.6%，绝对误差仍大。5 月 26 日起报的端午三个受影响日从 29.3% 降至 18.1%。反例是 4 月 8 日才起报时，窗口只含清明复工日，当折代理反而低 **7.11 分**。8 月和原七个滚动窗均没有触发调整。多折重现端午收益不能用来扩大事件样本数。[全套匹配对照](../results/metrics/stage7/reassessment/settlement_folds.csv) · [逐日金额](../results/metrics/stage7/reassessment/settlement_daily.csv)
 
-**以下为提交前选型记录。** `long_weekend_settlement.csv` 相对 Hybrid 的三处修改如下。整月申购提高 0.85%，赎回提高 1.03%。其余 27 天逐分相同。最大风险是中秋的消费场景和节后交易响应有别于端午；两次历史先例无法给出可靠的胜率。其余全月替换方案继续保留为研究记录。文件 。[提交文件](../results/submissions/stage7/long_weekend_settlement.csv)
+**以下为提交前选型记录。** `long_weekend_settlement.csv` 相对 Hybrid 的三处修改如下。整月申购提高 0.85%，赎回提高 1.03%。其余 27 天逐分相同。最大风险是中秋的消费场景和节后交易响应有别于端午；两次历史先例无法给出可靠的胜率。其余全月替换方案继续保留为研究记录。[提交文件](../results/submissions/stage7/long_weekend_settlement.csv)
 
 | 日期 | 申购变化 | 赎回变化 |
 |---|---:|---:|

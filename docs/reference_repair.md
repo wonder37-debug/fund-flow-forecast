@@ -1,6 +1,6 @@
 # ReferenceBaseline 修复与同窗回测
 
-原统一余额修正版的天池测评成绩为 **110.0305**，见 [提交台账](../results/submissions/online_submissions.json)。对应 `c502c07` 的 `reference_balance_scale.csv`。只知道整月积分，无法将失分归因到某一天或某一项修正。
+原统一余额修正版的天池测评成绩为 **110.0305**，见 [提交台账](../results/submissions/online_submissions.json)。原始提交 `c502c07` 中的文件名为 `champion_balance_scale.csv`，现归档于 [`reference_balance_scale.csv`](../results/submissions/reference/reference_balance_scale.csv)。只知道整月积分，无法将失分归因到某一天或某一项修正。
 
 **保留 Stage 5.2 混合方案为首选。** 修复后的统计候选采用近 28 天各群直接金额均值、正常周期上的节前残差、半幅补班调整，以及仅申购使用的半幅人均余额修正。它在两组历史窗口都超过原 ReferenceBaseline，但相对已打分的统一余额版表现不一致，9 月线上积分尚待验证。[候选 CSV](../results/submissions/reference_repair/best.csv)
 

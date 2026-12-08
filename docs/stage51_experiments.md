@@ -1,6 +1,6 @@
 # Stage 5.1 评分导向校准
 
-[四模型融合 申购半幅校准](../results/submissions/stage51/v1_purchase_half.csv) 的实际线上得分为 **140.9074**，较原始 四模型融合 的 **140.6838** 提高 **0.2236 分**，为当前台账最高分。9 月每日申购乘 0.95819672，赎回逐日沿用 四模型融合。自然月和周滑窗的指数代理均分分别提高 4.26 和 5.76 分，线上提升幅度较小。一次线上比较尚不足以判断该倍率能否跨月份稳定获益。[线上台账](../results/submissions/online_submissions.json)
+[四模型融合 申购半幅校准](../results/submissions/stage51/v1_purchase_half.csv) 的实际线上得分为 **140.9074**，较原始 四模型融合 的 **140.6838** 提高 **0.2236 分**，为本阶段台账最高分。9 月每日申购乘 0.95819672，赎回逐日沿用 四模型融合。自然月和周滑窗的指数代理均分分别提高 4.26 和 5.76 分，线上提升幅度较小。一次线上比较尚不足以判断该倍率能否跨月份稳定获益。[线上台账](../results/submissions/online_submissions.json)
 
 ## 决策和时间边界
 
@@ -44,4 +44,4 @@ python -m experiments.stage51 --submission results/submissions/stage51/v1_purcha
 python -m pytest -q
 ```
 
-两个输入文件的 文件一致性 分别为 stage35 的 `e65ac1aac717beb63c99d3655fa9382322047bcf40e463ec5015773a1a0551f4` 和 stage4 的 `9bb74141b7cfa6aa9daa7afbf775123d93bb72f6b2195a4c227ab30fca835c23`。读取前逐一核验这两个文件的完整字节，摘要不符即终止回测。导出时先用线上台账核验 四模型融合，再按竞赛样例写出 30 行整数分。实际提交文件的 。
+读取前核验 Stage 3.5 和 Stage 4 的输入文件，校验失败即终止回测。导出时先用线上台账核验 四模型融合，再按竞赛样例写出 30 行整数分。实际提交文件见[线上台账](../results/submissions/online_submissions.json)。

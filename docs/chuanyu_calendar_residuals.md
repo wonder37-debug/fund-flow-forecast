@@ -1,6 +1,6 @@
 # Chuanyu 在资金水平变化与特殊日期上的跨窗实验
 
-线上最高分方案仍为 **154.1104**。本轮预先指定的日历残差模型在三个确认窗均改善了最高分方案申购，但相对 #23 申购平均落后 17.89 个目标代理分。赎回相对最高分方案平均下降 8.12。两个目标均未通过筛选，未生成 9 月预测或新增线上成绩。[逐窗结果](../results/metrics/chuanyu_calendar_residuals/folds.csv) · [预设判定结果](../results/metrics/chuanyu_calendar_residuals/gate.json)
+本轮实验时的天池测评最高分为 **154.1104**。本轮预先指定的日历残差模型在三个确认窗均改善了最高分方案申购，但相对 #23 申购平均落后 17.89 个目标代理分。赎回相对最高分方案平均下降 8.12。两个目标均未通过筛选，未生成 9 月预测或新增线上成绩。[逐窗结果](../results/metrics/chuanyu_calendar_residuals/folds.csv) · [预设判定结果](../results/metrics/chuanyu_calendar_residuals/gate.json)
 
 ## 怎样划分历史
 
@@ -18,7 +18,7 @@
 
 - 星期锚只读起点之前 28 日。训练集以 14 日为一批，从每批开头构造冻结的锚及特征，仅使用截至预测日前已经成熟的标签，最多保留 126 行。用 Ridge（标准化，α=12）拟合实际流量与锚之比的对数，再乘回锚。另比较仅事件、仅业务特征、Huber 和普通/特殊日期各自拟合；分组不足 14 行时回退到共用模型。训练批为 14 天而部署跨度为 30 天，未估计额外的远期趋势。
 - 事件包括整段法定放假安排、节前后两天、调休上班及月末三天。业务特征包括复工前连续休息天数、当月最后工作日、复工天数与过去 28 日转出占赎回比例的乘积。2013 年 12 月 12 日之前的起点只使用 2013 年排班。没有节后观测值进入节前预测。[2014 年放假安排](https://www.sport.gov.cn/bgt/n4961/c644255/content.html) · [节假日与交易日预测变量](https://otexts.com/fpp3/useful-predictors.html)
-- 最高分方案申购按原训练期与 24 维特征重拟合 OLS。赎回在确认期使用 Stage 7 归档的偏移窗 Stage 5.2 Hybrid 同方法预测；8 月使用 #24 对照的原始归档。两套历史赎回归档在共享窗口最大相差 481,900.085 分，不能混用。#23 申购用 Ridge(5)，赎回用 60% Stage 5.2 + 40% Ridge(10)，后者对 6 月训练行赋 0.25 权重。这些前人选定的方法用于回顾对照。#24 申购用 75% 最高分方案 + 25% LightGBM clean，赎回沿用最高分方案。8 月两目标四组预测与上游逐日对齐，最大差异小于 0.000001 分。[原始参赛者的分目标特征实现](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [对照与文件 文件一致性](../results/metrics/chuanyu_calendar_residuals/controls_audit.json)
+- 最高分方案申购按原训练期与 24 维特征重拟合 OLS。赎回在确认期使用 Stage 7 归档的偏移窗 Stage 5.2 Hybrid 同方法预测；8 月使用 #24 对照的原始归档。两套历史赎回归档在共享窗口最大相差 481,900.085 分，不能混用。#23 申购用 Ridge(5)，赎回用 60% Stage 5.2 + 40% Ridge(10)，后者对 6 月训练行赋 0.25 权重。这些前人选定的方法用于回顾对照。#24 申购用 75% 最高分方案 + 25% LightGBM clean，赎回沿用最高分方案。8 月两目标四组预测与上游逐日对齐，最大差异小于 0.000001 分。[原始参赛者的分目标特征实现](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [对照审计](../results/metrics/chuanyu_calendar_residuals/controls_audit.json)
 - M4 竞赛展示了不同方法组合的效果，本实验固定新方法权重为 25%，并用同一份逐日数据单独衡量各目标的边际变化。目标代理分为 300 × 日均值，其中相对绝对误差不超过 30% 的日期取 exp(−4 × 误差)，其余取零。表中的增量均为单目标离线分，不可加到线上 154.1104。[M4 竞赛结果](https://www.sciencedirect.com/science/article/pii/S0169207019301128)
 
 ## 申购、赎回与资金阶段
@@ -64,7 +64,7 @@
 
 ## 复现
 
-使用项目已有的 `data/processed/daily.parquet`，程序会核对固定 文件一致性。Windows CPU 实跑环境为 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。输入只用到 2014-08-31，未使用 9 月标签或线上提交机会。对照审计需要本地 Git 包含 #23 的固定提交；浅克隆可先获取该 PR。原始交易不在本次新增归档中。
+使用项目已有的 `data/processed/daily.parquet`，程序会核验输入文件。Windows CPU 实跑环境为 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。输入只用到 2014-08-31，未使用 9 月标签或线上提交机会。对照审计需要本地 Git 包含 #23 的固定提交；浅克隆可先获取该 PR。原始交易不在本次新增归档中。
 
 ```shell
 git fetch origin refs/pull/23/head

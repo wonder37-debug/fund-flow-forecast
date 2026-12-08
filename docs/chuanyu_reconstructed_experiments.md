@@ -8,8 +8,8 @@
 ## 1. 字节级完全一致复现核验
 
 - **生成文件**：`results/submissions/chuanyu_reconstructed/chuanyu_reconstructed.csv`
-- **文件一致性**：`290b8060129fc008c6371bb2bbe3f76083fe0337d245bb475e6838c4c368803e`（与实测 `143.5028` 原文件 **完全一致**，30 天申购/赎回最大绝对误差均为 **`0.0`**）
-- **原子写入保护**：`experiments/chuanyu_reconstructed.py` 的 CLI 传入官方指纹，重新生成预测文件时先写入同目录临时文件并校验 文件一致性，仅当与官方基线指纹完全一致时才原子替换正式文件，直接调用生成函数时需启用文件核对。
+- 与实测 `143.5028` 的原始文件逐字节一致，30 天申购和赎回的最大绝对误差均为 `0.0`。
+- **原子写入保护**：`experiments/chuanyu_reconstructed.py` 的 CLI 使用程序内固定的原始提交校验值，先写入同目录临时文件，通过校验后才原子替换正式文件。直接调用生成函数时需启用同一校验。
 - **核心建模配置**：
   - 特征构造起点 `feature_start = 2014-03-31`，训练窗口 `2014-04-01 ~ cutoff`（9 月预测为 `2014-04-01 ~ 2014-08-31`，153 天），金额单位为原始表单位（分，`1e8 分 = 100 万元`）。
   - 模型：纯 `sklearn.linear_model.LinearRegression`（申购 24 维 `PF`、赎回 19 维 `RF`）。
@@ -60,4 +60,4 @@ python3 -m experiments.chuanyu_reconstructed --raw "Purchase Redemption Data"
 - 实验指标：`results/metrics/chuanyu_reconstructed/`（`summary.csv`、`fold_metrics.csv`、`daily_backtest.csv`、`september_comparison.csv`、`reproducibility.json`）
 - 线上成绩台账：`results/submissions/online_submissions.json`
 
-跨平台复核：Windows 的 OLS 重训与归档逐日比较，申购、赎回最大差分别为 4.77e-7、7.16e-7 分。浮点尾数随 LAPACK 实现变化；正式导出使用原件的数值精度。
+跨平台复核：Windows 的 OLS 重训与归档逐日比较，申购、赎回最大差分别为 4.77e-7、7.16e-7 分。浮点尾数随 LAPACK 实现变化；正式导出要求与原始提交逐字节一致，数值接近的文件也可能被拒绝。

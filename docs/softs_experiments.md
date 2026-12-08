@@ -93,7 +93,7 @@ D:/ML/gpu-env/Scripts/python -c "import torch; print(torch.__file__, torch.__ver
 D:/ML/gpu-env/Scripts/python -c "import site,runpy;site.addsitedir('.venv/Lib/site-packages');runpy.run_module('experiments.softs',run_name='__main__')"
 ```
 
-[逐日预测](../results/metrics/softs/daily_predictions.csv)含三个 seed、等权预测与真值。[逐折指标](../results/metrics/softs/fold_metrics.csv)、[同折同 seed 消融差](../results/metrics/softs/ablation.csv)、[汇总](../results/metrics/softs/summary.csv)、[逐轮训练日志](../results/metrics/softs/training.jsonl)、[配置和指纹](../results/metrics/softs/best_config.json)及[9 月预测](../results/submissions/softs/best.csv)可分别核对。
+[逐日预测](../results/metrics/softs/daily_predictions.csv)含三个 seed、等权预测与真值。[逐折指标](../results/metrics/softs/fold_metrics.csv)、[同折同 seed 消融差](../results/metrics/softs/ablation.csv)、[汇总](../results/metrics/softs/summary.csv)、[逐轮训练日志](../results/metrics/softs/training.jsonl)、[实验配置](../results/metrics/softs/best_config.json)及[9 月预测](../results/submissions/softs/best.csv)可分别核对。
 
 ## 新缓存全量复跑核对
 
@@ -105,7 +105,7 @@ D:/ML/gpu-env/Scripts/python -c "import site,runpy;site.addsitedir('.venv/Lib/si
 |---|---|
 | 13,320 条原逐日记录（每配置含三 seed 与平均预测） | 9 个配置逐值相同。官方模型 1,332 行有差异，申购 / 赎回最大绝对差 7,822.00 / 10,596.33 分。所有真值相同。 |
 | 506 条原逐折记录（含固定对照） | 462 条相同；差异仅见官方模型的 44 条，综合 cliff 最大绝对差 0.001259，成熟窗开发分由 89.358688 变为 89.358793。原 7 组消融逐折差值均相同。 |
-| 9 月文件 | 原有日历分群 ，新入选的无日历分群为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`。两份文件来自不同配置。 |
+| 9 月文件 | 原有日历分群与新入选的无日历分群分别对应两份提交，均记录在[线上台账](../results/submissions/online_submissions.json)中。 |
 
 固定 seed 的官方 GPU 重训未达到逐位复现，本次没有定位具体产生差异的算子。缓存回放和清空缓存后的重新训练是两种不同验证。
 
