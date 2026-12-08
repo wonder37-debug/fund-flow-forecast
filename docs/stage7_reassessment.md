@@ -1,10 +1,10 @@
 # Stage 7 续研：从线上排序反转重新评估资金流预测
 
-**Stage 5.2 Hybrid 仍是首选，天池测评 141.0157。** 原 Stage 7 首选 `timesfm_direct_total_consensus50.csv` 的用户确认成绩为 **132.3999**，低 8.6158 分。长周末候选 `long_weekend_settlement.csv` 实测 **134.0828**，较 Hybrid 低 **6.9329 分**。它只修改中秋长周末前后的三个日期，已知历史中只有两个相同的放假安排。没有证据支持宣称真实成绩已经突破 150。[已评分长周末 CSV](../results/submissions/stage7/long_weekend_settlement.csv) · [冻结基线](../results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [线上台账](../results/submissions/online_submissions.json)
+**本轮沿用 Stage 5.2 Hybrid，天池测评成绩为 141.0157。** 原 Stage 7 首选 `timesfm_direct_total_consensus50.csv` 的天池测评成绩为 **132.3999**，低 8.6158 分。长周末候选 `long_weekend_settlement.csv` 实测 **134.0828**，较 Hybrid 低 **6.9329 分**。它只修改中秋长周末前后的三个日期，已知历史中只有两个相同的放假安排。[已评分长周末 CSV](../results/submissions/stage7/long_weekend_settlement.csv) · [冻结基线](../results/submissions/stage52/masked_p_v1_r_hybrid.csv) · [线上台账](../results/submissions/online_submissions.json)
 
 ## 25 胜 2 负为什么不足以选出线上赢家
 
-对照 PR 的 `3ea8244` 版本与本地文件，已评分 TimesFM 候选的 。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。合入 PR #15 后，全部 32 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
+已核对 PR `3ea8244` 中的 TimesFM 提交文件。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。合入 PR #15 后，全部 32 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
 
 天池公开页此次仍只显示导航。本地《资金流入流出预测_实践指导书》第 4 页给出了每日相对误差、申购和赎回权重 45% 和 55%、误差超过 30% 不得分；未找到可核验的完整积分映射。用同一批文件已确认、同一组 11 折均可对齐的九个方案复算排序。四个自然月上，指数代理与线上排名的 Spearman 为 0.70，36 对模型中 8 对逆序。线性代理、负 MAPE、负大误差日比例分别为 0.48、0.33、0.73。**四种自然月口径都选中了线上只得 132.3999 的方案。** 七个周窗的大误差日比例相关更高（0.93），选中的是 Stage 5.1，九个线上分共享同一个 9 月，不足以据此更换选型指标。[竞赛入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [逐模型输入](../results/metrics/stage7/reassessment/rank_pairs_input.csv) · [排序审计](../results/metrics/stage7/reassessment/rank_audit.csv)
 
@@ -86,7 +86,7 @@ $python = '.\.venv\Scripts\python.exe'
 
 ## 线上收尾与评审复验
 
-长周末文件与发布提交 `086e6ef` 字节相同，用户确认线上 134.0828。整月低 6.9329 分，两列在三天均有调整，从总分无法判断具体哪天、哪个方向或哪项业务失准。两次同形节日以及重复起点高估了对第三次节日的把握。另一项整月赎回替换也在线上退步。两条不同路径均支持保留 141.0157 的默认提交。
+长周末文件与发布提交 `086e6ef` 字节相同，天池测评成绩为 134.0828。整月低 6.9329 分，两列在三天均有调整，从总分无法判断具体哪天、哪个方向或哪项业务失准。两次同形节日以及重复起点高估了对第三次节日的把握。另一项整月赎回替换也在线上退步。本轮继续使用 Stage 5.2 Hybrid。
 
 | CodeRabbit 评审编号 | 修复与验证 |
 |---|---|

@@ -99,7 +99,7 @@
     },
     {
       "id": "gemini_v1",
-      "model": "Gemini V1",
+      "model": "四模型融合",
       "submitted_filename": "comp_predict_table.csv",
       "csv_path": "tianchi_fund_flow_archive/01_scored_submissions/v1_score_140.6838.csv",
       "csv_sha256": "069d5a3f674c08ebbbc7f6cfb8e75861bece79c32ec66cf16499d20aa4ceba8f",
@@ -117,7 +117,7 @@
     },
     {
       "id": "gemini_v2",
-      "model": "Gemini V2",
+      "model": "五模型融合",
       "submitted_filename": "comp_predict_table_v2.csv",
       "csv_path": "tianchi_fund_flow_archive/01_scored_submissions/v2_score_133.7200.csv",
       "csv_sha256": "7af2493ea1a11cfc77a1e7ebe2a00fae868bd004407de76559691915ce5ca12a",

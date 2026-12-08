@@ -57,4 +57,4 @@
 - `daily_panel(ledger, cutoff)` 返回以 `(segment, report_date)` 为索引的历史面板。先按 cutoff 截断，再按已观测最大赎回额分群。
 - `business_features(panel)` 返回每群截至该 cutoff 的历史业务特征。`calendar_inputs(panel, dates)` 返回按日期对齐的历史日历及未来已知日历。未来区间从 cutoff 次日开始，仅含日历字段。
 
-候选 CSV 的 。部署可直接使用 `ReferenceBaseline().predict(panel, dates)`。冻结的原实验继续由 `experiments.reference.BASE` 定义。回测结果包含逐日申购与赎回、分目标指标和提交前的分群分解。
+部署可直接使用 `ReferenceBaseline().predict(panel, dates)`。冻结的原实验继续由 `experiments.reference.BASE` 定义。回测结果包含逐日申购与赎回、分目标指标和提交前的分群分解。
