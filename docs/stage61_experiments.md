@@ -83,4 +83,4 @@ $weight = Read-Host '已校验的 2noar4o2 checkpoint 路径'
 & $py -m experiments.stage61 --checkpoint $weight
 ```
 
-若需从原 归档融合模型 归档重建成员缓存，在已有 Stage 5.2 实验环境运行 `python -c "from experiments.stage52_members import collect; collect().to_csv('data/cache/stage52_members_v2.csv', index=False)"`。运行器可用 `--daily`、`--raw` 和 `--members` 传入原工作区的对应路径。
+若需从原 原始模型归档重建成员缓存，在已有 Stage 5.2 实验环境运行 `python -c "from experiments.stage52_members import collect; collect().to_csv('data/cache/stage52_members_v2.csv', index=False)"`。运行器可用 `--daily`、`--raw` 和 `--members` 传入原工作区的对应路径。

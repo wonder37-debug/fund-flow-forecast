@@ -16,7 +16,7 @@
 
 ## 9 月预测
 
-两份 CSV 各 30 行三列、无表头、金额为非负整数分。主模型在普通日复用等权融合，在 9 月 6–8 日中秋假期及 28 日补班复用 `cal_workday`。备选只在 26 个普通日修正申购，全部赎回预测与主模型相同。9 月 28 日两份预测均为申购 **2,826,154.48 元**、赎回 **3,147,396.58 元**。主备 9 月 29–30 日赎回一致，未根据单次历史补班加入总量修正。 [主预测](../results/submissions/stage3/stage3_primary.csv) · [备选预测](../results/submissions/stage3/stage3_backup.csv) · [特殊日期对照](../results/submissions/stage3/calendar_comparison.csv) · [文件指纹](../results/submissions/stage3/manifest.json)
+两份 CSV 各 30 行三列、无表头、金额为非负整数分。主模型在普通日复用等权融合，在 9 月 6–8 日中秋假期及 28 日补班复用 `cal_workday`。备选只在 26 个普通日修正申购，全部赎回预测与主模型相同。9 月 28 日两份预测均为申购 **2,826,154.48 元**、赎回 **3,147,396.58 元**。主备 9 月 29–30 日赎回一致，未根据单次历史补班加入总量修正。 [主预测](../results/submissions/stage3/stage3_primary.csv) · [备选预测](../results/submissions/stage3/stage3_backup.csv) · [特殊日期对照](../results/submissions/stage3/calendar_comparison.csv) · [文件一致性](../results/submissions/stage3/manifest.json)
 
 当前唯一已报告的天池测评成绩仍是阶段二 `stage2_backup.csv` 的 **111.9770**。阶段三两份文件均未代为提交，线上成绩和提交时间保持空值。加权 MAPE、30% 以内比例和其他误差诊断用于离线比较，官方完整积分映射未知。 [线上提交记录](../results/submissions/online_submissions.json)
 

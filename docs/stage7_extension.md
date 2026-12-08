@@ -10,7 +10,7 @@
 | 2 | [Chronos-2 分群与月均收缩](../results/submissions/stage7/diverse_halflevel_50.csv) | +4.14% | 原 11 折全部提高，另加的 8 个错位起点也全部提高。对 8 月末偏高的赎回水平保留更多权重。 |
 | 3 | [首轮自然日分项回归](../results/submissions/stage7/monthday_redeem.csv) | −0.48% | 原样保留。模型来源与前两项不同，但 8 月比 Hybrid 低 3.42 分。提交机会有限时优先第一项。 |
 
-三份文件的申购列均逐日等于已评分的 Hybrid。两个新文件的 文件标识 依次为 `5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93`、`3d49736a4af155f471cd4d270fa886b216e2dfe347186100b93e90ec9d42fe58`。[文件版本与线上台账](../results/submissions/online_submissions.json)
+三份文件的申购列均逐日等于已评分的 Hybrid。两个新文件的 文件一致性 依次为 `5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93`、`3d49736a4af155f471cd4d270fa886b216e2dfe347186100b93e90ec9d42fe58`。[文件版本与线上台账](../results/submissions/online_submissions.json)
 
 ## 为什么改变了研究方向
 
@@ -48,7 +48,7 @@
 
 ## 版本、设备与复现
 
-SOFTS 有日历分群的原版文件和无未来日历的修复版文件，用户确认线上成绩均为 **97.0927**。原版 `groups_original.csv` 的 文件标识 为 `6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51`，与初版提交 `1fb8d10` 的 `best.csv` Git blob 完全相同。修复版 `best.csv` 的 文件标识 为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`，来自 `50ab03c`。台账逐文件绑定成绩。Chronos-2、CI/PRReg 的在当时按模型级记录；最新台账已按 main 的历史成绩记录关联到各自 best.csv，来源见续研报告。
+SOFTS 有日历分群的原版文件和无未来日历的修复版文件，用户确认线上成绩均为 **97.0927**。原版 `groups_original.csv` 的 ，与初版提交 `1fb8d10` 的 `best.csv` Git blob 完全相同。修复版 `best.csv` 的 ，来自 `50ab03c`。台账逐文件绑定成绩。Chronos-2、CI/PRReg 的在当时按模型级记录；最新台账已按 main 的历史成绩记录关联到各自 best.csv，来源见续研报告。
 
 常规复算只需要日表、发布的原始逐日预测及比赛提交样例，在仓库根目录运行以下命令即可重建指标、候选与压力测试。首轮全部产物保留。
 
@@ -60,10 +60,10 @@ SOFTS 有日历分群的原版文件和无未来日历的修复版文件，用�
 
 若需从原始流水重建新起点的 Hybrid，准备项目原 归档融合模型 私有归档，运行 `python -m experiments.stage7_offsets`，再加 `--mondays` 重建确认组；两次均可使用首轮记录的已校验 `--members` 缓存。监督模型入口为 `python -m experiments.stage7_cohorts`。本机运行使用项目 CPU 环境与已有 CUDA PyTorch 2.8.0+cu128，补充的 Python 包、checkpoint、缓存均在项目 D 盘隔离目录。未更改共享 GPU 环境。两模型使用不同机器精度或软件版本时，应比对逐日金额和指标。
 
-| GPU 模型 | 包 | 权重 revision | model.safetensors 文件标识 |
-|---|---|---|---|
-| amazon/chronos-2 | chronos-forecasting 2.3.2、transformers 4.57.6 | `29ec3766d36d6f73f0696f85560a422f50e8498c` | `ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42` |
-| google/timesfm-2.5-200m-pytorch | timesfm 3.0.2 | `1d952420fba87f3c6dee4f240de0f1a0fbc790e3` | `2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8` |
+| GPU 模型 | 包 | 权重 revision |
+|---|---|---|
+| amazon/chronos-2 | chronos-forecasting 2.3.2、transformers 4.57.6 | `29ec3766d36d6f73f0696f85560a422f50e8498c` |
+| google/timesfm-2.5-200m-pytorch | timesfm 3.0.2 | `1d952420fba87f3c6dee4f240de0f1a0fbc790e3` |
 
 在可导入上述库、项目依赖和 CUDA torch 的 Python 环境运行；两个权重目录均须包括官方 config 和权重文件。入口校验权重散列。各 GPU 原始预测包含起点、日期、模型版本或分群，独立于最终 CSV。
 
@@ -74,4 +74,4 @@ python -m experiments.stage7_chronos --weights data/cache/stage7_chronos_model -
 python -m experiments.stage7_timesfm --weights data/cache/stage7_timesfm_model --mondays
 ```
 
-本地全量测试 309 项通过，有一条既有 matplotlib 弃用警告。新增回归测试覆盖未来交易扰动、两种提交公式的独立逐日重建及 SOFTS 文件身份。独立目录重新执行了两类 GPU 模型的全套推理，核对 6 份原始预测表，赎回最大相对差均为零，两列金额均通过数值比对。台账全部 29 个已关联文件的 文件标识 核对一致。
+本地全量测试 309 项通过，有一条既有 matplotlib 弃用警告。新增回归测试覆盖未来交易扰动、两种提交公式的独立逐日重建及 SOFTS 文件身份。独立目录重新执行了两类 GPU 模型的全套推理，核对 6 份原始预测表，赎回最大相对差均为零，两列金额均通过数值比对。台账全部 29 个已关联文件的 文件一致性 核对一致。

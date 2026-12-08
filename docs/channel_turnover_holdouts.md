@@ -41,11 +41,11 @@ Mech1 有归档的完整自然月为 2014 年 5–8 月。以下为仅改一个�
 | 7 月 | 0.000 | +0.024 | −2.144 | −2.495 |
 | 8 月 | −0.348 | −0.256 | −2.070 | −0.055 |
 
-预设条件要求渠道 MAE 平均下降、严格多数留出月改善、最高分方案四窗至少三胜且平均增量为正，并优于对照日干预。申购只有 1/4 胜，平均 −0.076；赎回虽在 6 月改善，7、8 月连续损失，只有 2/4 胜，平均 −0.107。渠道预测误差和整月竞赛分衡量不同目标。31 对日期与 4 个最高分方案对照月均不足以证明新的线上提升。本轮保留两个分解作为对照，没有改变最高分方案列。[最高分方案逐日预测](../results/metrics/channel_turnover_holdouts/champion_daily.csv) · [逐月对照](../results/metrics/channel_turnover_holdouts/champion_months.csv)
+预设条件要求渠道 MAE 平均下降、严格多数留出月改善、最高分方案四窗至少三胜且平均增量为正，并优于对照日干预。申购只有 1/4 胜，平均 −0.076；赎回虽在 6 月改善，7、8 月连续损失，只有 2/4 胜，平均 −0.107。渠道预测误差和整月竞赛分衡量不同目标。31 对日期与 4 个最高分方案对照月均不足以证明新的线上提升。本轮保留两个分解作为对照，没有改变最高分方案列。[最高分方案逐日预测](../results/metrics/channel_turnover_holdouts/reference_daily.csv) · [逐月对照](../results/metrics/channel_turnover_holdouts/reference_months.csv)
 
 ## 复现
 
-基于整合后的 main 提交 `80402c8`。从项目根目录运行下列命令，使用既有的 Windows CPU 环境及本地 processed Parquet。脚本先检查两份输入的 文件标识，截止日为 2014-08-31。归档仅包含日级汇总、模型输出和事件评估。
+基于整合后的 main 提交 `80402c8`。从项目根目录运行下列命令，使用既有的 Windows CPU 环境及本地 processed Parquet。脚本先检查两份输入的 文件一致性，截止日为 2014-08-31。归档仅包含日级汇总、模型输出和事件评估。
 
 ```shell
 python -m experiments.channel_turnover_holdouts

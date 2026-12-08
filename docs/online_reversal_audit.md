@@ -11,7 +11,7 @@
 | Ctrl2 | 赎回，60% Stage 5.2 + 40% 对 6 月降权的 Ridge(10) | 150.2156 | −3.8948 |
 | purchase_LightGBM_clean_w25 | 申购，25% LightGBM clean + 75% 原始 OLS | 148.4489 | −5.6615 |
 
-三份 CSV 逐日与最高分方案对齐。Ctrl1 赎回的整数与带小数点写法数值完全相等；Ctrl2 申购、LightGBM 赎回与最高分方案对应列文本相同。Gen1 的申购和赎回分别与 Ctrl1、Ctrl2 对应列逐行相同。按两目标可加性及已报告的四位小数计算，149.6935 + 150.2156 − 154.1104 = **145.7987**。台账将它单列为理论推算，未记录为实测，无需重复提交。文件 文件标识、来源提交与实测来源已归档。[成绩台账](../results/submissions/online_submissions.json)
+三份 CSV 逐日与最高分方案对齐。Ctrl1 赎回的整数与带小数点写法数值完全相等；Ctrl2 申购、LightGBM 赎回与最高分方案对应列文本相同。Gen1 的申购和赎回分别与 Ctrl1、Ctrl2 对应列逐行相同。按两目标可加性及已报告的四位小数计算，149.6935 + 150.2156 − 154.1104 = **145.7987**。台账将它单列为理论推算，未记录为实测，无需重复提交。文件 、来源提交与实测来源已归档。[成绩台账](../results/submissions/online_submissions.json)
 
 ## 历史验证究竟错在哪里
 
@@ -33,7 +33,7 @@
 
 ## 最高分方案依赖哪些信号
 
-补充做两项干预。第一项保留最高分方案每窗总金额，将每日预测改成全窗均值或在每连续七日块内循环错后一日（不足七日的尾块也循环）。第二项从原版 24 个申购特征移除两个周期率，以其余 22 列在相同历史重拟合 OLS。下表为干预减原预测的**单目标代理分**。[逐日干预与真实值](../results/metrics/online_reversal_audit/champion_diagnostics.csv) · [Chuanyu 原参赛方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline)
+补充做两项干预。第一项保留最高分方案每窗总金额，将每日预测改成全窗均值或在每连续七日块内循环错后一日（不足七日的尾块也循环）。第二项从原版 24 个申购特征移除两个周期率，以其余 22 列在相同历史重拟合 OLS。下表为干预减原预测的**单目标代理分**。[逐日干预与真实值](../results/metrics/online_reversal_audit/reference_diagnostics.csv) · [Chuanyu 原参赛方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline)
 
 | 预测首日 | 申购改常数 | 申购错后一日 | 申购 OLS 移除周期率 | 赎回改常数 | 赎回错后一日 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -44,7 +44,7 @@
 
 两列最高分方案的日期对齐都有价值，冷启动时抹平波动却能提高分数。原始 OLS 单独移除周期率的收益方向不稳定。这些结果支持保留工作日、星期与资金变化的时点信息；不能由错位试验单独确定哪一列日历特征起主要作用。
 
-Stage 5.2 最高分方案的赎回列来自四个经日历校准的 V1 成员等权平均（CatBoost、LightGBM amount、NLinear、MiniSOFTS）。Stage 5.2 的申购乘数不作用于赎回。复算归档后，组合赎回分在原 11/11 窗均高于四个成员各自得分的算术均值，自然月平均 +11.19、周窗 +9.68；只有 3/11 窗高于当窗事后最佳单成员。该对照说明历史上有分散成员误差的价值，也保留了组合输给单成员的窗口。[算法实现](../experiments/stage52_hybrid.py) · [成员逐窗比较](../results/metrics/online_reversal_audit/stage52_members.csv)
+Stage 5.2 最高分方案的赎回列来自四个经日历校准的 四模型融合 成员等权平均（CatBoost、LightGBM amount、NLinear、MiniSOFTS）。Stage 5.2 的申购乘数不作用于赎回。复算归档后，组合赎回分在原 11/11 窗均高于四个成员各自得分的算术均值，自然月平均 +11.19、周窗 +9.68；只有 3/11 窗高于当窗事后最佳单成员。该对照说明历史上有分散成员误差的价值，也保留了组合输给单成员的窗口。[算法实现](../experiments/stage52_hybrid.py) · [成员逐窗比较](../results/metrics/online_reversal_audit/stage52_members.csv)
 
 ## 交易数据支持哪些业务解释
 
@@ -61,7 +61,7 @@ Stage 5.2 最高分方案的赎回列来自四个经日历校准的 V1 成员等
 
 最高分方案继续作为下一次独立实验的基线。现有证据支持把“相邻月份与重叠回测的一致性”降为必要检查之一；单凭一致性无法晋级。更有区分力的问题是新观测期内**哪一类交易、多少钱、在哪些日子**应发生变化，且这个方向能否在看见结果前写下。可观察的优先对象是正金额用户日的金额和赎回渠道占比。用已知三次失败反向拟合筛选阈值同样会产生选择偏差。本轮未用隐藏日标签、重调参数或导出候选。
 
-使用 #25 的固定版本及 #23 的 Git 对象、已归档的 Stage 7 预测与原始聚合数据。脚本检查输入 文件标识，输出截至 2014-08-31。Windows CPU 使用 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。1,629 行逐日候选回放保留成功、失败与负金额原值。原始用户级交易保留在本地。[实验代码](../experiments/online_reversal_audit.py) · [逐日回放](../results/metrics/online_reversal_audit/daily.csv)
+使用 #25 的固定版本及 #23 的 Git 对象、已归档的 Stage 7 预测与原始聚合数据。脚本检查输入 文件一致性，输出截至 2014-08-31。Windows CPU 使用 Python 3.13.5、NumPy 2.2.6、pandas 2.2.3、scikit-learn 1.7.2、LightGBM 4.6.0。1,629 行逐日候选回放保留成功、失败与负金额原值。原始用户级交易保留在本地。[实验代码](../experiments/online_reversal_audit.py) · [逐日回放](../results/metrics/online_reversal_audit/daily.csv)
 
 ```shell
 git fetch origin refs/pull/23/head

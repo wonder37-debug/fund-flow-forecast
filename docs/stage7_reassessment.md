@@ -4,7 +4,7 @@
 
 ## 25 胜 2 负为什么不足以选出线上赢家
 
-对照 PR 的 `3ea8244` 版本与本地文件，已评分 TimesFM 候选的 文件标识 为 `5e62766ce4cc682d71312202415a7e8dd43cbce5c266add23885995540e5ac93`。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。合入 PR #15 后，全部 32 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
+对照 PR 的 `3ea8244` 版本与本地文件，已评分 TimesFM 候选的 。日期和 30 个申购金额逐行等于已评分 Hybrid，30 个赎回金额均有修改。线上总分下降可归到赎回列，无法再归到某一天或某一业务渠道。原版、修复版 SOFTS 的 97.0927 仍分别绑定各自文件。合入 PR #15 后，全部 32 个有路径的台账条目均通过字节校验。[前轮验证及原始选型](stage7_extension.md)
 
 天池公开页此次仍只显示导航。本地《资金流入流出预测_实践指导书》第 4 页给出了每日相对误差、申购和赎回权重 45% 和 55%、误差超过 30% 不得分；未找到可核验的完整积分映射。用同一批文件已确认、同一组 11 折均可对齐的九个方案复算排序。四个自然月上，指数代理与线上排名的 Spearman 为 0.70，36 对模型中 8 对逆序。线性代理、负 MAPE、负大误差日比例分别为 0.48、0.33、0.73。**四种自然月口径都选中了线上只得 132.3999 的方案。** 七个周窗的大误差日比例相关更高（0.93），选中的是 Stage 5.1，九个线上分共享同一个 9 月，不足以据此更换选型指标。[竞赛入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [逐模型输入](../results/metrics/stage7/reassessment/rank_pairs_input.csv) · [排序审计](../results/metrics/stage7/reassessment/rank_audit.csv)
 
@@ -55,7 +55,7 @@
 
 **只有清明和端午两次同形事件。** 在 4 月 1 日起报的清明三个受影响日，加权 MAPE 从 94.7% 降至 74.6%，绝对误差仍大。5 月 26 日起报的端午三个受影响日从 29.3% 降至 18.1%。反例是 4 月 8 日才起报时，窗口只含清明复工日，当折代理反而低 **7.11 分**。8 月和原七个滚动窗均没有触发调整。多折重现端午收益不能用来扩大事件样本数。[全套匹配对照](../results/metrics/stage7/reassessment/settlement_folds.csv) · [逐日金额](../results/metrics/stage7/reassessment/settlement_daily.csv)
 
-**以下为提交前选型记录。** `long_weekend_settlement.csv` 相对 Hybrid 的三处修改如下。整月申购提高 0.85%，赎回提高 1.03%。其余 27 天逐分相同。最大风险是中秋的消费场景和节后交易响应有别于端午；两次历史先例无法给出可靠的胜率。其余全月替换方案继续保留为研究记录。文件 文件标识 为 `0c16e124aebbf87bcd75861b97ce9e2f3e99637c79b6504cb6cc02f9752af2e2`。[提交文件](../results/submissions/stage7/long_weekend_settlement.csv)
+**以下为提交前选型记录。** `long_weekend_settlement.csv` 相对 Hybrid 的三处修改如下。整月申购提高 0.85%，赎回提高 1.03%。其余 27 天逐分相同。最大风险是中秋的消费场景和节后交易响应有别于端午；两次历史先例无法给出可靠的胜率。其余全月替换方案继续保留为研究记录。文件 。[提交文件](../results/submissions/stage7/long_weekend_settlement.csv)
 
 | 日期 | 申购变化 | 赎回变化 |
 |---|---:|---:|
@@ -65,7 +65,7 @@
 
 ## 复现与证据边界
 
-在本地完成已有数据流水线后运行下列命令。原 Stage 7、扩展及本轮结果可并存。GPU 训练使用 Python 3.13.5、CatBoost 1.2.8、seed 42、深度 5、220 棵树、学习率 0.045；GPU 浮点归约可能造成重训的末位差异。聚合模型的输出保存在 `results/metrics/stage7/reassessment/`，包括部署预测、逐折评价、训练规模与截至日期，不含账户标识或权重。节日实验使用已核验的原成员缓存（文件标识 `587ce49365e9a5d5bc9b6b6fe2c8fc19342757cb98a2ea8bb0875bbb398d77c1`）；本地有原 归档融合模型 归档时也可省略参数重训。[前轮基线复现](stage7_research.md) · [聚合结果目录](../results/metrics/stage7/reassessment/)
+在本地完成已有数据流水线后运行下列命令。原 Stage 7、扩展及本轮结果可并存。GPU 训练使用 Python 3.13.5、CatBoost 1.2.8、seed 42、深度 5、220 棵树、学习率 0.045；GPU 浮点归约可能造成重训的末位差异。聚合模型的输出保存在 `results/metrics/stage7/reassessment/`，包括部署预测、逐折评价、训练规模与截至日期，不含账户标识或权重。节日实验使用已核验的原成员缓存；本地有原 原始模型归档时也可省略参数重训。[前轮基线复现](stage7_research.md) · [聚合结果目录](../results/metrics/stage7/reassessment/)
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'

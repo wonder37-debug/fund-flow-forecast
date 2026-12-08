@@ -17,9 +17,9 @@
 
 | 路线 | 可复用部分与边界 |
 | --- | --- |
-| NLinear、MiniSOFTS 与 Stage 5.2 | 与 CatBoost、LightGBM amount 的四成员组合提供历史赎回对照；申购校准乘数不作用于赎回。历史私有 V1 归档依赖见 Stage 3.5。[成员生成](../experiments/stage52_members.py) · [组合回放](../experiments/stage52_hybrid.py) |
+| NLinear、MiniSOFTS 与 Stage 5.2 | 与 CatBoost、LightGBM amount 的四成员组合提供历史赎回对照；申购校准乘数不作用于赎回。历史私有 四模型融合 归档依赖见 Stage 3.5。[成员生成](../experiments/stage52_members.py) · [组合回放](../experiments/stage52_hybrid.py) |
 | iTransformer | 周期底座、残差学习、跨目标和多 seed 对照。三 seed 的成熟代理比底座高 2.40，申购与赎回增益方向相反，线上仅 125.5343。[实现](../src/models/itransformer.py) · [复现及消融](itransformer_experiments.md) |
-| SOFTS | 分群、未来日历遮蔽、确定性缓存和逐 seed 预测。两份不同 文件标识 的分群文件线上同为 97.0927；离线分群收益不足以替换最高分方案。[实现](../src/models/softs.py) · [环境和对照](softs_experiments.md) |
+| SOFTS | 分群、未来日历遮蔽、确定性缓存和逐 seed 预测。两份不同 文件一致性 的分群文件线上同为 97.0927；离线分群收益不足以替换最高分方案。[实现](../src/models/softs.py) · [环境和对照](softs_experiments.md) |
 | Global TFT | PyTorch 点预测变体，联合训练各群，支持金额加权和统计残差。旧分群的活跃天数中位数饱和，导致空群。修复分群、调整损失并五 seed 复训后，成熟分仍低于统计锚。先核对群大小、总量偏差和每折梯度更新数。[实现](../src/models/global_tft.py) · [诊断与复训](global_tft_followup.md) |
 | Chronos-2 / TabPFN-TS | 已有推理和逐折缓存。Chronos-2 实测 99.1412，TabPFN-TS 实测 112.2319；保留统计底座作为独立对照。[Chronos-2](chronos2_experiments.md) · [TabPFN-TS](stage61_experiments.md) |
 | 用户级与多尺度 | 用户级 Tweedie 和微观—宏观协同实现可提供分渠道预测及聚合误差诊断。25% Tweedie 混合线上 139.0858。[用户级](stage8_user_level_experiments.md) · [微观—宏观](stage81_micro_macro_experiments.md) |

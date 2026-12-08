@@ -1,6 +1,6 @@
 # ReferenceBaseline 修复与同窗回测
 
-原统一余额修正版的线上成绩为 **110.0305**，由天池测评记录显示，已登记到 [提交台账](../results/submissions/online_submissions.json)。对应 `c502c07` 的 `champion_balance_scale.csv`。只知道整月积分，无法将失分归因到某一天或某一项修正。
+原统一余额修正版的天池测评成绩为 **110.0305**，见 [提交台账](../results/submissions/online_submissions.json)。对应 `c502c07` 的 `reference_balance_scale.csv`。只知道整月积分，无法将失分归因到某一天或某一项修正。
 
 **保留 Stage 5.2 混合方案为首选。** 修复后的统计候选采用近 28 天各群直接金额均值、正常周期上的节前残差、半幅补班调整，以及仅申购使用的半幅人均余额修正。它在两组历史窗口都超过原 ReferenceBaseline，但相对已打分的统一余额版表现不一致，9 月线上积分尚待验证。[候选 CSV](../results/submissions/reference_repair/best.csv)
 
@@ -51,10 +51,10 @@
 
 ## 数据接口与复现
 
-在仓库根目录运行 `python -m experiments.reference_repair`。公共接口位于 `src.data.champion`，与预测模型解耦：
+在仓库根目录运行 `python -m experiments.reference_repair`。公共接口位于 `src.data.reference`，与预测模型解耦：
 
 - `load_ledger(raw_dir)` 返回用户日记录和自然日真值，金额单位为分。
 - `daily_panel(ledger, cutoff)` 返回以 `(segment, report_date)` 为索引的历史面板。先按 cutoff 截断，再按已观测最大赎回额分群。
 - `business_features(panel)` 返回每群截至该 cutoff 的历史业务特征。`calendar_inputs(panel, dates)` 返回按日期对齐的历史日历及未来已知日历。未来区间从 cutoff 次日开始，仅含日历字段。
 
-候选 CSV 的 文件标识 为 `261feb3b8e4400a5c261c4c064355258795bb57198926bc611ddcf8a8c42799d`。部署可直接使用 `ReferenceBaseline().predict(panel, dates)`。冻结的原实验继续由 `experiments.champion.BASE` 定义。回测结果包含逐日申购与赎回、分目标指标和提交前的分群分解。
+候选 CSV 的 。部署可直接使用 `ReferenceBaseline().predict(panel, dates)`。冻结的原实验继续由 `experiments.reference.BASE` 定义。回测结果包含逐日申购与赎回、分目标指标和提交前的分群分解。

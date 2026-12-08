@@ -1,8 +1,8 @@
 # Stage 8：用户级交易行为概率与条件金额建模实验报告
 
 > **分支**：`feature/user-level-behavior-forecast`（基于最新 `main` `0d85ba3`）
-> **目标**：从原始用户级账本（`user_balance_table.csv` 等）挖掘聚合时序模型不可见的新预测信号，检验用户级建模是否具备独立样本外预测增益，并评估其是否能够作为低复杂度挑战者冲击 Stage 5.2 Hybrid 的天池测评最高分方案成绩（**141.0157**）。
-> **核心结论**：**用户级单阶段 Tweedie 回归（`s8_tweedie_1stage`）在严格 Point-in-Time（PIT）直推多步预测下展现出强独立预测信号与显著低残差相关性**（相对 Stage 5.2 残差相关性低至 `r = 0.640` 申购 / `0.715` 赎回，远低于既有聚合与分群模型的 `0.82–0.997`）；其独立成熟期选择 Cliff 达 **159.78**（超 Stage 5.2 **+7.21**、超 Stage A **+2.75**），但独立模型在 9 月特殊节假日存在较大漂移风险（最大特殊日赎回偏差 34.3%）。低复杂度融合方案 **`blend_s8_tweedie_1stage_both_w25`**（75% Stage 5.2 + 25% Stage 8 User-Level Tweedie）在所有严格验收门控上全部通过（成熟期选型 Cliff **156.25 / +3.69**，成熟期 0 分悬崖 **45 / -5 天**，严格时序展开样本外均值 **+1.91**，复用 8 月 **169.51 / +0.18**，9 月只读漂移审计全部通过），已输出唯一推荐挑战者 CSV `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` 等待天池测评验证；在天池测评成绩确认前，**Stage 5.2 Hybrid（141.0157）仍为当前唯一已验证线上最高分方案**。
+> **目标**：从原始用户级账本（`user_balance_table.csv` 等）挖掘聚合时序模型不可见的新预测信号，检验用户级建模是否具备独立样本外预测增益，并评估其是否能够作为低复杂度候选方案冲击 Stage 5.2 Hybrid 的天池测评最高分方案成绩（**141.0157**）。
+> **核心结论**：**用户级单阶段 Tweedie 回归（`s8_tweedie_1stage`）在严格 Point-in-Time（PIT）直推多步预测下展现出强独立预测信号与显著低残差相关性**（相对 Stage 5.2 残差相关性低至 `r = 0.640` 申购 / `0.715` 赎回，远低于既有聚合与分群模型的 `0.82–0.997`）；其独立成熟期选择 Cliff 达 **159.78**（超 Stage 5.2 **+7.21**、超 Stage A **+2.75**），但独立模型在 9 月特殊节假日存在较大漂移风险（最大特殊日赎回偏差 34.3%）。低复杂度融合方案 **`blend_s8_tweedie_1stage_both_w25`**（75% Stage 5.2 + 25% Stage 8 User-Level Tweedie）在所有严格验收门控上全部通过（成熟期选型 Cliff **156.25 / +3.69**，成熟期 0 分悬崖 **45 / -5 天**，严格时序展开样本外均值 **+1.91**，复用 8 月 **169.51 / +0.18**，9 月只读漂移审计全部通过），已输出唯一推荐候选方案 CSV `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` 等待天池测评验证；在天池测评成绩确认前，**Stage 5.2 Hybrid（141.0157）仍为当前唯一已验证线上最高分方案**。
 
 ---
 
@@ -174,9 +174,9 @@
 ## 4. 验收结论与交付物清单
 
 1. **验收决策**：`promote_stage8_blend_challenger`
-   - 唯一推荐挑战者：`blend_s8_tweedie_1stage_both_w25`（75% Stage 5.2 Hybrid + 25% Stage 8 User-Level Tweedie）
+   - 唯一推荐候选方案：`blend_s8_tweedie_1stage_both_w25`（75% Stage 5.2 Hybrid + 25% Stage 8 User-Level Tweedie）
    - 候选提交文件：`results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv`
-   - 文件标识：`4f2b94d24a731cc38ae84f29f91df6b8f76b8c7e778734d3353263edce8dc7c8`
+   - 
    - **当前线上状态**：待提交天池获取天池测评成绩；在天池测评成绩超越 **141.0157** 之前，**Stage 5.2 Hybrid 仍保留为仓库默认已验证线上最高分方案**。
 2. **代码、测试与实验产物**：
    - 模型模块：`src/models/stage8_user_level.py`
@@ -192,6 +192,6 @@
 | :--- | :--- | ---: | ---: | ---: |
 | Stage 5.2 Hybrid（当前最高分方案） | `results/submissions/stage52/masked_p_v1_r_hybrid.csv` | 152.57 | **141.0157** | 0.0000 |
 | Stage 7.1（PR #15） | `results/submissions/stage71/recommended_p_only_itransformer_w10.csv` | 153.42 | 140.8667 | -0.1490 |
-| Stage 8 挑战者（PR #17） | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 156.25 | **139.0858** | **-1.9299** |
+| Stage 8 候选方案（PR #17） | `results/submissions/stage8/recommended_blend_s8_tweedie_1stage_both_w25.csv` | 156.25 | **139.0858** | **-1.9299** |
 
-**复盘结论**：Stage 8 挑战者未能超越 Stage 5.2 Hybrid（141.0157），需注意：9 月真实标签不可观测，9 月相对 Stage 5.2 的预测差异（-8.19% 申购 / -6.28% 赎回）仅代表相对最高分方案的预测偏离，而非已观测的实际预测误差。历史折诊断显示用户级 Tweedie 存在系统性资金水平低估、罕见节假日泛化不足与微观—宏观目标失配等候选瓶颈，相关假设转入 **Stage 8.1**（`docs/stage81_micro_macro_experiments.md`）进一步检验。上述问题转入 **Stage 8.1**（`docs/stage81_micro_macro_experiments.md`）系统研究。
+**复盘结论**：Stage 8 候选方案未能超越 Stage 5.2 Hybrid（141.0157），需注意：9 月真实标签不可观测，9 月相对 Stage 5.2 的预测差异（-8.19% 申购 / -6.28% 赎回）仅代表相对最高分方案的预测偏离，而非已观测的实际预测误差。历史折诊断显示用户级 Tweedie 存在系统性资金水平低估、罕见节假日泛化不足与微观—宏观目标失配等候选瓶颈，相关假设转入 **Stage 8.1**（`docs/stage81_micro_macro_experiments.md`）进一步检验。上述问题转入 **Stage 8.1**（`docs/stage81_micro_macro_experiments.md`）系统研究。

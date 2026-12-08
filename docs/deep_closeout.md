@@ -1,6 +1,6 @@
 # 深度学习最终优化与课程报告材料
 
-**本轮完成 168,000 次参数更新。冻结的离线规则未晋级新候选。** 申购的五种子改善可复现，8 月仍低于同权重简单基准。赎回在两个确认月都退步。随后天池测评记录显示了三份提交的天池实测分，最终发布为 CAHE（157.1242）。[最终报告](cahe_final_report.md)
+**本轮完成 168,000 次参数更新。冻结的离线规则未晋级新候选。** 申购的五种子改善可复现，8 月仍低于同权重简单基准。赎回在两个确认月都退步。随后天池测评记录显示了三份提交的天池测评成绩，最终发布为 CAHE（157.1242）。[最终报告](cahe_final_report.md)
 
 ## 问题与实验约定
 
@@ -85,13 +85,13 @@ CP Features 的申购 24 列和赎回 19 列包含同一对周期率：`purchase
 
 RTX 4070 Laptop GPU、PyTorch 2.8.0+cu128、CUDA 12.8。计时包括同轮验证、checkpoint 写入及当场回放，不含日表准备、画图、独立回放与测试。模型含 3,726–17,954 个参数，最高 PyTorch 已分配显存约 28.6 MiB。首轮的 288 次拟合与本表分开归档。
 
-从磁盘逐一校验并重新加载本轮 768 个 checkpoint，复算 46,080 个金额，与发布 CSV 的最大相对差为 5.96×10⁻⁸。`python -m experiments.deep_closeout_replay` 可单独运行此检查。权重及含 768 份权重、配置、清单与回放结果的 ZIP 均保存在本地，ZIP 成员逐一核验 文件标识。ZIP 指纹为 `63e16f40a51ae7fee104c191147b4744e2d9b5f633a2f9bf4f7e97ef4e605f88`。[权重清单](../results/metrics/deep_closeout/weights.csv) · [独立回放](../results/metrics/deep_closeout/checkpoint_replay.csv) · [逐日组合与 9 月部署预测](../results/metrics/deep_closeout/ensemble_daily.csv)
+从磁盘逐一校验并重新加载本轮 768 个 checkpoint，复算 46,080 个金额，与发布 CSV 的最大相对差为 5.96×10⁻⁸。`python -m experiments.deep_closeout_replay` 可单独运行此检查。权重及含 768 份权重、配置、清单与回放结果的 ZIP 均保存在本地，ZIP 成员逐一核验 文件一致性。ZIP 指纹为 `63e16f40a51ae7fee104c191147b4744e2d9b5f633a2f9bf4f7e97ef4e605f88`。[权重清单](../results/metrics/deep_closeout/weights.csv) · [独立回放](../results/metrics/deep_closeout/checkpoint_replay.csv) · [逐日组合与 9 月部署预测](../results/metrics/deep_closeout/ensemble_daily.csv)
 
-同步最新 main 后，已重新生成 CAHE-Base 并核对原始文件指纹；历史提交文件和首轮研究输出均保留。修复了空历史周期率回填时多余的 NumPy 空中位数告警，沿用原有回填值。回归检查覆盖原始周期率跨月起报与未来观测扰动、独立子网隔离、开发期冻结名单、完整 checkpoint 清单及最终选择。
+同步最新 main 后，已重新生成 CAHE-Base 并核对原始文件一致性；历史提交文件和首轮研究输出均保留。修复了空历史周期率回填时多余的 NumPy 空中位数告警，沿用原有回填值。回归检查覆盖原始周期率跨月起报与未来观测扰动、独立子网隔离、开发期冻结名单、完整 checkpoint 清单及最终选择。
 
 ## 复现与归档
 
-从项目根目录运行。训练使用已有 CUDA PyTorch 和项目依赖，评估、画图可以使用项目 CPU 环境。训练入口默认写入本地缓存；评估入口核验每份权重的 文件标识 并生成可提交的汇总。原始流水、模型权重及逐配置缓存留在本地。切换机器时可用同一日表重新训练，不保证不同硬件或 PyTorch 版本序列化出相同字节。
+从项目根目录运行。训练使用已有 CUDA PyTorch 和项目依赖，评估、画图可以使用项目 CPU 环境。训练入口默认写入本地缓存；评估入口核验每份权重的 文件一致性 并生成可提交的汇总。原始流水、模型权重及逐配置缓存留在本地。切换机器时可用同一日表重新训练，不保证不同硬件或 PyTorch 版本序列化出相同字节。
 
 ```powershell
 python -m experiments.deep_closeout
