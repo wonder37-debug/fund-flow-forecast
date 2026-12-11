@@ -18,6 +18,11 @@ MONTHS = ["month_2014-07", "month_2014-08"]
 SEEDS = (42, 1024, 2024, 77, 314)
 
 
+def protected_blend(base, alternative, protected):
+    """Keep the linear base on protected dates and blend 90:10 elsewhere."""
+    return (0.9 * base + 0.1 * alternative).where(~protected, base, axis=0)
+
+
 def summarize(scores):
     results = {}
     for target in TARGETS:
@@ -78,7 +83,7 @@ def evaluate(daily, chosen, out):
     protected = cal[PROTECTION].any(axis=1)
     protected = pd.Series(protected.loc[idx.get_level_values("date")].values, index=idx)
     mixes = {
-        "mix_" + k: (0.9 * base + 0.1 * v).where(~protected, base, axis=0)
+        "mix_" + k: protected_blend(base, v, protected)
         for k, v in pred.items()
         if k != "mech1"
     }
