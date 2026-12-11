@@ -1,6 +1,6 @@
 # 资金流入流出预测最终报告
 
-**CAHE（Calendar-Aware Heterogeneous Ensemble）天池测评成绩为 157.1242 分，是本项目的最高得分。** 预测覆盖 2014 年 9 月 1–30 日。相对 CAHE-Base 提升 0.2445 分，唯一改动是普通日期的申购预测。项目至此结束模型开发与优化。[最终提交 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
+**CAHE-CP-Huber 的 158.6410 分为当前已知天池最高分。** 相对冻结研究基线 CAHE（157.1242）提升 1.5168 分。CP-Huber 只替换申购线性底座。下文架构与权重章节描述冻结 CAHE。[CP-Huber 提交 CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [冻结 CAHE CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
 
 ## 线上成绩
 
@@ -9,9 +9,10 @@
 | CP-iTransformer，双目标五种子均值 | 119.6580 | [CSV](../results/submissions/deep_closeout/final_itransformer_5seed.csv) |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 | [CSV](../results/submissions/deep_closeout/final_neural_pair_5seed.csv) |
 | CAHE-Base，CP-OLS + 经 WHC 校准的 TNE | 156.8797 | [CSV](../results/submissions/chuanyu_generalization/mech1_chP_s52R_weekdayHolidayCal.csv) |
-| **CAHE** | **157.1242** | [CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) |
+| CAHE（冻结基线） | 157.1242 | [CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) |
+| **CAHE-CP-Huber** | **158.6410** | [CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) |
 
-三份最新提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
+原 CAHE 与两份纯神经提交均用 30 天归档预测重建并与提交原件逐字节核对。台账保存模型配置和预测来源。两份纯神经提交将金额按最近整数导出。CAHE 保留原始小数字符串并输出无表头的 `YYYYMMDD,申购,赎回` 三列，金额单位沿用竞赛原数据的分。
 
 ## 数据预处理、探索与 CP Features
 
@@ -72,7 +73,18 @@ flowchart LR
 
 ![收敛曲线及跨月代理分变化](../results/metrics/deep_closeout/curves_and_transfer.png)
 
-普通日加入 10% 双神经组合后，相对 CAHE-Base 的 7 月和 8 月申购代理分分别增加 4.55、1.78，赎回分别下降 6.50、2.92。8 月只混入星期基准的申购代理分提升 1.99，高于神经组合，因而冻结的历史晋级规则没有放行。后续实际测评分支持 CAHE 作为最终发布。纯神经双目标提交的线上分更低，符合保留 TNE + WHC 赎回分支的结果。单次 9 月实测、有限的月窗、重叠周窗及未知的逐日线上真值限制了归因，也无法验证下一月份的收益。线上总分与历史单目标代理分各用自己的口径。[代理分逐折明细](../results/metrics/deep_closeout/folds.csv) · [离线与线上反转](online_reversal_audit.md)
+普通日加入 10% 双神经组合后，相对 CAHE-Base 的 7 月和 8 月申购代理分分别增加 4.55、1.78，赎回分别下降 6.50、2.92。8 月只混入星期基准的申购代理分提升 1.99，高于神经组合，因而冻结的历史晋级规则没有放行。后续实际测评分支持当时冻结 CAHE 作为课程发布。纯神经双目标提交的线上分更低，符合保留 TNE + WHC 赎回分支的结果。单次 9 月实测、有限的月窗、重叠周窗及未知的逐日线上真值限制了归因，也无法验证下一月份的收益。线上总分与历史单目标代理分各用自己的口径。[代理分逐折明细](../results/metrics/deep_closeout/folds.csv) · [离线与线上反转](online_reversal_audit.md)
+
+## CP-Huber 复现
+
+普通日使用 90% CP-Huber、5% CP-iTransformer、5% CP-MLP。保护日只用 CP-Huber。赎回仍使用原 CAHE 的 TNE + WHC。单次线上提升独立于保留的离线 NO-GO 判定。[逐折证据](cahe_purchase_huber.md) · [研究交接](research_handoff.md)
+
+```shell
+python -m experiments.cahe_purchase_huber --out data/cache/cahe_huber_backtest
+python -m experiments.verify_cahe_purchase_huber --output data/cache/cahe_huber_september
+```
+
+9 月命令重新拟合线性分支，按数值容差核对融合申购，再核验归档 SHA256 与 30 行赎回字段，导出沿用原件精度。
 
 ## 无训练复现与归档
 

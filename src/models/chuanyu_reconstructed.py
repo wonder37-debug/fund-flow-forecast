@@ -179,14 +179,14 @@ def build_chuanyu_features(
     return d
 
 
-def predict_chuanyu_window(
+def prepare_chuanyu_window(
     daily_df: pd.DataFrame,
     *,
     cutoff: str | pd.Timestamp,
     pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
     config: ChuanyuConfig,
-) -> pd.DataFrame:
-    """Fit OLS LinearRegression on [train_start, cutoff] and predict `pred_dates`."""
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return the original date-aligned CP-OLS training and prediction rows."""
     cutoff_ts = pd.Timestamp(cutoff)
     pred_idx = pd.DatetimeIndex(pred_dates)
     d = build_chuanyu_features(
@@ -198,6 +198,20 @@ def predict_chuanyu_window(
 
     train = d.loc[config.train_start : cutoff_ts].dropna(subset=[P_COL, R_COL])
     test = d.loc[pred_idx]
+
+    return train, test
+
+
+def predict_chuanyu_window(
+    daily_df: pd.DataFrame,
+    *,
+    cutoff: str | pd.Timestamp,
+    pred_dates: Sequence[pd.Timestamp] | pd.DatetimeIndex,
+    config: ChuanyuConfig,
+) -> pd.DataFrame:
+    """Fit OLS LinearRegression on [train_start, cutoff] and predict `pred_dates`."""
+    train, test = prepare_chuanyu_window(daily_df, cutoff=cutoff, pred_dates=pred_dates, config=config)
+    pred_idx = pd.DatetimeIndex(pred_dates)
 
     out = pd.DataFrame({"report_date": pred_idx})
     for feat, col in [(list(config.purchase_features), P_COL), (list(config.redeem_features), R_COL)]:

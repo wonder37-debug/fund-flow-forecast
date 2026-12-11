@@ -1,0 +1,57 @@
+{
+  "champion": {
+    "path": "results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv",
+    "sha256": "98e645b44519404a2790536519a61a74327971aa92d3b6aae7a2f96fe759138a",
+    "online": 157.1242
+  },
+  "inputs": {
+    "results/eda/daily_activity.csv": "42577a58018002a123232eea5ef2b1449043b13a3bf53e4cead9b096e0339183",
+    "results/metrics/chuanyu_generalization/daily_backtest.csv": "64f5b24ae64156bff7b4da0cdfb2e1812cde05341476b6167d9dbe6b56735bc7",
+    "results/metrics/stage7/daily_backtest.csv": "7b2f5400c2d9cdde72c5635df849ed47b864e7cd4f919c99fdf01f299422a0b9",
+    "results/metrics/deep_closeout/ensemble_daily.csv": "014ec2a84315f1153d8543dffa3c26c96637a404b5efd734b62f0cdd1a77369b",
+    "results/metrics/deep_closeout/daily.csv": "f938515c4cf07b5461661e495b8c5501ab6e67c2f14198952f3f646979e29433",
+    "results/metrics/deep_closeout/shortlist.csv": "a95ca6f9aae7577cec32423f9060765026ac3cc4f4cb44b65fa235819503563a",
+    "results/submissions/online_submissions.json": "ed1f52bedc5ac3a4c595a672d5e62b8354278c74a2e11310b69925cecfff4600"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.2"
+  },
+  "design": {
+    "feature_start": "2014-03-31",
+    "train_start": "2014-04-01",
+    "mad_factor": 1.4826,
+    "huber_k": 1.345,
+    "max_iterations": 500,
+    "fitted_value_tolerance_in_scales": 1e-08,
+    "neural_seeds": [
+      42,
+      1024,
+      2024,
+      77,
+      314
+    ]
+  },
+  "decision": {
+    "status": "NO-GO",
+    "pass": false,
+    "checks": {
+      "full_cahe_all_months": false,
+      "fit_eligible_june_to_august": true,
+      "no_june_july_regression": null,
+      "june_july_mean_at_least_one": null,
+      "august_gain_at_least_one": null,
+      "august_wape_no_worse": null,
+      "august_positive_without_best_day": null
+    },
+    "component_diagnostics": {
+      "no_june_july_regression": true,
+      "june_july_mean_at_least_one": true,
+      "august_gain_at_least_one": false,
+      "august_wape_no_worse": true,
+      "august_positive_without_best_day": false
+    }
+  }
+}

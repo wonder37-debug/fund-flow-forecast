@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "champion_submission_id": "final_mech1_neural_pair_P10",
+  "best_online_submission_id": "cahe_purchase_huber_201409",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -889,6 +890,31 @@
       },
       "changed_target": "purchase",
       "reference_submission_id": "mech1_chP_s52R_weekdayHolidayCal"
+    },
+    {
+      "id": "cahe_purchase_huber_201409",
+      "model": "cahe_purchase_huber",
+      "formal_name": "CAHE-CP-Huber",
+      "csv_path": "results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv",
+      "csv_sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72",
+      "code_commit": "203394843b2563beefabfd801f86ad48758792bc",
+      "config_path": "results/metrics/cahe_purchase_huber/decision.json",
+      "reproduction_module": "experiments.verify_cahe_purchase_huber",
+      "forecast_source_path": "results/metrics/deep_closeout/ensemble_daily.csv",
+      "shortlist_path": "results/metrics/deep_closeout/shortlist.csv",
+      "offline": {
+        "decision": "NO-GO"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 158.6410,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-11",
+        "leaderboard": null
+      },
+      "changed_target": "purchase",
+      "reference_submission_id": "final_mech1_neural_pair_P10"
     }
   ],
   "model_scores_without_verified_csv": [
