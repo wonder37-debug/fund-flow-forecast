@@ -1,0 +1,14 @@
+{
+  "elapsed_seconds": 100.15,
+  "raw_rows": 2840421,
+  "primary_protocol": "full_cahe_cp_huber_fixed30_4folds (aligned with Codex PR #33)",
+  "supplement_protocol": "component_backbone_11folds",
+  "n_evaluated_models": 58,
+  "candidates": [
+    "r2_cand1_P_frozen_R_e3_catfood10k_50.csv",
+    "r2_cand2_P_g2_ucm25_R_frozen.csv",
+    "r2_cand3_joint_P_g2_ucm25_R_e3_catfood10k_50.csv",
+    "r2_cand4_P_frozen_R_g1_stock_flow50.csv",
+    "r2_cand5_P_frozen_R_e2_hurdle25.csv"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "has_raw_user_balance_table": true,
+  "raw_rows": 2840421,
+  "elapsed_seconds": 35.17,
+  "n_standalone_models": 20,
+  "n_integration_models": 27,
+  "candidates": [
+    "cand1_P_top4stl30_R_frozen.csv",
+    "cand2_P_b2_6ch50_R_frozen.csv",
+    "cand3_P_frozen_R_b2_consume_transfer50.csv",
+    "cand4_asymmetric_cliff_shrink_both.csv",
+    "cand5_joint_P_top4stl30_R_b2ct50.csv"
+  ]
+}
