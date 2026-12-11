@@ -1,6 +1,6 @@
 # 研究成果索引与课程报告材料
 
-**线上评测最高得分 CAHE，天池实测 157.1242 分。** [最终报告与架构图](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分方案 CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv)
+**当前线上最高分 CAHE-CP-Huber，天池实测 158.6410 分。** CAHE（157.1242）为冻结研究基线。[最终报告](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分 CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [研究交接](research_handoff.md)
 
 ## 正式名称与历史标识
 
@@ -14,7 +14,8 @@
 | TNE | Tree–Neural Ensemble | Stage 5.2 Hybrid 赎回列，即原 四模型融合 赎回集成 |
 | WHC | Weekday Holiday Calibration | Mech1 的赎回局部校准 |
 | CAHE-Base | CP-OLS + 经 WHC 校准的 TNE | Mech1，`mech1_chP_s52R_weekdayHolidayCal`，156.8797 |
-| CAHE | Calendar-Aware Heterogeneous Ensemble | `final_mech1_neural_pair_P10`，157.1242 |
+| CAHE | Calendar-Aware Heterogeneous Ensemble，冻结研究基线 | `final_mech1_neural_pair_P10`，157.1242 |
+| CAHE-CP-Huber | 申购线性分支采用固定尺度 Huber | `cahe_purchase_huber_201409`，158.6410 |
 
 历史报告中的 `Surg` 系列是局部手术式修正的候选标识。它们保留原名、证据和结论。[历史机制审计](chuanyu_generalization_research.md)
 
@@ -30,8 +31,8 @@
 | 用户级流水 | Tweedie、微观—宏观聚合、资金持有时间与右删失处理；区分可观测持有行为、假设与预测增益。[Stage 8](stage8_user_level_experiments.md) · [8.1](stage81_micro_macro_experiments.md) · [持有时间](stage8_funding_research.md) |
 | CP-OLS 复现与特征迁移 | CP-OLS 143.5028、优化版 120.4943、CP-OLS 申购与 TNE 赎回拼接 154.1104。比较原始、clean、Stage 3 和组合特征，覆盖 OLS、SVR、CatBoost、LightGBM、XGBoost 和 TabPFN。Ctrl1 149.6935、Ctrl2 150.2156、LightGBM 申购 148.4489 均低于当时最高分方案。[复现](chuanyu_reconstructed_experiments.md) · [拼接与优化](chuanyu_optimization_experiments.md) · [模型迁移](chuanyu_model_transfer.md) |
 | 日历、反转与阶段终点 | 早期资金阶段、周期率/交互消融、日形状与总量归因。WHC 单日修正提升 2.7693；Mech3 实测 151.7936。#27 月末渠道残差改善 5/11 个转入、4/11 个转出事件，四个最高分方案月份平均综合代理分均下降。[特殊日期](chuanyu_calendar_residuals.md) · [Mech 系列](chuanyu_generalization_research.md) · [反转](online_reversal_audit.md) · [月末最终结果](channel_turnover_holdouts.md) |
-
 | CUDA 训练与集成 | CP-iTransformer、CP-MLP 结构、特征、超参数、收敛与五种子复核，保留全部配置、逐日预测及未达标组合。[首轮实验](final_deep.md) · [最终深度学习实验](deep_closeout.md) · [曲线与代理分图](../results/metrics/deep_closeout/curves_and_transfer.png) |
+| 申购稳健拟合 | 四个自然月、离线 NO-GO 和 9 月实测 158.6410。[实验报告](cahe_purchase_huber.md) |
 | 课程报告与最终发布 | CAHE 完整架构、TNE、WHC、三份线上成绩、结果局限和无训练复现。[报告正文](cahe_final_report.md) |
 
 ## 目录与复现

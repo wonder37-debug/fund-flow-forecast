@@ -126,3 +126,68 @@ def test_gate_rejects_component_only_and_wape_regression():
     assert gate(folds)["pass"]
     folds.loc[3, "delta_wape"] = 0.001
     assert not gate(folds)["pass"]
+
+
+def test_gate_handles_missing_month_and_order():
+    folds = pd.DataFrame({
+        "fold": ["month_2014-08", "month_2014-05", "month_2014-07", "month_2014-06"],
+        "complete_cahe": [True] * 4,
+        "fit_eligible": [True, False, True, True],
+        "delta_proxy": [2.0] * 4,
+        "delta_wape": [-0.01] * 4,
+        "delta_proxy_without_max_day": [1.0] * 4,
+    })
+    assert gate(folds)["pass"]
+    assert not gate(folds[folds.fold.ne("month_2014-05")])["pass"]
+    assert not gate(folds[folds.fold.ne("month_2014-07")])["pass"]
+
+
+def test_purchase_forecast_requires_dates_strictly_after_cutoff():
+    dates = pd.date_range("2014-03-31", "2014-04-30")
+    daily = pd.DataFrame({P_COL: 200.0, R_COL: 100.0}, index=dates)
+    with pytest.raises(ValueError, match="after cutoff"):
+        predict_purchase_pair(daily, cutoff=dates[-1], pred_dates=dates[-1:])
+
+
+def test_fusion_rejects_misaligned_dates():
+    dates = pd.date_range("2014-06-01", periods=2)
+    aligned = pd.Series([100., 101.], index=dates)
+    shifted = pd.Series([85., 86.], index=dates + pd.Timedelta(days=1))
+    protected = pd.Series(False, index=dates)
+    with pytest.raises(ValueError, match="aligned"):
+        purchase_ab(aligned, aligned, shifted, aligned, aligned, protected)
+    with pytest.raises(ValueError, match="aligned"):
+        compare_fold(aligned, aligned, shifted, protected)
+
+
+def test_september_export_preserves_scored_bytes_and_refuses_overwrite(tmp_path):
+    from experiments.verify_cahe_purchase_huber import SCORED, verify_september
+
+    verify_september(tmp_path)
+    path = tmp_path / SCORED.name
+    assert path.read_bytes() == SCORED.read_bytes()
+    verify_september(tmp_path)
+    path.write_bytes(b"previous output\n")
+    with pytest.raises(FileExistsError):
+        verify_september(tmp_path)
+    assert path.read_bytes() == b"previous output\n"
+
+
+def test_online_best_and_frozen_baseline_are_distinct():
+    import hashlib
+    import json
+    from experiments.cahe_purchase_huber import LEDGER, ROOT
+
+    ledger = json.loads(LEDGER.read_bytes())
+    records = {entry["id"]: entry for entry in ledger["submissions"]}
+    frozen = records[ledger["champion_submission_id"]]
+    best = records[ledger["best_online_submission_id"]]
+    assert frozen["id"] == "final_mech1_neural_pair_P10"
+    assert best["id"] == "cahe_purchase_huber_201409"
+    assert frozen["online"]["score"] == 157.1242
+    assert best["online"]["score"] == 158.6410
+    ranked = [entry["online"]["score"] for entry in records.values()
+              if entry["online"]["status"] == "submitted" and entry["online"]["score"] is not None]
+    assert best["online"]["score"] == max(ranked)
+    for entry in (best, frozen):
+        assert hashlib.sha256((ROOT / entry["csv_path"]).read_bytes()).hexdigest() == entry["csv_sha256"]

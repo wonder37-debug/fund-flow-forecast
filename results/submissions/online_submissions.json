@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "champion_submission_id": "final_mech1_neural_pair_P10",
+  "best_online_submission_id": "cahe_purchase_huber_201409",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -898,6 +899,7 @@
       "csv_sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72",
       "code_commit": "203394843b2563beefabfd801f86ad48758792bc",
       "config_path": "results/metrics/cahe_purchase_huber/decision.json",
+      "reproduction_module": "experiments.verify_cahe_purchase_huber",
       "forecast_source_path": "results/metrics/deep_closeout/ensemble_daily.csv",
       "shortlist_path": "results/metrics/deep_closeout/shortlist.csv",
       "offline": {

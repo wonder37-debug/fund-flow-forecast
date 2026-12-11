@@ -2,24 +2,29 @@
 
 机器学习课程实践项目。以阿里天池竞赛历史交易为基础，预测 2014 年 9 月全体用户每日申购和赎回总额，金额统一使用分。阶段一建立数据、EDA 和基线，阶段二完成统计模型比较并生成两份 9 月预测。
 
-项目已完成模型开发与优化。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。
+项目已归档当前线上最高分与下一阶段研究基点。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。[研究交接](docs/research_handoff.md)列出数据、权重和同窗评估入口。
 
 独立的 [ReferenceBaseline 实验报告](docs/reference_experiments.md) 汇总了开源参考方案的数据处理、11 折历史回测、与 Stage 5.2 的同窗对照及两份 9 月预测。天池测评记录显示原统一余额版得分 110.0305；后续[修复实验](docs/reference_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
 ## 线上评测最高得分
 
-**CAHE（Calendar-Aware Heterogeneous Ensemble）实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[最终提交 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
+**CAHE-CP-Huber 实测 158.6410 分，为当前已知线上最高分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
+
+**冻结研究基线 CAHE 实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[冻结基线 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
 | 最新提交方案 | 天池测评成绩 |
 | --- | ---: |
 | CP-iTransformer，双目标五种子均值 | 119.6580 |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
-| **CAHE** | **157.1242** |
+| CAHE（冻结基线） | 157.1242 |
+| **CAHE-CP-Huber** | **158.6410** |
 
-成绩来自天池测评记录。三份原件均已从归档预测逐字节复现。[成绩台账](results/submissions/online_submissions.json)
+成绩为用户报告的天池实测。原 CAHE 可从归档预测逐字节复现。CP-Huber 在复算申购并核验赎回后可导出实提原件。[成绩台账](results/submissions/online_submissions.json)
 
 ```powershell
 python -m experiments.verify_cahe --output data/cache/cahe_reproduced
+python -m experiments.cahe_purchase_huber --out data/cache/cahe_huber_backtest
+python -m experiments.verify_cahe_purchase_huber --output data/cache/cahe_huber_september
 ```
 
 CP Features 与 CP-OLS 借鉴 ChuanyuXue 的公开方案。项目后续工作包括因果周期率、深度残差模型、五种子复核、WHC 与 CAHE 的日期感知融合。[开源方案](https://github.com/ChuanyuXue/The-Purchase-and-Redemption-Forecast-Challenge-baseline) · [项目复现与技术来源](docs/cahe_final_report.md)
@@ -40,7 +45,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
 uv pip install --python $python -r requirements-stage3.txt
-& $python -m pytest -q
+& $python -X utf8 -m pytest -q
 ```
 
 使用 pip 时，安装命令替换为 `& $python -m pip install -r requirements-stage3.txt`。

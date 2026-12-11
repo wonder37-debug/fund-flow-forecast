@@ -33,6 +33,10 @@ MATCH_TOLERANCE = {"rtol": 1e-12, "atol": 1e-5}  # Amounts in cents.
 
 
 def purchase_ab(ols, huber, inverted, mlp, redeem, protected):
+    if not ols.index.is_unique or any(
+        not ols.index.equals(series.index) for series in (huber, inverted, mlp, redeem, protected)
+    ):
+        raise ValueError("Purchase fusion requires aligned, unique dates")
     pair = (inverted + mlp) / 2
     return pd.DataFrame({
         "a_purchase": protected_blend(ols, pair, protected),
@@ -43,6 +47,10 @@ def purchase_ab(ols, huber, inverted, mlp, redeem, protected):
 
 
 def compare_fold(actual, a, b, protected):
+    if not actual.index.is_unique or any(
+        not actual.index.equals(series.index) for series in (a, b, protected)
+    ):
+        raise ValueError("Fold scoring requires aligned, unique dates")
     frame = pd.DataFrame({"actual": actual, "a": a, "b": b, "protected": protected})
     if not np.isfinite(frame.actual).all() or frame.actual.le(0).any():
         raise ValueError("The purchase proxy requires positive, finite actuals")
@@ -107,13 +115,16 @@ def _score_checks(months):
 
 
 def gate(folds):
-    months = folds.set_index("fold", verify_integrity=True)
-    eligible = months.complete_cahe & months.fit_eligible
+    expected = [f"month_2014-{month:02d}" for month in range(5, 9)]
+    months = folds.set_index("fold", verify_integrity=True).reindex(expected)
+    complete = months.complete_cahe.eq(True)
+    fit_eligible = months.fit_eligible.eq(True)
+    eligible = complete & fit_eligible
     columns = ["delta_proxy", "delta_wape", "delta_proxy_without_max_day"]
     checks = {
-        "full_cahe_all_months": bool(months.complete_cahe.all()),
+        "full_cahe_all_months": bool(complete.all()),
         "fit_eligible_june_to_august": bool(
-            months.loc["month_2014-06":"month_2014-08", "fit_eligible"].all()
+            fit_eligible.loc[expected[1:]].all()
         ),
         **_score_checks(months[columns].where(eligible, axis=0)),
     }
@@ -201,7 +212,7 @@ def run(out):
             "n_samples": fit.n_samples, "n_features": fit.n_features, "ols_centered_rank": fit.ols_rank,
             "huber_centered_rank": fit.rank, "scale": fit.scale, "threshold": HUBER_K * fit.scale,
             "iterations": fit.iterations, "converged": fit.converged, "fit_status": fit.status,
-            "fit_eligible": fit.status == "converged",
+            "fit_eligible": fit.status == "converged",  # Exact fit has no positive robust scale.
             "downweighted_rows": int((fit.weights < 1).sum()) if fit.weights is not None else None,
             "minimum_weight": fit.weights.min() if fit.weights is not None else None,
             "cp_ols_archive_max_abs_delta": (pair.cp_ols - ref.purchase).abs().max(),

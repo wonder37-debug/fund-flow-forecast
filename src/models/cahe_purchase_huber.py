@@ -48,9 +48,9 @@ def _weights(residual, threshold):
 def fit_huber(x, y, ols, *, max_iterations=MAX_ITERATIONS):
     """Use the dense LinearRegression intercept and relative SVD cutoff."""
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
-    fit = HuberFit(*x.shape)
-    if not len(x) or y.shape != (len(x),) or max_iterations < 1:
+    if x.ndim != 2 or not len(x) or y.shape != (len(x),) or max_iterations < 1:
         raise ValueError("Huber requires aligned, nonempty training arrays and a positive budget")
+    fit = HuberFit(*x.shape)
     if not np.isfinite(x).all() or not np.isfinite(y).all():
         return fit
 
@@ -100,7 +100,12 @@ def fit_huber(x, y, ols, *, max_iterations=MAX_ITERATIONS):
 
 
 def predict_purchase_pair(daily, *, cutoff, pred_dates):
-    train, test = prepare_chuanyu_window(daily, cutoff=cutoff, pred_dates=pred_dates, config=CONFIG)
+    dates = pd.DatetimeIndex(pred_dates)
+    cutoff = pd.Timestamp(cutoff)
+    if (dates.empty or dates.hasnans or not dates.is_unique or not dates.is_monotonic_increasing
+            or pd.isna(cutoff) or (dates <= cutoff).any()):
+        raise ValueError("Forecast dates must be unique, ordered, and strictly after cutoff")
+    train, test = prepare_chuanyu_window(daily, cutoff=cutoff, pred_dates=dates, config=CONFIG)
     x = train[list(CONFIG.purchase_features)].to_numpy(dtype=float)
     future = test[list(CONFIG.purchase_features)].to_numpy(dtype=float)
     y = train[P_COL].to_numpy(dtype=float)
