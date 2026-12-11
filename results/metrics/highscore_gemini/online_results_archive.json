@@ -1,0 +1,52 @@
+{
+  "archived_at": "2026-12-11",
+  "branch": "research/gemini-highscore-reproduction",
+  "reference_baseline": {
+    "name": "CAHE-CP-Huber",
+    "pr": 31,
+    "online_score": 158.6410,
+    "csv_path": "results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv",
+    "csv_sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72"
+  },
+  "round1_online_results": [
+    {
+      "candidate_id": "cand1_P_top4stl30_R_frozen",
+      "csv_path": "results/submissions/highscore_gemini/cand1_P_top4stl30_R_frozen.csv",
+      "csv_sha256": "9ef373c813a29ef15ed68178dcce7e6d5c1b0b6f8eb233898cd28f4e02d162af",
+      "changed_target": "purchase",
+      "frozen_target": "redeem",
+      "config_summary": "P = 0.70 * CAHE-CP-Huber + 0.30 * b4_top4_stl_mult; R = frozen CAHE-CP-Huber",
+      "online_score": 152.6178,
+      "delta_vs_best": -6.0232,
+      "round1_offline_linear_11f": 150.9787,
+      "round1_offline_linear_11f_delta": 1.7989,
+      "round1_offline_linear_aug": 169.6281,
+      "outcome": "failed_to_transfer",
+      "postmortem": "Both independent STL reconstructions (Gemini cand1 = 152.6178 and Codex STL blend50 = 149.6218) suffered severe online degradation. Root cause: STL recent-level shift pulled September purchase down without causal trend confirmation, and Round 1 offline anchor evaluated linear backbone rather than full CAHE-CP-Huber."
+    },
+    {
+      "candidate_id": "cand2_P_b2_6ch50_R_frozen",
+      "csv_path": "results/submissions/highscore_gemini/cand2_P_b2_6ch50_R_frozen.csv",
+      "csv_sha256": "11a812ba2acd231a266c6d7d56a5fa21918f356bce5ce174a7d8641afacb5e66",
+      "changed_target": "purchase",
+      "frozen_target": "redeem",
+      "config_summary": "P = 0.50 * CAHE-CP-Huber + 0.50 * b2_six_channel_huber (share_amt deterministic + purchase_bal/bank CP-Huber); R = frozen CAHE-CP-Huber",
+      "online_score": 158.1480,
+      "delta_vs_best": -0.4930,
+      "round1_offline_linear_11f": 150.0316,
+      "round1_offline_linear_11f_delta": 0.8518,
+      "round1_offline_linear_aug": 168.9547,
+      "outcome": "near_parity_promising_structure",
+      "postmortem": "Close to 158.6410 (-0.4930) while beating anchor on 10/11 historical folds. Motivates Round 2 deep channel heterogeneity modeling, heterogeneous per-channel estimators, hierarchical reconciliation, and full-CAHE-CP-Huber evaluation."
+    }
+  ],
+  "codex_cross_reference": [
+    {
+      "candidate_id": "purchase__champion_stl_recent__blend50",
+      "pr": 33,
+      "online_score": 149.6218,
+      "delta_vs_best": -9.0192,
+      "note": "Independent confirmation that two-stage STL level shift fails to transfer to September 2014."
+    }
+  ]
+}
