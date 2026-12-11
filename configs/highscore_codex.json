@@ -1,0 +1,240 @@
+{
+  "base_commit": "264e8554be061e4097f3daee16b1d30af4e39c5c",
+  "fold_starts": [
+    "2014-05-01",
+    "2014-06-01",
+    "2014-07-01",
+    "2014-08-01"
+  ],
+  "submission_start": "2014-09-01",
+  "matched_start": "2014-04-01",
+  "paper_start": "2014-03-01",
+  "horizon": 30,
+  "methods_cp": [
+    "ols",
+    "huber",
+    "mad",
+    "mad_guard",
+    "student",
+    "cook",
+    "leverage",
+    "leverage_student",
+    "tukey",
+    "relative_decay",
+    "ridge"
+  ],
+  "methods_calendar": [
+    "ols",
+    "huber",
+    "mad",
+    "mad_guard",
+    "student",
+    "cook",
+    "leverage",
+    "leverage_student",
+    "tukey",
+    "relative_decay",
+    "ridge"
+  ],
+  "calendar_variants": {
+    "weekday": [],
+    "weekday_holiday": [
+      "holiday"
+    ],
+    "work_calendar": [
+      "holiday",
+      "work"
+    ],
+    "month_cycle": [
+      "holiday",
+      "work",
+      "month"
+    ],
+    "trend_cycle": [
+      "holiday",
+      "work",
+      "month",
+      "trend"
+    ],
+    "without_work": [
+      "holiday",
+      "month",
+      "trend"
+    ],
+    "without_holiday": [
+      "work",
+      "month",
+      "trend"
+    ],
+    "with_payday": [
+      "holiday",
+      "work",
+      "month",
+      "trend",
+      "payday"
+    ]
+  },
+  "options": {
+    "mad_k": 2.5,
+    "student_k": 3,
+    "cook_multiplier": 4,
+    "leverage_multiplier": 2,
+    "tukey_k": 4.685,
+    "huber_k": 1.345,
+    "half_life": 60,
+    "ridge_alpha": 2,
+    "level_days": 21,
+    "inner_days": 14,
+    "inner_windows": 3,
+    "inner_min_train": 35,
+    "max_selected_groups": 3,
+    "min_group_gain": 1
+  },
+  "arima_orders": [
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      2,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      2,
+      1,
+      2
+    ]
+  ],
+  "error_orders": [
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      2,
+      0,
+      1
+    ]
+  ],
+  "seasonal_orders": [
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      1
+    ]
+  ],
+  "paper_orders": {
+    "purchase": [
+      9,
+      1,
+      6
+    ],
+    "redeem": [
+      10,
+      1,
+      10
+    ]
+  },
+  "sarimax_maxiter": 150,
+  "large_transaction_cents": 1000000,
+  "blend_weights": [
+    0.25,
+    0.5
+  ],
+  "candidate_count": 5,
+  "candidate_families": {
+    "ols_calendar": [
+      "weekday_holiday",
+      "work_calendar",
+      "month_cycle",
+      "paper_calendar",
+      "select_ols"
+    ],
+    "robust_influence": [
+      "cp_mad",
+      "cp_mad_guard",
+      "cp_student",
+      "cp_tukey",
+      "cal_mad",
+      "cal_mad_guard",
+      "cal_tukey",
+      "select_mad_guard"
+    ],
+    "local_level": [
+      "cp_relative_decay",
+      "cal_relative_decay",
+      "calendar_local_level",
+      "weekly_local_level"
+    ],
+    "time_series": [
+      "arimax",
+      "seasonal_sarimax",
+      "robust_arima_errors",
+      "peizhe_hw_mix",
+      "hw_regression",
+      "paper_arima",
+      "peizhe_d2_weekly",
+      "weekly_sarima",
+      "wangfin_arma"
+    ],
+    "decomposition": [
+      "components",
+      "transaction_size",
+      "bank_channel"
+    ],
+    "champion_stl": [
+      "champion_stl_previous_month",
+      "champion_stl_recent",
+      "champion_stl_split",
+      "champion_stl_groups"
+    ]
+  },
+  "peizhe_orders": [
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      1,
+      2,
+      1
+    ],
+    [
+      2,
+      2,
+      2
+    ]
+  ],
+  "champion_stl": {
+    "weekly_days": 56,
+    "level_days": 28,
+    "exposure_days": 28,
+    "cohort_threshold": 5000000
+  },
+  "paper_gbdt": {
+    "n_estimators": 100,
+    "max_depth": 2,
+    "min_samples_leaf": 5,
+    "learning_rate": 0.05,
+    "random_state": 37
+  }
+}
