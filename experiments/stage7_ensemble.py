@@ -267,7 +267,7 @@ def run_16anchor_diagnostic(sep_preds: dict[str, pd.DataFrame]) -> pd.DataFrame:
         ("stage3_primary", ROOT / "results/submissions/stage3/stage3_primary.csv", 112.4350),
         ("tabpfn_ts", ROOT / "results/submissions/stage61/tabpfn_ts.csv", 112.2319),
         ("stage2_backup", ROOT / "results/submissions/stage2/stage2_backup.csv", 111.9770),
-        ("champ_bal_scale", ROOT / "results/submissions/champion/champion_balance_scale.csv", 110.0305),
+        ("champ_bal_scale", ROOT / "results/submissions/reference/reference_balance_scale.csv", 110.0305),
         ("ci_prreg_best", ROOT / "results/submissions/ci_prreg/best.csv", 104.7471),
         ("chronos2_best", ROOT / "results/submissions/chronos2/best.csv", 99.1412),
     ]

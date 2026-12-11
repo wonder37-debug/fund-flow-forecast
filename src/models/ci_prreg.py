@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import HuberRegressor, Ridge
 
-from src.data.champion import calendar_inputs
+from src.data.reference import calendar_inputs
 from src.models.chronos2 import (
     MACRO_COLS,
     SCALE,

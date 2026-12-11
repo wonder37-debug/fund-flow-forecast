@@ -11,7 +11,7 @@ import pandas as pd
 
 from experiments.stage3 import DEFAULT_DAILY, read_daily
 from experiments.stage35_diagnostics import sha256
-from experiments.stage35_gemini import DEFAULT_ARCHIVE, load_pipeline
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE, load_pipeline
 from experiments.stage4_models import SEEDS, forecast_variants
 from src.evaluation import TARGET_WEIGHTS
 from src.models.baselines import DATE_COLUMN, TARGET_COLUMNS

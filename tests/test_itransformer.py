@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.champion import calendar_inputs
+from src.data.reference import calendar_inputs
 from src.models.itransformer import (
     ITransformerConfig,
     ITransformerForecaster,

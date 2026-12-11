@@ -2,7 +2,7 @@
 
 ## 修复后结论
 
-继续保留 Stage 5.2。唯一新增对照 `groups_no_calendar` 保留相同样本、分群、网络、参数和三个 seed，只将未来日历输入置零。按原成熟窗规则它以 138.098 分入选，仅高于有日历分群的 138.066 分。8 月两个留出反而分别低 0.29 和 1.86 分。两种方案的差距不足以据此宣称日历有稳定收益。当前 [9 月候选](../results/submissions/softs/best.csv) 来自无日历分群；[初版候选](../results/submissions/softs/groups_original.csv) 保留原字节。两份不同文件均已由用户确认线上成绩为 **97.0927**，SHA256 已分别登记到[线上台账](../results/submissions/online_submissions.json)。
+继续保留 Stage 5.2。唯一新增对照 `groups_no_calendar` 保留相同样本、分群、网络、参数和三个 seed，只将未来日历输入置零。按原成熟窗规则它以 138.098 分入选，仅高于有日历分群的 138.066 分。8 月两个留出反而分别低 0.29 和 1.86 分。两种方案的差距不足以据此宣称日历有稳定收益。当前 [9 月候选](../results/submissions/softs/best.csv) 来自无日历分群；[初版候选](../results/submissions/softs/groups_original.csv) 保留原字节。两份文件的天池测评成绩均为 **97.0927**，已分别登记到[线上台账](../results/submissions/online_submissions.json)。
 
 | 近 120 天、相同训练预算 | 成熟窗 | 全自然月 / 全周窗 | 8 月自然月 / 30 天 |
 |---|---:|---:|---:|
@@ -17,16 +17,16 @@
 
 ## 初版结果与判断（10 个配置）
 
-**不建议用本次 SOFTS 替换 Stage 5.2。** 入选的 `groups` 用近 120 天训练、每次输入 28 天，在已知未来日历条件下分别预测大小额用户申购和赎回。其成熟窗指数代理 138.07，优于原 MiniSOFTS 单成员 7.23 分，仍落后 Stage 5.2 14.50 分。8 月两个留出低于原 MiniSOFTS 单成员，在全部周窗上的严重误差日加权比例也更高（27.5% 对 23.5%）。该组的 9 月原版文件线上成绩为 97.0927（用户确认）。
+**不建议用本次 SOFTS 替换 Stage 5.2。** 入选的 `groups` 用近 120 天训练、每次输入 28 天，在已知未来日历条件下分别预测大小额用户申购和赎回。其成熟窗指数代理 138.07，优于原 MiniSOFTS 单成员 7.23 分，仍落后 Stage 5.2 14.50 分。8 月两个留出低于原 MiniSOFTS 单成员，在全部周窗上的严重误差日加权比例也更高（27.5% 对 23.5%）。该组 9 月原版文件的天池测评成绩为 97.0927。
 
 | 模型 | 成熟窗选型分 | 全自然月 / 周窗 | 8 月自然月 / 30 天 |
 |---|---:|---:|---:|
 | Chronos-2 固定组合 | 170.42 | 162.01 / 170.70 | 163.07 / 166.08 |
 | Stage 5.2 固定混合 | 152.56 | 152.57 / 157.61 | 169.36 / 168.28 |
 | TabPFN-TS 固定残差方案 | 152.29 | 147.50 / 151.96 | 148.24 / 164.08 |
-| ChampionBaseline 修复版 | 140.43 | 145.60 / 145.66 | 161.39 / 160.12 |
+| ReferenceBaseline 修复版 | 140.43 | 145.60 / 145.66 | 161.39 / 160.12 |
 | **增强 SOFTS（groups）** | **138.07** | **132.28 / 131.14** | **151.86 / 156.77** |
-| ChampionBaseline 原版 | 134.04 | 135.52 / 139.07 | 152.28 / 147.15 |
+| ReferenceBaseline 原版 | 134.04 | 135.52 / 139.07 | 152.28 / 147.15 |
 | 轻量 SOFTS（light） | 133.88 | 131.54 / 130.06 | 152.21 / 154.16 |
 | MiniSOFTS 按样本起点重训 | 133.18 | 135.46 / 141.44 | 157.60 / 159.76 |
 | MiniSOFTS 历史固定单成员 | 130.83 | 133.38 / 142.38 | 155.04 / 162.41 |
@@ -46,7 +46,7 @@
 | 同容量关闭跨通道交互 | −0.30 | −0.45 | −0.23 |
 | 分群拆分上将宽度 16 增至 32 | +3.63 | +10.73 | +6.30 |
 
-近期训练历史和分群的收益与 ChampionBaseline 的近期水平、Chronos-2 的分群方向一致。TabPFN-TS 上有效的金融指标在此架构几乎没有增益；Chronos-2 上有效的消费拆分也未迁移。STAR 相对独立通道的开发收益只有 0.30 分，按单 seed 比较方向也会变化。以上是给定父配置上的边际结果，初版缺少的无日历分群对照已在上方补齐。
+近期训练历史和分群的收益与 ReferenceBaseline 的近期水平、Chronos-2 的分群方向一致。TabPFN-TS 上有效的金融指标在此架构几乎没有增益；Chronos-2 上有效的消费拆分也未迁移。STAR 相对独立通道的开发收益只有 0.30 分，按单 seed 比较方向也会变化。以上是给定父配置上的边际结果，初版缺少的无日历分群对照已在上方补齐。
 
 入选配置三个单 seed 的开发分按 42 / 1024 / 2024 依次为 135.67 / 134.80 / 130.94，平均预测为 138.07。MiniSOFTS 重训的单 seed 为 131.55 / 131.15 / 131.13，官方模型为 86.46 / 87.53 / 90.56。三 seed 能观察初始化及抽样敏感性；五个成熟窗在日期上重叠，不足以据此估计独立泛化误差。
 
@@ -68,9 +68,9 @@
 
 [官方 Model 和 STAR](https://github.com/Secilia-Cxy/SOFTS/blob/f5d35fd7c3e716b6383ce6d3cc42c131e32c3c44/models/SOFTS.py) 用两个 Linear 生成候选、另两个 Linear 融合；每个 EncoderLayer 还有残差、两次 LayerNorm 和逐通道 FFN。时间头直接输出整个 horizon。开启 use_norm 后，在每个输入窗口逐变量去均值、除以总体标准差，输出端还原。forecast 不读取未来日历参数。论文主实验 L=96，采用 Adam、MSE、cosine 学习率，搜索 1–4 层和 128–512 宽度；官方训练器支持 validation early stopping。本研究直接导入锁定版本的模型，采用其中一种容量和预先固定训练轮数，按本题滚动窗口重新训练。
 
-Gemini V1 归档的 MiniSOFTS 以 Linear(28,32) 编码历史。一个 Linear 和 GELU 生成 16 维 core，所有通道等权平均，拼接后经 Linear、GELU、dropout(0.2) 加回输入，再线性投影到 horizon。它用样本标准差做窗口归一化，没有官方 FFN 或 LayerNorm。原训练以 1 月以来的申赎周期底座 log 残差、工作日、假日、星期正弦及余弦组成六通道，同时预测六通道，采用全批量 L1、AdamW、120 轮、lr=.005、weight_decay=.02。最后把前两通道截到 ±0.4，取指数并乘周期底座；原 V1 再和其他三个成员等权集成及校准。
+四模型融合 归档的 MiniSOFTS 以 Linear(28,32) 编码历史。一个 Linear 和 GELU 生成 16 维 core，所有通道等权平均，拼接后经 Linear、GELU、dropout(0.2) 加回输入，再线性投影到 horizon。它用样本标准差做窗口归一化，没有官方 FFN 或 LayerNorm。原训练以 1 月以来的申赎周期底座 log 残差、工作日、假日、星期正弦及余弦组成六通道，同时预测六通道，采用全批量 L1、AdamW、120 轮、lr=.005、weight_decay=.02。最后把前两通道截到 ±0.4，取指数并乘周期底座；原 四模型融合 再和其他三个成员等权集成及校准。
 
-本研究 GPU 重训直接调用归档 MiniSOFTS 类和上述训练参数。为遵守样本预测起点，复用 Stage 5.2 的 periodic_windows 为每个训练样本重估周期底座。历史四个日历通道只进入编码端，标签可以包含对应日期的日历。重训结果保留为独立模型，未叠加 V1 事后日历调整。另从 Stage 5.2 已发布记录读取原有、已校准的 MiniSOFTS 单成员作为固定对照。
+本研究 GPU 重训直接调用归档 MiniSOFTS 类和上述训练参数。为遵守样本预测起点，复用 Stage 5.2 的 periodic_windows 为每个训练样本重估周期底座。历史四个日历通道只进入编码端，标签可以包含对应日期的日历。重训结果保留为独立模型，未叠加 四模型融合 事后日历调整。另从 Stage 5.2 已发布记录读取原有、已校准的 MiniSOFTS 单成员作为固定对照。
 
 ## 实验协议
 
@@ -93,11 +93,11 @@ D:/ML/gpu-env/Scripts/python -c "import torch; print(torch.__file__, torch.__ver
 D:/ML/gpu-env/Scripts/python -c "import site,runpy;site.addsitedir('.venv/Lib/site-packages');runpy.run_module('experiments.softs',run_name='__main__')"
 ```
 
-[逐日预测](../results/metrics/softs/daily_predictions.csv)含三个 seed、等权预测与真值。[逐折指标](../results/metrics/softs/fold_metrics.csv)、[同折同 seed 消融差](../results/metrics/softs/ablation.csv)、[汇总](../results/metrics/softs/summary.csv)、[逐轮训练日志](../results/metrics/softs/training.jsonl)、[配置和指纹](../results/metrics/softs/best_config.json)及[9 月预测](../results/submissions/softs/best.csv)可分别核对。
+[逐日预测](../results/metrics/softs/daily_predictions.csv)含三个 seed、等权预测与真值。[逐折指标](../results/metrics/softs/fold_metrics.csv)、[同折同 seed 消融差](../results/metrics/softs/ablation.csv)、[汇总](../results/metrics/softs/summary.csv)、[逐轮训练日志](../results/metrics/softs/training.jsonl)、[实验配置](../results/metrics/softs/best_config.json)及[9 月预测](../results/submissions/softs/best.csv)可分别核对。
 
 ## 新缓存全量复跑核对
 
-初版以文件名作键，两个 softs.py 只留下一个摘要。修复后以相对仓库根目录的路径作键，另计入缓存函数、选窗评分、Gemini 加载器、业务列定义及提交写出等源码。官方代码锁定到上文的 commit，启动时检查 models 和 layers 无已跟踪修改。新签名见 best_config.json 的 cache_signature。同一条复现命令使用 data/cache/softs/<签名> 断点；配置或指纹变化时写入独立目录。回归测试分别改动两个同名文件和一个依赖，校验旧断点只在输入未改时命中。
+初版以文件名作键，两个 softs.py 只留下一个摘要。修复后以相对仓库根目录的路径作键，另计入缓存函数、选窗评分、归档融合模型 加载器、业务列定义及提交写出等源码。官方代码锁定到上文的 commit，启动时检查 models 和 layers 无已跟踪修改。新签名见 best_config.json 的 cache_signature。同一条复现命令使用 data/cache/softs/<签名> 断点；配置或指纹变化时写入独立目录。回归测试分别改动两个同名文件和一个依赖，校验旧断点只在输入未改时命中。
 
 最终签名 `90eea523cbbf8ba83a31b786b491238b75488083b8c14c37f0a516e88aa9ac99` 下从空目录训练 11 × 11 × 3 次，并为 9 月候选训练 3 次。最终 366 条日志的 CUDA event 合计 134.62 秒，同步 wall time 合计 134.83 秒，峰值已分配显存 22.19 MiB，仅统计这一轮。与初版 Git 提交按模型、折、seed 和日期对齐后结果如下。
 
@@ -105,7 +105,7 @@ D:/ML/gpu-env/Scripts/python -c "import site,runpy;site.addsitedir('.venv/Lib/si
 |---|---|
 | 13,320 条原逐日记录（每配置含三 seed 与平均预测） | 9 个配置逐值相同。官方模型 1,332 行有差异，申购 / 赎回最大绝对差 7,822.00 / 10,596.33 分。所有真值相同。 |
 | 506 条原逐折记录（含固定对照） | 462 条相同；差异仅见官方模型的 44 条，综合 cliff 最大绝对差 0.001259，成熟窗开发分由 89.358688 变为 89.358793。原 7 组消融逐折差值均相同。 |
-| 9 月文件 | 原有日历分群 SHA256 为 `6f10605ed1733c308a704eaf709132c277303434f2a9b461ffcabf1519fd6e51`，新入选的无日历分群为 `8547aeab92d372034541d22147ceaaf490ddf5be2a644ea565606e14258944cd`。两份文件来自不同配置。 |
+| 9 月文件 | 原有日历分群与新入选的无日历分群分别对应两份提交，均记录在[线上台账](../results/submissions/online_submissions.json)中。 |
 
 固定 seed 的官方 GPU 重训未达到逐位复现，本次没有定位具体产生差异的算子。缓存回放和清空缓存后的重新训练是两种不同验证。
 

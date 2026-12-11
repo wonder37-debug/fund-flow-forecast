@@ -170,7 +170,7 @@ def test_saved_ci_prreg_artifacts_if_present():
 
 def test_causal_forward_periodic_base_invariant_to_current_and_future_perturbation():
     """For any day t (both warm-up and forward blocks), perturbing observations >= t must not change hist_base[t]."""
-    from src.data.champion import calendar_inputs
+    from src.data.reference import calendar_inputs
 
     panel, future = _make_panel(grouped=False, n_days=140)
     hc, fc = calendar_inputs(panel, future)

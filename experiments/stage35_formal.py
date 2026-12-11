@@ -13,7 +13,7 @@ import pandas as pd
 from experiments.stage3 import _calendar_segments, _fold_samples, feature_table, forecast_candidate, read_daily
 from experiments.stage35_components import ensemble_ablation, prepare_forward_rows, residual_ablation
 from experiments.stage35_diagnostics import END, STAGE3_FREEZE, _folds, _level_prediction, _metrics, sha256
-from experiments.stage35_gemini import DEFAULT_ARCHIVE, InsufficientGeminiHistory, load_pipeline
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE, InsufficientEnsembleHistory, load_pipeline
 from experiments.stage35_optimization import (
     EVENT_SHRINK, LEVEL_SHORT_SHARE, SHIFT_FRACTION, blended, ordinary_redeem_blend, shift_transfer,
     statistical_variants, with_redeem,
@@ -80,7 +80,7 @@ def forecast_fold(daily, examples, modules, residual_rows, fold):
     for version, module in modules.items():
         try:
             ablations = ensemble_ablation(module, version, date_history, dates)
-        except InsufficientGeminiHistory as exc:
+        except InsufficientEnsembleHistory as exc:
             failures.append({"model": f"gemini_{version}", "reason": str(exc)})
             continue
         forecasts.update({f"gemini_{version}_{name}": values for name, values in ablations.items()})

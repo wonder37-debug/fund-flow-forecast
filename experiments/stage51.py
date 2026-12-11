@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage35_diagnostics import sha256
-from experiments.stage35_gemini import DEFAULT_ARCHIVE
+from experiments.stage35_ensemble import DEFAULT_ARCHIVE
 from experiments.stage4 import LEDGER, SAMPLE, _read_anchor, cliff_points, fold_windows, summarize_fold
 from src.features.calendar import build_calendar
 from src.models.baselines import DATE_COLUMN, TARGET_COLUMNS

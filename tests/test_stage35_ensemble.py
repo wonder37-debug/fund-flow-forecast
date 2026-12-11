@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from experiments.stage35_gemini import InsufficientGeminiHistory, archive_inputs
+from experiments.stage35_ensemble import InsufficientEnsembleHistory, archive_inputs
 from src.evaluation import training_history
 
 
@@ -29,5 +29,5 @@ def test_gemini_v2_reports_insufficient_original_april_history():
     module = SimpleNamespace(add_calendar_features=lambda frame: frame)
     future = pd.date_range("2014-04-01", periods=30)
 
-    with pytest.raises(InsufficientGeminiHistory, match="table_rows=0, neural_rows=31, neural_windows=0"):
+    with pytest.raises(InsufficientEnsembleHistory, match="table_rows=0, neural_rows=31, neural_windows=0"):
         archive_inputs(module, "v2", history, future)

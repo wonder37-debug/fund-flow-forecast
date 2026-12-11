@@ -1,4 +1,4 @@
-"""Point-in-time champion panels from the original user-day ledger (amounts in cents)."""
+"""Point-in-time reference panels from the original user-day ledger (amounts in cents)."""
 from pathlib import Path
 
 import numpy as np

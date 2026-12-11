@@ -2,9 +2,9 @@
 
 ## 线上记录及离线指标
 
-用户报告 `stage2_backup.csv`（`cal_workday`）线上得分 **111.9770**。离线的 4–7 月平均加权 MAPE 为 **18.61%**，8 月为 **17.93%**。已核对 CSV 字节的 SHA256、原发布 Manifest 的代码版本和两套离线统计。提交时间、榜单类别和 `stage2_primary.csv` 的线上状态及成绩通过 `null` 或 `unknown` 保留其未知状态。 [提交记录](../results/submissions/online_submissions.json) · [发布 Manifest](../results/submissions/stage2/manifest.json)
+项目提交台账记载 `stage2_backup.csv`（`cal_workday`）的天池测评成绩为 **111.9770**。离线的 4–7 月平均加权 MAPE 为 **18.61%**，8 月为 **17.93%**。已核对原发布 Manifest 的代码版本和两套离线统计。平台原始回执未归档。提交时间、榜单类别和 `stage2_primary.csv` 的线上状态及成绩通过 `null` 或 `unknown` 保留其未知状态。 [提交记录](../results/submissions/online_submissions.json) · [发布 Manifest](../results/submissions/stage2/manifest.json)
 
-天池当前公开可读的赛题入口未给出完整计分函数。同题的竞赛组委会命题文档第 7 节给出了每日相对误差、申购与赎回 45/55 汇总、得分对误差单调递减，并明确申购误差超过 30% 时该日为零分。课程指导书也描述了 30% 的日误差界限。零到 30% 之间完整的积分映射仍未确认。正式实验继续记录 Weighted MAPE 和已有 Bad Day Rate，追加 20%／30%／40% 以内的加权比例和 30% 以上的平均超限幅度作为离线诊断。111.9770 仅作为由用户报告的真实线上对照。 [天池赛题入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [竞赛组委会同题命题文档](https://xxxy.lzu.edu.cn/xxxynew/upload/files/N20181213161003.pdf#page=16)
+天池当前公开可读的赛题入口未给出完整计分函数。同题的竞赛组委会命题文档第 7 节给出了每日相对误差、申购与赎回 45/55 汇总、得分对误差单调递减，并明确申购误差超过 30% 时该日为零分。课程指导书也描述了 30% 的日误差界限。零到 30% 之间完整的积分映射仍未确认。正式实验继续记录 Weighted MAPE 和已有 Bad Day Rate，追加 20%／30%／40% 以内的加权比例和 30% 以上的平均超限幅度作为离线诊断。111.9770 用于历史天池测评对照。 [天池赛题入口](https://tianchi.aliyun.com/competition/entrance/231573/information) · [竞赛组委会同题命题文档](https://xxxy.lzu.edu.cn/xxxynew/upload/files/N20181213161003.pdf#page=16)
 
 ## 阶段二误差复算
 
@@ -40,7 +40,7 @@
 
 ## 首次讨论与执行决定
 
-用户确认继续采用以上研究路线，保持 GitHub 仓库 `Public`，并要求用历史补班日和随后工作日的合计金额检验转出是否提前。配对结果与部分转出提前相容，但观察窗口总量随历史参照改变方向，因此初轮模型沿用补班工作日处理，避免从单次国庆前事件外推出额外金额修正。 [补班窗口分析](stage3_makeup.md) · [阶段三正式开发回测](stage3_experiments.md)
+继续采用上述研究路线，使用历史补班日及随后工作日的合计金额检验转出是否提前。仓库保持公开。配对结果与部分转出提前相容，但观察窗口总量随历史参照改变方向，因此初轮模型沿用补班工作日处理，避免从单次国庆前事件外推出额外金额修正。 [补班窗口分析](stage3_makeup.md) · [阶段三正式开发回测](stage3_experiments.md)
 
 ## 第二次讨论与冻结
 

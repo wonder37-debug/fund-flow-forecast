@@ -48,4 +48,4 @@
 
 最终 9 月日均申购 2.621 亿分、赎回 2.593 亿分。文件由五个相同架构的 seed 逐日平均并按竞赛规则取整，已从逐 seed 输出重新生成并核对文件字节。建议继续保留 Stage 5.2，续研文件用于研究留档；尚无该文件的竞赛成绩。
 
-[最终 9 月 CSV](../results/submissions/global_tft/followup_final.csv) · [所有配置和 seed 的比较](../results/metrics/global_tft_followup/comparison.csv) · [GPU 资源与训练量](../results/metrics/global_tft_followup/resources.csv) · [逐折预测](../results/metrics/global_tft_followup/refit/daily.csv) · [逐 epoch 日志](../results/metrics/global_tft_followup/refit/epochs.csv)。最终 CSV SHA256 为 `5ae54e7bfc7742dbb59b33c7f38d119f09d2f363f7989f5f9818390f4ca65282`。
+[最终 9 月 CSV](../results/submissions/global_tft/followup_final.csv) · [所有配置和 seed 的比较](../results/metrics/global_tft_followup/comparison.csv) · [GPU 资源与训练量](../results/metrics/global_tft_followup/resources.csv) · [逐折预测](../results/metrics/global_tft_followup/refit/daily.csv) · [逐 epoch 日志](../results/metrics/global_tft_followup/refit/epochs.csv)。

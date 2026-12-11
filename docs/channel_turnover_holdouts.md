@@ -1,6 +1,6 @@
 # 月末银行卡渠道的整月留出实验
 
-线上冠军 Mech1 为 **156.8797**。本轮检验一个局部假设：银行卡转入与转出在月末是否有跨月重复的金额变化，并且在月初就能预判变化幅度。修正在 11 个留出月中分别只改善 5 次、4 次渠道金额误差；用于有归档的四个月 Mech1 对照时，两个目标的平均综合代理分都下降。两侧均未通过预设条件，未导出候选。[判断明细](../results/metrics/channel_turnover_holdouts/decision.json)
+本轮实验时的最高分方案 Mech1 得分为 **156.8797**。本轮检验一个局部假设：银行卡转入与转出在月末是否有跨月重复的金额变化，并且在月初就能预判变化幅度。修正在 11 个留出月中分别只改善 5 次、4 次渠道金额误差；用于有归档的四个月 Mech1 对照时，两个目标的平均综合代理分都下降。两侧均未通过预设条件，未导出候选。[判断明细](../results/metrics/channel_turnover_holdouts/decision.json)
 
 ## 留出与对照
 
@@ -41,15 +41,15 @@ Mech1 有归档的完整自然月为 2014 年 5–8 月。以下为仅改一个�
 | 7 月 | 0.000 | +0.024 | −2.144 | −2.495 |
 | 8 月 | −0.348 | −0.256 | −2.070 | −0.055 |
 
-预设条件要求渠道 MAE 平均下降、严格多数留出月改善、冠军四窗至少三胜且平均增量为正，并优于对照日干预。申购只有 1/4 胜，平均 −0.076；赎回虽在 6 月改善，7、8 月连续损失，只有 2/4 胜，平均 −0.107。渠道预测误差和整月竞赛分衡量不同目标。31 对日期与 4 个冠军对照月均不足以证明新的线上提升。本轮保留两个分解作为对照，没有改变冠军列。[冠军逐日预测](../results/metrics/channel_turnover_holdouts/champion_daily.csv) · [逐月对照](../results/metrics/channel_turnover_holdouts/champion_months.csv)
+预设条件要求渠道 MAE 平均下降、严格多数留出月改善、Mech1 四窗至少三胜且平均增量为正，并优于对照日干预。申购只有 1/4 胜，平均 −0.076；赎回虽在 6 月改善，7、8 月连续损失，只有 2/4 胜，平均 −0.107。渠道预测误差和整月竞赛分衡量不同目标。31 对日期与 4 个 Mech1 对照月均不足以证明新的线上提升。本轮保留两个分解作为对照，没有改变 Mech1 预测列。[Mech1 逐日预测](../results/metrics/channel_turnover_holdouts/reference_daily.csv) · [逐月对照](../results/metrics/channel_turnover_holdouts/reference_months.csv)
 
 ## 复现
 
-基于整合后的 main 提交 `80402c8`。从项目根目录运行下列命令，使用既有的 Windows CPU 环境及本地 processed Parquet。脚本先检查两份输入的 SHA256，截止日为 2014-08-31。归档仅包含日级汇总、模型输出和事件评估。
+基于整合后的 main 提交 `80402c8`。从项目根目录运行下列命令，使用既有的 Windows CPU 环境及本地 processed Parquet。脚本先检查两份输入文件，截止日为 2014-08-31。归档仅包含日级汇总、模型输出和事件评估。
 
 ```shell
 python -m experiments.channel_turnover_holdouts
 python -m pytest -q
 ```
 
-回归测试将某月起全部流水和余额同时扰动五倍，验证该月及更早已发出的预测不变，并核对非干预日、冠军基准列与配对归因。[实现](../experiments/channel_turnover_holdouts.py) · [回归测试](../tests/test_channel_turnover_holdouts.py)
+回归测试将某月起全部流水和余额同时扰动五倍，验证该月及更早已发出的预测不变，并核对非干预日、Mech1 基准列与配对归因。[实现](../experiments/channel_turnover_holdouts.py) · [回归测试](../tests/test_channel_turnover_holdouts.py)

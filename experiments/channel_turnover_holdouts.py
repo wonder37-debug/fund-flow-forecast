@@ -185,7 +185,7 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     for name,frame in [('channel_panel',panel.rename_axis('date').reset_index()),
                        ('paired_days',daily),('pair_attribution',explain_pairs(daily)),('mature_events',learning),('channel_errors',channels),
-                       ('champion_daily',champ),('champion_months',months)]:
+                       ('reference_daily',champ),('reference_months',months)]:
         frame.to_csv(OUT/f'{name}.csv',index=False,lineterminator='\n')
     (OUT/'decision.json').write_text(json.dumps(decision,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(decision,indent=2))

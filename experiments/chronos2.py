@@ -1,6 +1,6 @@
 """Stage 6.2: Chronos-2 independent forecasting & ablation experiments.
 
-Reuses the repository's point-in-time data interfaces (`src.data.champion`),
+Reuses the repository's point-in-time data interfaces (`src.data.reference`),
 11 rolling evaluation windows (`experiments.stage4.fold_windows`), and
 strict pre-2014-07-31 development selection protocol with August holdout.
 """
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.stage4 import ROOT, fold_windows, summarize_fold
-from src.data.champion import calendar_inputs, daily_panel, load_ledger
+from src.data.reference import calendar_inputs, daily_panel, load_ledger
 from src.models.chronos2 import (
     MODEL_ID,
     MODEL_REVISION,
@@ -133,7 +133,7 @@ def development_scores(metrics: pd.DataFrame, windows: dict, col: str = "cliff")
 
 
 def load_fixed_controls(windows: dict, cols: list[str]) -> pd.DataFrame:
-    """Load frozen Stage 5.2, Gemini V1, and ChampionBaseline (orig/repair) 11-fold metrics."""
+    """Load frozen Stage 5.2, Gemini V1, and ReferenceBaseline (orig/repair) 11-fold metrics."""
     frames = []
     valid_keys = {(f, fam) for f, (fam, _) in windows.items()}
 
@@ -154,7 +154,7 @@ def load_fixed_controls(windows: dict, cols: list[str]) -> pd.DataFrame:
     s52_all = pd.read_csv(ROOT / "results/metrics/stage52/fold_metrics.csv")
     frames.append(_align(s52_all, "v1", "ref_gemini_v1"))
 
-    cr = pd.read_csv(ROOT / "results/metrics/champion_repair/fold_metrics.csv")
+    cr = pd.read_csv(ROOT / "results/metrics/reference_repair/fold_metrics.csv")
     frames.append(_align(cr, "original", "ref_champion_orig"))
     frames.append(_align(cr, "repair_recent28_amount_scale_purchase", "ref_champion_repair"))
     return pd.concat(frames, ignore_index=True)
@@ -311,7 +311,7 @@ def run(raw_dir: Path = RAW, out_dir: Path = OUT, sub_path: Path = SUB):
         return df.set_index("report_date")
 
     comp = comp.join(_load_sub_col(ROOT / "results/submissions/stage52/masked_p_v1_r_hybrid.csv", "stage52"))
-    comp = comp.join(_load_sub_col(ROOT / "results/submissions/champion_repair/best.csv", "champ_repair"))
+    comp = comp.join(_load_sub_col(ROOT / "results/submissions/reference_repair/best.csv", "champ_repair"))
     comp = comp.join(uni_sep.add_prefix("c2_uni_"))
     comp = comp.join(best_sep.add_prefix("c2_best_"))
     comp.to_csv(out_dir / "september_comparison.csv", float_format="%.2f")

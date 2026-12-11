@@ -8,9 +8,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.data.champion import calendar_inputs
-from src.models.champion import (
-    ChampionBaseline,
+from src.data.reference import calendar_inputs
+from src.models.reference import (
+    ReferenceBaseline,
     calendar_shape,
     cycles,
     forecast_series,
@@ -191,17 +191,17 @@ def champion_consistent_base(
     *,
     grouped: bool = False,
 ) -> tuple[pd.Series, pd.Series]:
-    """Compute consistent ChampionBaseline STL + calendar base for both history and future.
+    """Compute consistent ReferenceBaseline STL + calendar base for both history and future.
 
-    Both historical fitted base and future forecast base use the exact same `ChampionBaseline`
+    Both historical fitted base and future forecast base use the exact same `ReferenceBaseline`
     STL week/month cycles, makeup adjustment, short-holiday factor, and causal recent28 level.
     """
-    champ_model = ChampionBaseline(split=False, grouped=grouped, business_scale=False)
+    champ_model = ReferenceBaseline(split=False, grouped=grouped, business_scale=False)
     y_clean = y_full.astype(float).clip(lower=1.0)
     fut_frame = forecast_series(y_clean, hist_cal_full, fut_cal, champ_model)
     fut_base = (fut_frame["level"] * fut_frame["factor"]).clip(lower=1.0)
 
-    # Recompute identical historical fitted shape from the same ChampionBaseline formulas
+    # Recompute identical historical fitted shape from the same ReferenceBaseline formulas
     logged = np.log(y_clean)
     first = cycles(logged, champ_model)
     fitted = shape(first, y_clean.index)
@@ -219,7 +219,7 @@ def champion_consistent_base(
         mask = y_clean.index.to_period("M") == m
         hist_period.loc[mask] /= shape(final, pd.date_range(m.start_time, m.end_time)).mean()
     hist_factor = hist_period * event
-    # Strictly causal 28-day rolling level matching ChampionBaseline's recent28 level
+    # Strictly causal 28-day rolling level matching ReferenceBaseline's recent28 level
     hist_level = y_clean.rolling(28, min_periods=1).mean().clip(lower=1.0)
     hist_base = (hist_level * hist_factor).clip(lower=1.0)
     return hist_base.loc[target_index], fut_base
