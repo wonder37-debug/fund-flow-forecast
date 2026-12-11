@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "repository": "wonder37-debug/fund-flow-forecast",
+  "reference": {
+    "model": "CAHE-CP-Huber",
+    "score": 158.641,
+    "source": "user_reported",
+    "canonical_ledger": "results/submissions/online_submissions.json",
+    "submission_id": "cahe_purchase_huber_201409"
+  },
+  "submissions": [
+    {
+      "model": "purchase__champion_stl_recent__blend50",
+      "target": "purchase",
+      "score": 149.6218,
+      "score_source": "user_reported",
+      "submitted_at": null,
+      "leaderboard": null,
+      "difference_from_reference": -9.0192,
+      "branch_artifact_commit": "15bbbf5ff57e394bede2f3d05b123aabd00b2b9c",
+      "csv_path": "results/submissions/highscore_codex/purchase__champion_stl_recent__blend50.csv",
+      "csv_sha256": "cace60164311d9c9840cacfe53d9edb6b85d13e8fcbab4f435673e1d90785174",
+      "config_path": "configs/highscore_codex.json",
+      "config_sha256": "5d0619b0b03838be0838f5a088d6f6a7f0aa1642f72e3b1f4482e01564a28d38",
+      "run_manifest": "results/metrics/highscore_codex/manifest.json",
+      "manifest_sha256": "ea0c8a495a873c4a6decf7aef61786c5c1316dfd0e1bda4d21ba523d907320a7",
+      "offline": {
+        "mean_delta": 5.074979334427606,
+        "august_delta": 2.316005495801029,
+        "august_without_best_day": 0.7273114966356078
+      },
+      "original_recommendation": "first_candidate"
+    }
+  ],
+  "comparison_scores": [
+    {
+      "model": "cand1_P_top4stl30_R_frozen.csv",
+      "score": 152.6178,
+      "score_source": "user_reported",
+      "pull_request": 32
+    },
+    {
+      "model": "cand2_P_b2_6ch50_R_frozen.csv",
+      "score": 158.148,
+      "score_source": "user_reported",
+      "pull_request": 32
+    }
+  ]
+}

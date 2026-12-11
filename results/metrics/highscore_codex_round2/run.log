@@ -1,0 +1,53 @@
+Round 2 CPU | PYTHONUTF8=1 | MPLBACKEND=Agg | OPENBLAS_NUM_THREADS=1 | OMP_NUM_THREADS=1
+
+[Primary fit and candidate export]
+2014-05: 63 upstream variants; 334 transfer variants
+2014-06: 63 upstream variants; 334 transfer variants
+2014-07: 63 upstream variants; 334 transfer variants
+2014-08: 63 upstream variants; 334 transfer variants
+2014-09: 63 upstream variants; 334 transfer variants
+2014-05-15: offset sensitivity vs refitted CP-Huber components
+2014-06-08: offset sensitivity vs refitted CP-Huber components
+2014-06-22: offset sensitivity vs refitted CP-Huber components
+2014-07-13: offset sensitivity vs refitted CP-Huber components
+2014-07-21: offset sensitivity vs refitted CP-Huber components
+2014-07-28: offset sensitivity vs refitted CP-Huber components
+redeem__svd_huber__ordinary60.csv: Δ avg=+5.197; Aug=+2.786
+redeem__huber_taper__ordinary60.csv: Δ avg=+5.099; Aug=+1.340
+redeem__lemondy_source_wls__blend30.csv: Δ avg=+4.114; Aug=-2.014
+redeem__activity_two_part__ordinary60.csv: Δ avg=+4.744; Aug=+1.976
+redeem__phase_normalized__blend60.csv: Δ avg=+2.206; Aug=+0.436
+3192 monthly rows; 330 offset rows; 5 candidates
+
+[Independent replay and audit]
+2014-05: 63 upstream variants; 334 transfer variants
+2014-06: 63 upstream variants; 334 transfer variants
+2014-07: 63 upstream variants; 334 transfer variants
+2014-08: 63 upstream variants; 334 transfer variants
+2014-09: 63 upstream variants; 334 transfer variants
+2014-05-15: offset sensitivity vs refitted CP-Huber components
+2014-06-08: offset sensitivity vs refitted CP-Huber components
+2014-06-22: offset sensitivity vs refitted CP-Huber components
+2014-07-13: offset sensitivity vs refitted CP-Huber components
+2014-07-21: offset sensitivity vs refitted CP-Huber components
+2014-07-28: offset sensitivity vs refitted CP-Huber components
+redeem__svd_huber__ordinary60.csv: Δ avg=+5.197; Aug=+2.786
+redeem__huber_taper__ordinary60.csv: Δ avg=+5.099; Aug=+1.340
+redeem__lemondy_source_wls__blend30.csv: Δ avg=+4.114; Aug=-2.014
+redeem__activity_two_part__ordinary60.csv: Δ avg=+4.744; Aug=+1.976
+redeem__phase_normalized__blend60.csv: Δ avg=+2.206; Aug=+0.436
+3192 monthly rows; 330 offset rows; 5 candidates
+Verified historic CSV, 5 candidate hashes and frozen fields, 40 fold scores, and cutoff provenance
+Byte-identical replay for 20 files
+
+[Author sample, independent of current model fitting]
+Author training sample separated: 48 fold diagnostics, 0 September labels
+Author-source fold CSV matched byte for byte after normalizing checkout line endings.
+
+[Influence refits]
+165 documented single-row refits
+All single-row refits were replayed with matching CSV hash.
+
+[Complete pytest]
+SKIPPED [1] tests\test_final_deep.py:32: CUDA training tensors required
+453 passed, 1 skipped, 74 warnings in 58.73s

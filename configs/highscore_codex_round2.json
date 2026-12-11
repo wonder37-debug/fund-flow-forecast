@@ -1,0 +1,150 @@
+{
+  "branch_parent": "15bbbf5ff57e394bede2f3d05b123aabd00b2b9c",
+  "fold_starts": [
+    "2014-05-01",
+    "2014-06-01",
+    "2014-07-01",
+    "2014-08-01"
+  ],
+  "offset_starts": [
+    "2014-05-15",
+    "2014-06-08",
+    "2014-06-22",
+    "2014-07-13",
+    "2014-07-21",
+    "2014-07-28"
+  ],
+  "submission_start": "2014-09-01",
+  "train_start": "2014-04-01",
+  "fixed_days": 30,
+  "inner": {
+    "days": 30,
+    "spacing": 14,
+    "max_windows": 3,
+    "min_train": 28,
+    "proxy_weight": 0.7,
+    "minimum_improvement": 0.25
+  },
+  "fit": {
+    "seed": 1193,
+    "scale_floor": 0.025,
+    "huber_k": 1.345,
+    "t_df": 4,
+    "scale_donors": 10,
+    "leverage_k": 2.5,
+    "protected_prior_floor": 0.7,
+    "protected_residual_floor": 0.65,
+    "taper_k": 4.685,
+    "tolerance": 1e-7,
+    "iterations": 400,
+    "mm_trim_fraction": 0.68,
+    "mm_starts": 24,
+    "mm_c_steps": 5,
+    "mm_min_residual_df": 12,
+    "mm_scale_k": 1.547,
+    "mm_final_k": 4.685,
+    "elastic_l1_ratio": 0.5,
+    "bootstrap_block": 7,
+    "bootstrap_repeats": 32,
+    "bootstrap_alpha": 0.015,
+    "bootstrap_min_effect": 0.015,
+    "bootstrap_group_min": 0.66,
+    "bootstrap_column_min": 0.5,
+    "svd_cut": 0.12,
+    "ridge_penalty": 2.5,
+    "elastic_alphas": [
+      0.006,
+      0.015,
+      0.04
+    ]
+  },
+  "period": {
+    "start": "2014-02-01",
+    "recent_days": 42,
+    "weekday_shrink": 6,
+    "phase_shrink": 12,
+    "day_mix_shrink": 4,
+    "recent_shrink": 10
+  },
+  "regime": {
+    "recent_days": 21,
+    "weekday_donors": 4,
+    "break_min_weeks": 3,
+    "break_min_gain": 2,
+    "break_discount": 0.35,
+    "local_bandwidth": 63,
+    "half_life": 45,
+    "decay_minimum": 0.25,
+    "level_shrink": 0.65,
+    "level_clip": 0.14
+  },
+  "categories": {
+    "robust": [
+      "joint_huber",
+      "day_scale_huber",
+      "relative_huber",
+      "student_t",
+      "mm_lts",
+      "huber_taper",
+      "gm_leverage",
+      "nested_loss"
+    ],
+    "variables": [
+      "svd_huber",
+      "ridge_joint",
+      "elastic_huber_cv",
+      "group_stable",
+      "nested_groups",
+      "interactions_ridge"
+    ],
+    "periodic": [
+      "phase_median",
+      "phase_huber",
+      "phase_ordinary",
+      "phase_normalized",
+      "phase_joint",
+      "phase_recent_joint",
+      "phase_mm",
+      "nested_period"
+    ],
+    "structure": [
+      "exp_decay",
+      "local_regression",
+      "break_weight",
+      "dynamic_intercept",
+      "weekday_drift",
+      "activity_two_part",
+      "activity_level",
+      "nested_state"
+    ],
+    "lemondy": [
+      "lemondy_step",
+      "lemondy_cook_step",
+      "lemondy_wls",
+      "lemondy_wls_step",
+      "lemondy_protected_step",
+      "lemondy_source_step",
+      "lemondy_source_wls",
+      "nested_lemondy"
+    ]
+  },
+  "transfer_modes": [
+    "blend30",
+    "blend60",
+    "component",
+    "shape60",
+    "ordinary60"
+  ],
+  "ranking": {
+    "limit": 5,
+    "dev_mean_weight": 0.45,
+    "median_weight": 0.35,
+    "aug_weight": 0.2,
+    "trim_median_weight": 0.25,
+    "offset_cap": 3,
+    "offset_weight": 0.2,
+    "breakthrough_min_transfer": 0.55,
+    "breakthrough_min_delta": 1.5,
+    "all_mean_weight": 0.2
+  }
+}

@@ -1,0 +1,533 @@
+fold,model,purchase_reference
+month_2014-05,tne_without_whc,CAHE family
+month_2014-05,tne_refit_plus_whc,CAHE family
+month_2014-05,residual_huber_level,CAHE family
+month_2014-05,residual_date_huber,CAHE family
+month_2014-05,residual_relative_huber,CAHE family
+month_2014-05,residual_student,CAHE family
+month_2014-05,residual_neutral,CAHE family
+month_2014-05,residual_nested,CAHE family
+month_2014-05,tne_median,CAHE family
+month_2014-05,native_catboost,CAHE family
+month_2014-05,native_lgbm_amount,CAHE family
+month_2014-05,native_nlinear,CAHE family
+month_2014-05,native_minisofts,CAHE family
+month_2014-05,native_lgbm_local,CAHE family
+month_2014-05,native_all,CAHE family
+month_2014-05,native_neural,CAHE family
+month_2014-05,member_split_huber,CAHE family
+month_2014-05,member_split_log_ols,CAHE family
+month_2014-05,member_split_no_decay,CAHE family
+month_2014-05,member_split_weekday,CAHE family
+month_2014-05,member_total_huber,CAHE family
+month_2014-05,member_split_regime,CAHE family
+month_2014-05,member_shape_static,CAHE family
+month_2014-05,member_shape_weekday,CAHE family
+month_2014-05,member_fraction_0.25,CAHE family
+month_2014-05,member_fraction_0.5,CAHE family
+month_2014-05,member_fraction_0.75,CAHE family
+month_2014-05,holiday_total,CAHE family
+month_2014-05,holiday_core_total,CAHE family
+month_2014-05,holiday_side_total,CAHE family
+month_2014-05,holiday_shoulders_total,CAHE family
+month_2014-05,holiday_channels,CAHE family
+month_2014-05,holiday_core_channels,CAHE family
+month_2014-05,holiday_side_channels,CAHE family
+month_2014-05,holiday_shoulders_channels,CAHE family
+month_2014-05,baseline,CAHE family
+month_2014-05,cahe,CAHE family
+month_2014-05,cp_ols,CAHE family
+month_2014-05,purchase_phase,CAHE family
+month_2014-05,prior_round2_huber,CAHE family
+month_2014-05_fixed,tne_without_whc,CAHE family
+month_2014-05_fixed,tne_refit_plus_whc,CAHE family
+month_2014-05_fixed,residual_huber_level,CAHE family
+month_2014-05_fixed,residual_date_huber,CAHE family
+month_2014-05_fixed,residual_relative_huber,CAHE family
+month_2014-05_fixed,residual_student,CAHE family
+month_2014-05_fixed,residual_neutral,CAHE family
+month_2014-05_fixed,residual_nested,CAHE family
+month_2014-05_fixed,tne_median,CAHE family
+month_2014-05_fixed,native_catboost,CAHE family
+month_2014-05_fixed,native_lgbm_amount,CAHE family
+month_2014-05_fixed,native_nlinear,CAHE family
+month_2014-05_fixed,native_minisofts,CAHE family
+month_2014-05_fixed,native_lgbm_local,CAHE family
+month_2014-05_fixed,native_all,CAHE family
+month_2014-05_fixed,native_neural,CAHE family
+month_2014-05_fixed,member_split_huber,CAHE family
+month_2014-05_fixed,member_split_log_ols,CAHE family
+month_2014-05_fixed,member_split_no_decay,CAHE family
+month_2014-05_fixed,member_split_weekday,CAHE family
+month_2014-05_fixed,member_total_huber,CAHE family
+month_2014-05_fixed,member_split_regime,CAHE family
+month_2014-05_fixed,member_shape_static,CAHE family
+month_2014-05_fixed,member_shape_weekday,CAHE family
+month_2014-05_fixed,member_fraction_0.25,CAHE family
+month_2014-05_fixed,member_fraction_0.5,CAHE family
+month_2014-05_fixed,member_fraction_0.75,CAHE family
+month_2014-05_fixed,holiday_total,CAHE family
+month_2014-05_fixed,holiday_core_total,CAHE family
+month_2014-05_fixed,holiday_side_total,CAHE family
+month_2014-05_fixed,holiday_shoulders_total,CAHE family
+month_2014-05_fixed,holiday_channels,CAHE family
+month_2014-05_fixed,holiday_core_channels,CAHE family
+month_2014-05_fixed,holiday_side_channels,CAHE family
+month_2014-05_fixed,holiday_shoulders_channels,CAHE family
+month_2014-05_fixed,baseline,CAHE family
+month_2014-05_fixed,cahe,CAHE family
+month_2014-05_fixed,cp_ols,CAHE family
+month_2014-05_fixed,purchase_phase,CAHE family
+month_2014-05_fixed,prior_round2_huber,CAHE family
+month_2014-06,tne_without_whc,CAHE family
+month_2014-06,tne_refit_plus_whc,CAHE family
+month_2014-06,residual_huber_level,CAHE family
+month_2014-06,residual_date_huber,CAHE family
+month_2014-06,residual_relative_huber,CAHE family
+month_2014-06,residual_student,CAHE family
+month_2014-06,residual_neutral,CAHE family
+month_2014-06,residual_nested,CAHE family
+month_2014-06,tne_median,CAHE family
+month_2014-06,native_catboost,CAHE family
+month_2014-06,native_lgbm_amount,CAHE family
+month_2014-06,native_nlinear,CAHE family
+month_2014-06,native_minisofts,CAHE family
+month_2014-06,native_lgbm_local,CAHE family
+month_2014-06,native_all,CAHE family
+month_2014-06,native_neural,CAHE family
+month_2014-06,member_split_huber,CAHE family
+month_2014-06,member_split_log_ols,CAHE family
+month_2014-06,member_split_no_decay,CAHE family
+month_2014-06,member_split_weekday,CAHE family
+month_2014-06,member_total_huber,CAHE family
+month_2014-06,member_split_regime,CAHE family
+month_2014-06,member_shape_static,CAHE family
+month_2014-06,member_shape_weekday,CAHE family
+month_2014-06,member_fraction_0.25,CAHE family
+month_2014-06,member_fraction_0.5,CAHE family
+month_2014-06,member_fraction_0.75,CAHE family
+month_2014-06,holiday_total,CAHE family
+month_2014-06,holiday_core_total,CAHE family
+month_2014-06,holiday_side_total,CAHE family
+month_2014-06,holiday_shoulders_total,CAHE family
+month_2014-06,holiday_channels,CAHE family
+month_2014-06,holiday_core_channels,CAHE family
+month_2014-06,holiday_side_channels,CAHE family
+month_2014-06,holiday_shoulders_channels,CAHE family
+month_2014-06,baseline,CAHE family
+month_2014-06,cahe,CAHE family
+month_2014-06,cp_ols,CAHE family
+month_2014-06,purchase_phase,CAHE family
+month_2014-06,prior_round2_huber,CAHE family
+weekly_2014-06-21,tne_without_whc,Stage52
+weekly_2014-06-21,tne_refit_plus_whc,Stage52
+weekly_2014-06-21,residual_huber_level,Stage52
+weekly_2014-06-21,residual_date_huber,Stage52
+weekly_2014-06-21,residual_relative_huber,Stage52
+weekly_2014-06-21,residual_student,Stage52
+weekly_2014-06-21,residual_neutral,Stage52
+weekly_2014-06-21,residual_nested,Stage52
+weekly_2014-06-21,tne_median,Stage52
+weekly_2014-06-21,native_catboost,Stage52
+weekly_2014-06-21,native_lgbm_amount,Stage52
+weekly_2014-06-21,native_nlinear,Stage52
+weekly_2014-06-21,native_minisofts,Stage52
+weekly_2014-06-21,native_lgbm_local,Stage52
+weekly_2014-06-21,native_all,Stage52
+weekly_2014-06-21,native_neural,Stage52
+weekly_2014-06-21,member_split_huber,Stage52
+weekly_2014-06-21,member_split_log_ols,Stage52
+weekly_2014-06-21,member_split_no_decay,Stage52
+weekly_2014-06-21,member_split_weekday,Stage52
+weekly_2014-06-21,member_total_huber,Stage52
+weekly_2014-06-21,member_split_regime,Stage52
+weekly_2014-06-21,member_shape_static,Stage52
+weekly_2014-06-21,member_shape_weekday,Stage52
+weekly_2014-06-21,member_fraction_0.25,Stage52
+weekly_2014-06-21,member_fraction_0.5,Stage52
+weekly_2014-06-21,member_fraction_0.75,Stage52
+weekly_2014-06-21,holiday_total,Stage52
+weekly_2014-06-21,holiday_core_total,Stage52
+weekly_2014-06-21,holiday_side_total,Stage52
+weekly_2014-06-21,holiday_shoulders_total,Stage52
+weekly_2014-06-21,holiday_channels,Stage52
+weekly_2014-06-21,holiday_core_channels,Stage52
+weekly_2014-06-21,holiday_side_channels,Stage52
+weekly_2014-06-21,holiday_shoulders_channels,Stage52
+weekly_2014-06-21,baseline,Stage52
+weekly_2014-06-28,tne_without_whc,Stage52
+weekly_2014-06-28,tne_refit_plus_whc,Stage52
+weekly_2014-06-28,residual_huber_level,Stage52
+weekly_2014-06-28,residual_date_huber,Stage52
+weekly_2014-06-28,residual_relative_huber,Stage52
+weekly_2014-06-28,residual_student,Stage52
+weekly_2014-06-28,residual_neutral,Stage52
+weekly_2014-06-28,residual_nested,Stage52
+weekly_2014-06-28,tne_median,Stage52
+weekly_2014-06-28,native_catboost,Stage52
+weekly_2014-06-28,native_lgbm_amount,Stage52
+weekly_2014-06-28,native_nlinear,Stage52
+weekly_2014-06-28,native_minisofts,Stage52
+weekly_2014-06-28,native_lgbm_local,Stage52
+weekly_2014-06-28,native_all,Stage52
+weekly_2014-06-28,native_neural,Stage52
+weekly_2014-06-28,member_split_huber,Stage52
+weekly_2014-06-28,member_split_log_ols,Stage52
+weekly_2014-06-28,member_split_no_decay,Stage52
+weekly_2014-06-28,member_split_weekday,Stage52
+weekly_2014-06-28,member_total_huber,Stage52
+weekly_2014-06-28,member_split_regime,Stage52
+weekly_2014-06-28,member_shape_static,Stage52
+weekly_2014-06-28,member_shape_weekday,Stage52
+weekly_2014-06-28,member_fraction_0.25,Stage52
+weekly_2014-06-28,member_fraction_0.5,Stage52
+weekly_2014-06-28,member_fraction_0.75,Stage52
+weekly_2014-06-28,holiday_total,Stage52
+weekly_2014-06-28,holiday_core_total,Stage52
+weekly_2014-06-28,holiday_side_total,Stage52
+weekly_2014-06-28,holiday_shoulders_total,Stage52
+weekly_2014-06-28,holiday_channels,Stage52
+weekly_2014-06-28,holiday_core_channels,Stage52
+weekly_2014-06-28,holiday_side_channels,Stage52
+weekly_2014-06-28,holiday_shoulders_channels,Stage52
+weekly_2014-06-28,baseline,Stage52
+month_2014-07,tne_without_whc,CAHE family
+month_2014-07,tne_refit_plus_whc,CAHE family
+month_2014-07,residual_huber_level,CAHE family
+month_2014-07,residual_date_huber,CAHE family
+month_2014-07,residual_relative_huber,CAHE family
+month_2014-07,residual_student,CAHE family
+month_2014-07,residual_neutral,CAHE family
+month_2014-07,residual_nested,CAHE family
+month_2014-07,tne_median,CAHE family
+month_2014-07,native_catboost,CAHE family
+month_2014-07,native_lgbm_amount,CAHE family
+month_2014-07,native_nlinear,CAHE family
+month_2014-07,native_minisofts,CAHE family
+month_2014-07,native_lgbm_local,CAHE family
+month_2014-07,native_all,CAHE family
+month_2014-07,native_neural,CAHE family
+month_2014-07,member_split_huber,CAHE family
+month_2014-07,member_split_log_ols,CAHE family
+month_2014-07,member_split_no_decay,CAHE family
+month_2014-07,member_split_weekday,CAHE family
+month_2014-07,member_total_huber,CAHE family
+month_2014-07,member_split_regime,CAHE family
+month_2014-07,member_shape_static,CAHE family
+month_2014-07,member_shape_weekday,CAHE family
+month_2014-07,member_fraction_0.25,CAHE family
+month_2014-07,member_fraction_0.5,CAHE family
+month_2014-07,member_fraction_0.75,CAHE family
+month_2014-07,holiday_total,CAHE family
+month_2014-07,holiday_core_total,CAHE family
+month_2014-07,holiday_side_total,CAHE family
+month_2014-07,holiday_shoulders_total,CAHE family
+month_2014-07,holiday_channels,CAHE family
+month_2014-07,holiday_core_channels,CAHE family
+month_2014-07,holiday_side_channels,CAHE family
+month_2014-07,holiday_shoulders_channels,CAHE family
+month_2014-07,baseline,CAHE family
+month_2014-07,cahe,CAHE family
+month_2014-07,cp_ols,CAHE family
+month_2014-07,purchase_phase,CAHE family
+month_2014-07,prior_round2_huber,CAHE family
+month_2014-07_fixed,tne_without_whc,CAHE family
+month_2014-07_fixed,tne_refit_plus_whc,CAHE family
+month_2014-07_fixed,residual_huber_level,CAHE family
+month_2014-07_fixed,residual_date_huber,CAHE family
+month_2014-07_fixed,residual_relative_huber,CAHE family
+month_2014-07_fixed,residual_student,CAHE family
+month_2014-07_fixed,residual_neutral,CAHE family
+month_2014-07_fixed,residual_nested,CAHE family
+month_2014-07_fixed,tne_median,CAHE family
+month_2014-07_fixed,native_catboost,CAHE family
+month_2014-07_fixed,native_lgbm_amount,CAHE family
+month_2014-07_fixed,native_nlinear,CAHE family
+month_2014-07_fixed,native_minisofts,CAHE family
+month_2014-07_fixed,native_lgbm_local,CAHE family
+month_2014-07_fixed,native_all,CAHE family
+month_2014-07_fixed,native_neural,CAHE family
+month_2014-07_fixed,member_split_huber,CAHE family
+month_2014-07_fixed,member_split_log_ols,CAHE family
+month_2014-07_fixed,member_split_no_decay,CAHE family
+month_2014-07_fixed,member_split_weekday,CAHE family
+month_2014-07_fixed,member_total_huber,CAHE family
+month_2014-07_fixed,member_split_regime,CAHE family
+month_2014-07_fixed,member_shape_static,CAHE family
+month_2014-07_fixed,member_shape_weekday,CAHE family
+month_2014-07_fixed,member_fraction_0.25,CAHE family
+month_2014-07_fixed,member_fraction_0.5,CAHE family
+month_2014-07_fixed,member_fraction_0.75,CAHE family
+month_2014-07_fixed,holiday_total,CAHE family
+month_2014-07_fixed,holiday_core_total,CAHE family
+month_2014-07_fixed,holiday_side_total,CAHE family
+month_2014-07_fixed,holiday_shoulders_total,CAHE family
+month_2014-07_fixed,holiday_channels,CAHE family
+month_2014-07_fixed,holiday_core_channels,CAHE family
+month_2014-07_fixed,holiday_side_channels,CAHE family
+month_2014-07_fixed,holiday_shoulders_channels,CAHE family
+month_2014-07_fixed,baseline,CAHE family
+month_2014-07_fixed,cahe,CAHE family
+month_2014-07_fixed,cp_ols,CAHE family
+month_2014-07_fixed,purchase_phase,CAHE family
+month_2014-07_fixed,prior_round2_huber,CAHE family
+weekly_2014-07-05,tne_without_whc,Stage52
+weekly_2014-07-05,tne_refit_plus_whc,Stage52
+weekly_2014-07-05,residual_huber_level,Stage52
+weekly_2014-07-05,residual_date_huber,Stage52
+weekly_2014-07-05,residual_relative_huber,Stage52
+weekly_2014-07-05,residual_student,Stage52
+weekly_2014-07-05,residual_neutral,Stage52
+weekly_2014-07-05,residual_nested,Stage52
+weekly_2014-07-05,tne_median,Stage52
+weekly_2014-07-05,native_catboost,Stage52
+weekly_2014-07-05,native_lgbm_amount,Stage52
+weekly_2014-07-05,native_nlinear,Stage52
+weekly_2014-07-05,native_minisofts,Stage52
+weekly_2014-07-05,native_lgbm_local,Stage52
+weekly_2014-07-05,native_all,Stage52
+weekly_2014-07-05,native_neural,Stage52
+weekly_2014-07-05,member_split_huber,Stage52
+weekly_2014-07-05,member_split_log_ols,Stage52
+weekly_2014-07-05,member_split_no_decay,Stage52
+weekly_2014-07-05,member_split_weekday,Stage52
+weekly_2014-07-05,member_total_huber,Stage52
+weekly_2014-07-05,member_split_regime,Stage52
+weekly_2014-07-05,member_shape_static,Stage52
+weekly_2014-07-05,member_shape_weekday,Stage52
+weekly_2014-07-05,member_fraction_0.25,Stage52
+weekly_2014-07-05,member_fraction_0.5,Stage52
+weekly_2014-07-05,member_fraction_0.75,Stage52
+weekly_2014-07-05,holiday_total,Stage52
+weekly_2014-07-05,holiday_core_total,Stage52
+weekly_2014-07-05,holiday_side_total,Stage52
+weekly_2014-07-05,holiday_shoulders_total,Stage52
+weekly_2014-07-05,holiday_channels,Stage52
+weekly_2014-07-05,holiday_core_channels,Stage52
+weekly_2014-07-05,holiday_side_channels,Stage52
+weekly_2014-07-05,holiday_shoulders_channels,Stage52
+weekly_2014-07-05,baseline,Stage52
+weekly_2014-07-12,tne_without_whc,Stage52
+weekly_2014-07-12,tne_refit_plus_whc,Stage52
+weekly_2014-07-12,residual_huber_level,Stage52
+weekly_2014-07-12,residual_date_huber,Stage52
+weekly_2014-07-12,residual_relative_huber,Stage52
+weekly_2014-07-12,residual_student,Stage52
+weekly_2014-07-12,residual_neutral,Stage52
+weekly_2014-07-12,residual_nested,Stage52
+weekly_2014-07-12,tne_median,Stage52
+weekly_2014-07-12,native_catboost,Stage52
+weekly_2014-07-12,native_lgbm_amount,Stage52
+weekly_2014-07-12,native_nlinear,Stage52
+weekly_2014-07-12,native_minisofts,Stage52
+weekly_2014-07-12,native_lgbm_local,Stage52
+weekly_2014-07-12,native_all,Stage52
+weekly_2014-07-12,native_neural,Stage52
+weekly_2014-07-12,member_split_huber,Stage52
+weekly_2014-07-12,member_split_log_ols,Stage52
+weekly_2014-07-12,member_split_no_decay,Stage52
+weekly_2014-07-12,member_split_weekday,Stage52
+weekly_2014-07-12,member_total_huber,Stage52
+weekly_2014-07-12,member_split_regime,Stage52
+weekly_2014-07-12,member_shape_static,Stage52
+weekly_2014-07-12,member_shape_weekday,Stage52
+weekly_2014-07-12,member_fraction_0.25,Stage52
+weekly_2014-07-12,member_fraction_0.5,Stage52
+weekly_2014-07-12,member_fraction_0.75,Stage52
+weekly_2014-07-12,holiday_total,Stage52
+weekly_2014-07-12,holiday_core_total,Stage52
+weekly_2014-07-12,holiday_side_total,Stage52
+weekly_2014-07-12,holiday_shoulders_total,Stage52
+weekly_2014-07-12,holiday_channels,Stage52
+weekly_2014-07-12,holiday_core_channels,Stage52
+weekly_2014-07-12,holiday_side_channels,Stage52
+weekly_2014-07-12,holiday_shoulders_channels,Stage52
+weekly_2014-07-12,baseline,Stage52
+weekly_2014-07-19,tne_without_whc,Stage52
+weekly_2014-07-19,tne_refit_plus_whc,Stage52
+weekly_2014-07-19,residual_huber_level,Stage52
+weekly_2014-07-19,residual_date_huber,Stage52
+weekly_2014-07-19,residual_relative_huber,Stage52
+weekly_2014-07-19,residual_student,Stage52
+weekly_2014-07-19,residual_neutral,Stage52
+weekly_2014-07-19,residual_nested,Stage52
+weekly_2014-07-19,tne_median,Stage52
+weekly_2014-07-19,native_catboost,Stage52
+weekly_2014-07-19,native_lgbm_amount,Stage52
+weekly_2014-07-19,native_nlinear,Stage52
+weekly_2014-07-19,native_minisofts,Stage52
+weekly_2014-07-19,native_lgbm_local,Stage52
+weekly_2014-07-19,native_all,Stage52
+weekly_2014-07-19,native_neural,Stage52
+weekly_2014-07-19,member_split_huber,Stage52
+weekly_2014-07-19,member_split_log_ols,Stage52
+weekly_2014-07-19,member_split_no_decay,Stage52
+weekly_2014-07-19,member_split_weekday,Stage52
+weekly_2014-07-19,member_total_huber,Stage52
+weekly_2014-07-19,member_split_regime,Stage52
+weekly_2014-07-19,member_shape_static,Stage52
+weekly_2014-07-19,member_shape_weekday,Stage52
+weekly_2014-07-19,member_fraction_0.25,Stage52
+weekly_2014-07-19,member_fraction_0.5,Stage52
+weekly_2014-07-19,member_fraction_0.75,Stage52
+weekly_2014-07-19,holiday_total,Stage52
+weekly_2014-07-19,holiday_core_total,Stage52
+weekly_2014-07-19,holiday_side_total,Stage52
+weekly_2014-07-19,holiday_shoulders_total,Stage52
+weekly_2014-07-19,holiday_channels,Stage52
+weekly_2014-07-19,holiday_core_channels,Stage52
+weekly_2014-07-19,holiday_side_channels,Stage52
+weekly_2014-07-19,holiday_shoulders_channels,Stage52
+weekly_2014-07-19,baseline,Stage52
+weekly_2014-07-26,tne_without_whc,Stage52
+weekly_2014-07-26,tne_refit_plus_whc,Stage52
+weekly_2014-07-26,residual_huber_level,Stage52
+weekly_2014-07-26,residual_date_huber,Stage52
+weekly_2014-07-26,residual_relative_huber,Stage52
+weekly_2014-07-26,residual_student,Stage52
+weekly_2014-07-26,residual_neutral,Stage52
+weekly_2014-07-26,residual_nested,Stage52
+weekly_2014-07-26,tne_median,Stage52
+weekly_2014-07-26,native_catboost,Stage52
+weekly_2014-07-26,native_lgbm_amount,Stage52
+weekly_2014-07-26,native_nlinear,Stage52
+weekly_2014-07-26,native_minisofts,Stage52
+weekly_2014-07-26,native_lgbm_local,Stage52
+weekly_2014-07-26,native_all,Stage52
+weekly_2014-07-26,native_neural,Stage52
+weekly_2014-07-26,member_split_huber,Stage52
+weekly_2014-07-26,member_split_log_ols,Stage52
+weekly_2014-07-26,member_split_no_decay,Stage52
+weekly_2014-07-26,member_split_weekday,Stage52
+weekly_2014-07-26,member_total_huber,Stage52
+weekly_2014-07-26,member_split_regime,Stage52
+weekly_2014-07-26,member_shape_static,Stage52
+weekly_2014-07-26,member_shape_weekday,Stage52
+weekly_2014-07-26,member_fraction_0.25,Stage52
+weekly_2014-07-26,member_fraction_0.5,Stage52
+weekly_2014-07-26,member_fraction_0.75,Stage52
+weekly_2014-07-26,holiday_total,Stage52
+weekly_2014-07-26,holiday_core_total,Stage52
+weekly_2014-07-26,holiday_side_total,Stage52
+weekly_2014-07-26,holiday_shoulders_total,Stage52
+weekly_2014-07-26,holiday_channels,Stage52
+weekly_2014-07-26,holiday_core_channels,Stage52
+weekly_2014-07-26,holiday_side_channels,Stage52
+weekly_2014-07-26,holiday_shoulders_channels,Stage52
+weekly_2014-07-26,baseline,Stage52
+month_2014-08,tne_without_whc,CAHE family
+month_2014-08,tne_refit_plus_whc,CAHE family
+month_2014-08,residual_huber_level,CAHE family
+month_2014-08,residual_date_huber,CAHE family
+month_2014-08,residual_relative_huber,CAHE family
+month_2014-08,residual_student,CAHE family
+month_2014-08,residual_neutral,CAHE family
+month_2014-08,residual_nested,CAHE family
+month_2014-08,tne_median,CAHE family
+month_2014-08,native_catboost,CAHE family
+month_2014-08,native_lgbm_amount,CAHE family
+month_2014-08,native_nlinear,CAHE family
+month_2014-08,native_minisofts,CAHE family
+month_2014-08,native_lgbm_local,CAHE family
+month_2014-08,native_all,CAHE family
+month_2014-08,native_neural,CAHE family
+month_2014-08,member_split_huber,CAHE family
+month_2014-08,member_split_log_ols,CAHE family
+month_2014-08,member_split_no_decay,CAHE family
+month_2014-08,member_split_weekday,CAHE family
+month_2014-08,member_total_huber,CAHE family
+month_2014-08,member_split_regime,CAHE family
+month_2014-08,member_shape_static,CAHE family
+month_2014-08,member_shape_weekday,CAHE family
+month_2014-08,member_fraction_0.25,CAHE family
+month_2014-08,member_fraction_0.5,CAHE family
+month_2014-08,member_fraction_0.75,CAHE family
+month_2014-08,holiday_total,CAHE family
+month_2014-08,holiday_core_total,CAHE family
+month_2014-08,holiday_side_total,CAHE family
+month_2014-08,holiday_shoulders_total,CAHE family
+month_2014-08,holiday_channels,CAHE family
+month_2014-08,holiday_core_channels,CAHE family
+month_2014-08,holiday_side_channels,CAHE family
+month_2014-08,holiday_shoulders_channels,CAHE family
+month_2014-08,baseline,CAHE family
+month_2014-08,cahe,CAHE family
+month_2014-08,cp_ols,CAHE family
+month_2014-08,purchase_phase,CAHE family
+month_2014-08,prior_round2_huber,CAHE family
+month_2014-08_fixed,tne_without_whc,CAHE family
+month_2014-08_fixed,tne_refit_plus_whc,CAHE family
+month_2014-08_fixed,residual_huber_level,CAHE family
+month_2014-08_fixed,residual_date_huber,CAHE family
+month_2014-08_fixed,residual_relative_huber,CAHE family
+month_2014-08_fixed,residual_student,CAHE family
+month_2014-08_fixed,residual_neutral,CAHE family
+month_2014-08_fixed,residual_nested,CAHE family
+month_2014-08_fixed,tne_median,CAHE family
+month_2014-08_fixed,native_catboost,CAHE family
+month_2014-08_fixed,native_lgbm_amount,CAHE family
+month_2014-08_fixed,native_nlinear,CAHE family
+month_2014-08_fixed,native_minisofts,CAHE family
+month_2014-08_fixed,native_lgbm_local,CAHE family
+month_2014-08_fixed,native_all,CAHE family
+month_2014-08_fixed,native_neural,CAHE family
+month_2014-08_fixed,member_split_huber,CAHE family
+month_2014-08_fixed,member_split_log_ols,CAHE family
+month_2014-08_fixed,member_split_no_decay,CAHE family
+month_2014-08_fixed,member_split_weekday,CAHE family
+month_2014-08_fixed,member_total_huber,CAHE family
+month_2014-08_fixed,member_split_regime,CAHE family
+month_2014-08_fixed,member_shape_static,CAHE family
+month_2014-08_fixed,member_shape_weekday,CAHE family
+month_2014-08_fixed,member_fraction_0.25,CAHE family
+month_2014-08_fixed,member_fraction_0.5,CAHE family
+month_2014-08_fixed,member_fraction_0.75,CAHE family
+month_2014-08_fixed,holiday_total,CAHE family
+month_2014-08_fixed,holiday_core_total,CAHE family
+month_2014-08_fixed,holiday_side_total,CAHE family
+month_2014-08_fixed,holiday_shoulders_total,CAHE family
+month_2014-08_fixed,holiday_channels,CAHE family
+month_2014-08_fixed,holiday_core_channels,CAHE family
+month_2014-08_fixed,holiday_side_channels,CAHE family
+month_2014-08_fixed,holiday_shoulders_channels,CAHE family
+month_2014-08_fixed,baseline,CAHE family
+month_2014-08_fixed,cahe,CAHE family
+month_2014-08_fixed,cp_ols,CAHE family
+month_2014-08_fixed,purchase_phase,CAHE family
+month_2014-08_fixed,prior_round2_huber,CAHE family
+weekly_2014-08-02,tne_without_whc,Stage52
+weekly_2014-08-02,tne_refit_plus_whc,Stage52
+weekly_2014-08-02,residual_huber_level,Stage52
+weekly_2014-08-02,residual_date_huber,Stage52
+weekly_2014-08-02,residual_relative_huber,Stage52
+weekly_2014-08-02,residual_student,Stage52
+weekly_2014-08-02,residual_neutral,Stage52
+weekly_2014-08-02,residual_nested,Stage52
+weekly_2014-08-02,tne_median,Stage52
+weekly_2014-08-02,native_catboost,Stage52
+weekly_2014-08-02,native_lgbm_amount,Stage52
+weekly_2014-08-02,native_nlinear,Stage52
+weekly_2014-08-02,native_minisofts,Stage52
+weekly_2014-08-02,native_lgbm_local,Stage52
+weekly_2014-08-02,native_all,Stage52
+weekly_2014-08-02,native_neural,Stage52
+weekly_2014-08-02,member_split_huber,Stage52
+weekly_2014-08-02,member_split_log_ols,Stage52
+weekly_2014-08-02,member_split_no_decay,Stage52
+weekly_2014-08-02,member_split_weekday,Stage52
+weekly_2014-08-02,member_total_huber,Stage52
+weekly_2014-08-02,member_split_regime,Stage52
+weekly_2014-08-02,member_shape_static,Stage52
+weekly_2014-08-02,member_shape_weekday,Stage52
+weekly_2014-08-02,member_fraction_0.25,Stage52
+weekly_2014-08-02,member_fraction_0.5,Stage52
+weekly_2014-08-02,member_fraction_0.75,Stage52
+weekly_2014-08-02,holiday_total,Stage52
+weekly_2014-08-02,holiday_core_total,Stage52
+weekly_2014-08-02,holiday_side_total,Stage52
+weekly_2014-08-02,holiday_shoulders_total,Stage52
+weekly_2014-08-02,holiday_channels,Stage52
+weekly_2014-08-02,holiday_core_channels,Stage52
+weekly_2014-08-02,holiday_side_channels,Stage52
+weekly_2014-08-02,holiday_shoulders_channels,Stage52
+weekly_2014-08-02,baseline,Stage52

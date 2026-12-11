@@ -1,0 +1,38 @@
+highscore_codex | Windows CPU | Python 3.13.5 | OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+
+[Primary run]
+2014-05 | cutoff=2014-04-30
+2014-06 | cutoff=2014-05-31
+2014-07 | cutoff=2014-06-30
+2014-08 | cutoff=2014-07-31
+2014-09 | cutoff=2014-08-31
+redeem__cal_mad__blend50.csv | rank=7.556 | aug=-0.925
+redeem__cal_relative_decay__blend25.csv | rank=5.066 | aug=-0.356
+purchase__champion_stl_recent__blend50.csv | rank=4.374 | aug=+2.316
+redeem__month_cycle__blend25.csv | rank=4.074 | aug=-0.622
+redeem__robust_arima_errors__blend50.csv | rank=4.038 | aug=-0.937
+
+[Independent replay]
+2014-05 | cutoff=2014-04-30
+2014-06 | cutoff=2014-05-31
+2014-07 | cutoff=2014-06-30
+2014-08 | cutoff=2014-07-31
+2014-09 | cutoff=2014-08-31
+redeem__cal_mad__blend50.csv | rank=7.556 | aug=-0.925
+redeem__cal_relative_decay__blend25.csv | rank=5.066 | aug=-0.356
+purchase__champion_stl_recent__blend50.csv | rank=4.374 | aug=+2.316
+redeem__month_cycle__blend25.csv | rank=4.074 | aug=-0.622
+redeem__robust_arima_errors__blend50.csv | rank=4.038 | aug=-0.937
+14 deterministic output files match byte for byte
+5 candidate hashes verified, 30 untouched target fields per file
+
+[Seasonal SARIMAX follow-up]
+Seasonal SARIMAX: 10/10 fitted
+Independent replay matched daily CSV, folds CSV and fit JSONL SHA256.
+
+[pytest with PYTHONUTF8=1, MPLBACKEND=Agg]
+SKIPPED [1] tests\test_final_deep.py:32: CUDA training tensors required
+434 passed, 1 skipped, 74 warnings in 89.03s (0:01:29)
+
+[Frozen CAHE-CP-Huber reconstruction]
+SHA256 e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72; 31 IRLS iterations; max purchase delta 0 cents; 30 identical redeem fields

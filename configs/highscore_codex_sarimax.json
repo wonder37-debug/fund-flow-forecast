@@ -1,0 +1,33 @@
+{
+  "train_start": "2014-04-01",
+  "orders": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "seasonal_order": [
+    1,
+    0,
+    0,
+    7
+  ],
+  "exogenous": [
+    "holiday",
+    "first_two",
+    "last_two"
+  ],
+  "max_iterations": 200,
+  "blend_weight": 0.25
+}

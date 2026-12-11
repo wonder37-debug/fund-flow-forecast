@@ -1,0 +1,73 @@
+{
+  "files": {
+    "masked_p_v1_r_hybrid.csv": {
+      "sha256": "28d235bb6a7f19891650b2cdc65783ce3b7bfee7e31816bd1047c53185bc35e9"
+    },
+    "chuanyuP_stage52R_hybrid.csv": {
+      "sha256": "a43338189dacd3bba11b4a128c108863fb745e8718a3529d7127144adcac90b0"
+    },
+    "mech1_chP_s52R_weekdayHolidayCal.csv": {
+      "sha256": "b904b981e9f361fd7fd18d9d131c3bf8342dfbacfc0ee99fa345957546f4929f"
+    },
+    "final_mech1_neural_pair_P10.csv": {
+      "sha256": "98e645b44519404a2790536519a61a74327971aa92d3b6aae7a2f96fe759138a"
+    },
+    "cahe_cp_huber_201409_NO-GO.csv": {
+      "sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72"
+    },
+    "v1_score_140.6838.csv": {
+      "sha256": "069d5a3f674c08ebbbc7f6cfb8e75861bece79c32ec66cf16499d20aa4ceba8f"
+    }
+  },
+  "whc_hist_ratios": {
+    "2014-04-05": 0.5160325888630634,
+    "2014-04-06": 0.44020015553055686,
+    "2014-04-07": 0.5623483247896811,
+    "2014-05-01": 0.6017842728709131,
+    "2014-05-02": 0.518424170106633,
+    "2014-05-03": 0.8639025803833891,
+    "2014-05-31": 0.5464447783537212,
+    "2014-06-01": 0.5775682300420755,
+    "2014-06-02": 0.681618775475277
+  },
+  "whc_median": 0.5623483247896811,
+  "whc_pre28_mean": 257810817.17857143,
+  "whc_changed": [
+    "2014-09-08"
+  ],
+  "max_v1_to_tne_fen": 295949.8626164794,
+  "max_whc_to_scored_fen": 0.0,
+  "native_members_sha256": "f657fe69adc24cc33dcec492586d1c7e6bde4527b92aac362849dc69cb7f8353",
+  "archived_members_sha256": "587ce49365e9a5d5bc9b6b6fe2c8fc19342757cb98a2ea8bb0875bbb398d77c1",
+  "raw_sha256": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+  "daily_sha256": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+  "config_sha256": "5359b70b10df7b6b2f37cf2c531820dc0c001d6e42636ed1e499de3deb69c9bc",
+  "max_runtime_delta_fen": {
+    "catboost": 0.0,
+    "lgbm_amount": 0.0,
+    "nlinear": 28.0,
+    "minisofts": 0.0
+  },
+  "candidates": {
+    "holiday_shoulders_channels.csv": {
+      "sha256": "c37e8264f76e87194b768ebc9eff157af2ceb212af19a5658fc05adcc386e585",
+      "target_changed": "redeem"
+    },
+    "member_split_no_decay.csv": {
+      "sha256": "8b3eec0db89d8e916799930452b8d453877001a93addbcb40171fe510f0be298",
+      "target_changed": "redeem"
+    },
+    "native_catboost.csv": {
+      "sha256": "652a511452cfc4daaddc28b65b090f6f1ddbac8e1146d9e96d829acdd7be0ccd",
+      "target_changed": "redeem"
+    },
+    "prior_round2_huber.csv": {
+      "sha256": "494f1880dc28449563fe2489b95f80cc16fa4ad5062338967cb0cb00a2a125d1",
+      "target_changed": "redeem"
+    },
+    "purchase_phase.csv": {
+      "sha256": "94740c3d2023585f83e43e56d576a861ba5d380ba63646376d6f27f982f0e0e2",
+      "target_changed": "purchase"
+    }
+  }
+}

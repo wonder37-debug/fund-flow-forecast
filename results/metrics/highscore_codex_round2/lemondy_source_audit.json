@@ -1,0 +1,108 @@
+{
+  "source_commit": "b420a918a28340a879437d341abfff724a9ddcca",
+  "input_hash_format": "SHA256 with LF newlines",
+  "inputs": {
+    "R_test_lm_purchase.csv": "b9e8b5e2968ae45334aa08bd00b6a4e458e521cf77604727fa5e74ff08231a23",
+    "R_test_lm_redeem.csv": "bc5e723e09d4f365eee5c6c88d21c893854aba5f7fe9e77425f57fa1409fd5d9"
+  },
+  "targets": {
+    "purchase": {
+      "public_training_rows": 153,
+      "training_start": "2014-04-01",
+      "training_end": "2014-08-31",
+      "public_training_median_cents": 867945824.0,
+      "project_training_median_cents": 264282703.0,
+      "equal_daily_total_count": 0,
+      "calendar_differences": {
+        "weekday_0": [],
+        "weekday_1": [],
+        "weekday_2": [],
+        "weekday_3": [],
+        "weekday_4": [],
+        "weekday_5": [],
+        "weekday_6": [],
+        "head_week_1": [],
+        "head_week_2": [],
+        "tail_week_1": [],
+        "tail_week_2": [],
+        "weekend": [],
+        "holiday": [],
+        "workday": []
+      },
+      "full_rank_with_intercept": 12,
+      "retained_terms_at_august_cutoff": [
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6",
+        "head_week_1",
+        "head_week_2",
+        "tail_week_2",
+        "holiday"
+      ],
+      "backward_aic_path": [
+        [
+          "tail_week_1",
+          5707.362757690968
+        ]
+      ]
+    },
+    "redeem": {
+      "public_training_rows": 153,
+      "training_start": "2014-04-01",
+      "training_end": "2014-08-31",
+      "public_training_median_cents": 877906098.0,
+      "project_training_median_cents": 266605457.0,
+      "equal_daily_total_count": 0,
+      "calendar_differences": {
+        "weekday_0": [],
+        "weekday_1": [],
+        "weekday_2": [],
+        "weekday_3": [],
+        "weekday_4": [],
+        "weekday_5": [],
+        "weekday_6": [],
+        "head_week_1": [],
+        "head_week_2": [],
+        "tail_week_1": [],
+        "tail_week_2": [],
+        "holiday": [],
+        "workday": []
+      },
+      "full_rank_with_intercept": 13,
+      "retained_terms_at_august_cutoff": [
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6",
+        "tail_week_1",
+        "tail_week_2",
+        "holiday",
+        "workday",
+        "weekend"
+      ],
+      "backward_aic_path": [
+        [
+          "head_week_1",
+          5762.8697156592825
+        ],
+        [
+          "head_week_2",
+          5760.958347924866
+        ]
+      ]
+    }
+  },
+  "limits": [
+    "Public training tables only, no September feature file, true values or scoring API.",
+    "Use the published response columns directly; recreate the missing redemption weekend flag.",
+    "High score cannot be reproduced: public file contains diagnostics but no final exclusion log.",
+    "No author sample used for the project model fitting or selection."
+  ]
+}
