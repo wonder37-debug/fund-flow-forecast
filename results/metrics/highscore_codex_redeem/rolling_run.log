@@ -1,0 +1,14 @@
+month_2014-05: 40 variants, 18 mature residuals, method=neutral, 5 prior events, shrink=12
+month_2014-05_fixed: 40 variants, 18 mature residuals, method=neutral, 5 prior events, shrink=12
+month_2014-06: 40 variants, 39 mature residuals, method=neutral, 6 prior events, shrink=12
+weekly_2014-06-21: 36 variants, 53 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-06-28: 36 variants, 60 mature residuals, method=neutral, 7 prior events, shrink=12
+month_2014-07: 40 variants, 63 mature residuals, method=neutral, 7 prior events, shrink=12
+month_2014-07_fixed: 40 variants, 63 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-07-05: 36 variants, 67 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-07-12: 36 variants, 74 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-07-19: 36 variants, 81 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-07-26: 36 variants, 88 mature residuals, method=neutral, 7 prior events, shrink=12
+month_2014-08: 40 variants, 94 mature residuals, method=neutral, 7 prior events, shrink=12
+month_2014-08_fixed: 40 variants, 94 mature residuals, method=neutral, 7 prior events, shrink=12
+weekly_2014-08-02: 36 variants, 95 mature residuals, method=neutral, 7 prior events, shrink=12

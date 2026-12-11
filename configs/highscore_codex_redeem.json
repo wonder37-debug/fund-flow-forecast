@@ -1,0 +1,22 @@
+{
+  "native_log_delta": 0.12,
+  "native_lgb_alpha": [
+    0.9,
+    0.15
+  ],
+  "member_blend": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "holiday_shrink": [
+    6,
+    12,
+    24
+  ],
+  "huber_k": 1.345,
+  "half_life": 42,
+  "large_redeem_fen": 1000000,
+  "residual_min": 20,
+  "validation_days": 14
+}

@@ -1,0 +1,14 @@
+{
+  "archive_sha256": "792a251085cf9bf763e31702e2060e1223f2e6eda1e9094ee62f6c901e49e02d",
+  "aggregate_sha256": "0c1f10537c2e3dfd9120df01c4e5ef28206b9da01ddd7ced82af5c588a3e3ccc",
+  "python": "3.13.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch_threads": 2,
+  "versions": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "torch": "2.8.0",
+    "catboost": "1.2.8",
+    "lightgbm": "4.6.0"
+  }
+}
