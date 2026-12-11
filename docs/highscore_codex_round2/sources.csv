@@ -7,7 +7,7 @@
 "chaos_secondary","https://qianjiye.de/2015/07/introduction-to-yushanfang","Jiye Qian","2015-07-03","第二赛季 ODPS","示例4–8月按日聚合","2014-09","182来自lemondy回顾，非该演示分数","有SQL和R例程注明参考混沌","星期哑变量R lm，另有双目标大额用户的SQL示例","","未见许可","ODPS/Pai/R","复现星期lm对照；示例未证实大额筛选参与182"
 "final_judged","https://news.mydrivers.com/1/443/443198.htm","快科技","2015-08-19","最终答辩","余额宝13个月，用户样本未披露","未来1月","答辩名次三只熊1、酸辣紫菜泡面2、天戲3","同期报道","仅名次，无模型；与7月在线榜第2/3名顺序不同","","","","不从答辩名次推断模型或积分"
 "official_2015","https://tianchi.aliyun.com/competition/entrance/3/rankingList","阿里云天池","2015-07","2015黄金联赛","ODPS历史数据","2014-09","线上排名日期，分数未展示","官方页面","排名与答辩分表","","","","历史分与当前线上隔离"
-"huber_scale","https://doi.org/10.1137/0909011","Dutter","1988","方法论文","","","无","Huber 回归的联合尺度更新论文","联合估计残差尺度与系数","","","","采用带自由度校正的 Proposal 2 型更新"
+"huber_scale","https://doi.org/10.1137/0909011","Louis-Paul Rivest","1988","方法论文","","","无","Huber 回归的联合尺度更新论文","联合估计残差尺度与系数","","","","采用带自由度校正的 Proposal 2 型更新"
 "mm_yohai","https://doi.org/10.1214/aos/1176350366","Victor J. Yohai","1987","方法论文","","","无","原论文及SAS算法文档","LTS或高抗估计、M尺度、最终Tukey","","","","固定随机种子的近似LTS；不声称实现原论文全局解"
 "mm_sas","https://support.sas.com/documentation/cdl/en/statug/66103/HTML/default/statug_rreg_details18.htm","SAS/STAT","文档","方法文档","","","无","MM计算步骤","LTS启动和固定尺度IRLS","","","","独立Python实现，小自由度退化明确记录"
 "student_t","https://doi.org/10.1080/01621459.1989.10478852","Lange、Little、Taylor","1989","方法论文","","","无","原论文","Student-t likelihood/EM 处理长尾残差","","","","固定自由度4，联合更新尺度和系数"
