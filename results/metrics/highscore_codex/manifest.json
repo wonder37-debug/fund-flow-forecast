@@ -1,0 +1,426 @@
+{
+  "base_commit": "264e8554be061e4097f3daee16b1d30af4e39c5c",
+  "head_at_execution": "264e8554be061e4097f3daee16b1d30af4e39c5c",
+  "inputs": {
+    "results\\eda\\daily_activity.csv": "42577a58018002a123232eea5ef2b1449043b13a3bf53e4cead9b096e0339183",
+    "results\\metrics\\chuanyu_generalization\\daily_backtest.csv": "64f5b24ae64156bff7b4da0cdfb2e1812cde05341476b6167d9dbe6b56735bc7",
+    "results\\metrics\\deep_closeout\\ensemble_daily.csv": "014ec2a84315f1153d8543dffa3c26c96637a404b5efd734b62f0cdd1a77369b",
+    "results\\submissions\\online_submissions.json": "29a789ad5a532329f5b1cc561d3fbd440ad2581dabd6495c52933e839143f08c",
+    "results\\submissions\\cahe_purchase_huber\\cahe_cp_huber_201409_NO-GO.csv": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72",
+    "results\\submissions\\deep_closeout\\final_mech1_neural_pair_P10.csv": "98e645b44519404a2790536519a61a74327971aa92d3b6aae7a2f96fe759138a",
+    "configs\\holiday_calendar.json": "e590c378df853a03e0b1df9dc8c44a25dda7ec15441e0b600eeece1cd7a3a68b",
+    "src\\models\\highscore_codex.py": "ee6b0f3d389298d66f55a00e36ad6d3fab46cb77203939a1eaf45c395d4b3201",
+    "src\\models\\highscore_champion.py": "1084a3c8bc24f0f1dbc4ae05c0f4deb85a13c1c5fda300884a804c4caf8ff991",
+    "experiments\\highscore_codex.py": "07bc59b37b51cfd4061deb2a6e639ddd45c687e8fe470cc18a7efec976045bca"
+  },
+  "config_sha256": "5d0619b0b03838be0838f5a088d6f6a7f0aa1642f72e3b1f4482e01564a28d38",
+  "raw_name": "user_balance_table.csv",
+  "raw_sha256": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+  "config": {
+    "base_commit": "264e8554be061e4097f3daee16b1d30af4e39c5c",
+    "fold_starts": [
+      "2014-05-01",
+      "2014-06-01",
+      "2014-07-01",
+      "2014-08-01"
+    ],
+    "submission_start": "2014-09-01",
+    "matched_start": "2014-04-01",
+    "paper_start": "2014-03-01",
+    "horizon": 30,
+    "methods_cp": [
+      "ols",
+      "huber",
+      "mad",
+      "mad_guard",
+      "student",
+      "cook",
+      "leverage",
+      "leverage_student",
+      "tukey",
+      "relative_decay",
+      "ridge"
+    ],
+    "methods_calendar": [
+      "ols",
+      "huber",
+      "mad",
+      "mad_guard",
+      "student",
+      "cook",
+      "leverage",
+      "leverage_student",
+      "tukey",
+      "relative_decay",
+      "ridge"
+    ],
+    "calendar_variants": {
+      "weekday": [],
+      "weekday_holiday": [
+        "holiday"
+      ],
+      "work_calendar": [
+        "holiday",
+        "work"
+      ],
+      "month_cycle": [
+        "holiday",
+        "work",
+        "month"
+      ],
+      "trend_cycle": [
+        "holiday",
+        "work",
+        "month",
+        "trend"
+      ],
+      "without_work": [
+        "holiday",
+        "month",
+        "trend"
+      ],
+      "without_holiday": [
+        "work",
+        "month",
+        "trend"
+      ],
+      "with_payday": [
+        "holiday",
+        "work",
+        "month",
+        "trend",
+        "payday"
+      ]
+    },
+    "options": {
+      "mad_k": 2.5,
+      "student_k": 3,
+      "cook_multiplier": 4,
+      "leverage_multiplier": 2,
+      "tukey_k": 4.685,
+      "huber_k": 1.345,
+      "half_life": 60,
+      "ridge_alpha": 2,
+      "level_days": 21,
+      "inner_days": 14,
+      "inner_windows": 3,
+      "inner_min_train": 35,
+      "max_selected_groups": 3,
+      "min_group_gain": 1
+    },
+    "arima_orders": [
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        1,
+        2
+      ]
+    ],
+    "error_orders": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        1
+      ]
+    ],
+    "seasonal_orders": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "paper_orders": {
+      "purchase": [
+        9,
+        1,
+        6
+      ],
+      "redeem": [
+        10,
+        1,
+        10
+      ]
+    },
+    "sarimax_maxiter": 150,
+    "large_transaction_cents": 1000000,
+    "blend_weights": [
+      0.25,
+      0.5
+    ],
+    "candidate_count": 5,
+    "candidate_families": {
+      "ols_calendar": [
+        "weekday_holiday",
+        "work_calendar",
+        "month_cycle",
+        "paper_calendar",
+        "select_ols"
+      ],
+      "robust_influence": [
+        "cp_mad",
+        "cp_mad_guard",
+        "cp_student",
+        "cp_tukey",
+        "cal_mad",
+        "cal_mad_guard",
+        "cal_tukey",
+        "select_mad_guard"
+      ],
+      "local_level": [
+        "cp_relative_decay",
+        "cal_relative_decay",
+        "calendar_local_level",
+        "weekly_local_level"
+      ],
+      "time_series": [
+        "arimax",
+        "seasonal_sarimax",
+        "robust_arima_errors",
+        "peizhe_hw_mix",
+        "hw_regression",
+        "paper_arima",
+        "peizhe_d2_weekly",
+        "weekly_sarima",
+        "wangfin_arma"
+      ],
+      "decomposition": [
+        "components",
+        "transaction_size",
+        "bank_channel"
+      ],
+      "champion_stl": [
+        "champion_stl_previous_month",
+        "champion_stl_recent",
+        "champion_stl_split",
+        "champion_stl_groups"
+      ]
+    },
+    "peizhe_orders": [
+      [
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        2,
+        2
+      ]
+    ],
+    "champion_stl": {
+      "weekly_days": 56,
+      "level_days": 28,
+      "exposure_days": 28,
+      "cohort_threshold": 5000000
+    },
+    "paper_gbdt": {
+      "n_estimators": 100,
+      "max_depth": 2,
+      "min_samples_leaf": 5,
+      "learning_rate": 0.05,
+      "random_state": 37
+    }
+  },
+  "weights": [
+    0.45,
+    0.55
+  ],
+  "environment": {
+    "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "statsmodels": "0.14.5",
+    "scikit_learn": "1.7.2",
+    "scipy": "1.15.3",
+    "device": "CPU"
+  },
+  "fit_rows": 670,
+  "candidates": [
+    {
+      "model": "redeem__cal_mad__blend50",
+      "target": "redeem",
+      "upstream": "cal_mad",
+      "family": "robust_influence",
+      "transfer": "blend50",
+      "rank_score": 7.555972376712856,
+      "all_mean_delta": 3.1880312029496642,
+      "dev_mean_delta": 7.879744227009125,
+      "aug_delta": -0.9250624294179108,
+      "min_delta": -2.0823012128016813,
+      "delta_std": 7.207669604951728,
+      "win_folds": 2,
+      "mean_ex_best": 0.954874901029837,
+      "aug_ex_best": -2.9265255150118206,
+      "linear_delta_mean": 4.065548746367401,
+      "target_mean_delta": 5.796420368999392,
+      "mean_wape_delta": -0.00579638557536289,
+      "mean_bad_day_delta": -0.013750000000000026,
+      "delta_2014-05": -2.0823012128016813,
+      "delta_2014-06": 2.0860744831837765,
+      "delta_2014-07": 13.673413970834472,
+      "delta_2014-08": -0.9250624294179108,
+      "path": "redeem__cal_mad__blend50.csv",
+      "sha256": "a86e4fbf64493fa3b4424f8e6d632d48c4e1c26eea43e838c5fbf660c350aa3c",
+      "september_total_ratio_change": -0.0007120426183073736,
+      "september_shape_l1": 0.01560698372560164,
+      "other_target_identical_fields": 30,
+      "online_score": null
+    },
+    {
+      "model": "redeem__cal_relative_decay__blend25",
+      "target": "redeem",
+      "upstream": "cal_relative_decay",
+      "family": "local_level",
+      "transfer": "blend25",
+      "rank_score": 5.0664556928330216,
+      "all_mean_delta": 4.4013852296526,
+      "dev_mean_delta": 5.191020634991664,
+      "aug_delta": -0.35589983473897824,
+      "min_delta": -0.35589983473897824,
+      "delta_std": 3.5288227028949946,
+      "win_folds": 3,
+      "mean_ex_best": 2.449658432920798,
+      "aug_ex_best": -2.0131769867507647,
+      "linear_delta_mean": 3.545488519875878,
+      "target_mean_delta": 8.002518599368361,
+      "mean_wape_delta": -0.003874075844376483,
+      "mean_bad_day_delta": -0.02750000000000001,
+      "delta_2014-05": 7.579399483366052,
+      "delta_2014-06": 3.891177360211512,
+      "delta_2014-07": 6.490863909771815,
+      "delta_2014-08": -0.35589983473897824,
+      "path": "redeem__cal_relative_decay__blend25.csv",
+      "sha256": "c590cc94a734e019cbeb52d003fd10821f91d1eff5248ad99c16a719547582b4",
+      "september_total_ratio_change": 0.005937359219786442,
+      "september_shape_l1": 0.006902838257773967,
+      "other_target_identical_fields": 30,
+      "online_score": null
+    },
+    {
+      "model": "purchase__champion_stl_recent__blend50",
+      "target": "purchase",
+      "upstream": "champion_stl_recent",
+      "family": "champion_stl",
+      "transfer": "blend50",
+      "rank_score": 4.373539157952106,
+      "all_mean_delta": 5.074979334427606,
+      "dev_mean_delta": 4.373539157952106,
+      "aug_delta": 2.316005495801029,
+      "min_delta": 1.814879289606762,
+      "delta_std": 3.6060358770764576,
+      "win_folds": 4,
+      "mean_ex_best": 3.2982152554797697,
+      "aug_ex_best": 0.7273114966356078,
+      "linear_delta_mean": 6.207327035993703,
+      "target_mean_delta": 11.277731854283566,
+      "mean_wape_delta": -0.010932038096640437,
+      "mean_bad_day_delta": -0.015,
+      "delta_2014-05": 9.236833526005185,
+      "delta_2014-06": 1.814879289606762,
+      "delta_2014-07": 6.93219902629745,
+      "delta_2014-08": 2.316005495801029,
+      "path": "purchase__champion_stl_recent__blend50.csv",
+      "sha256": "cace60164311d9c9840cacfe53d9edb6b85d13e8fcbab4f435673e1d90785174",
+      "september_total_ratio_change": -0.04995556180642091,
+      "september_shape_l1": 0.02476262235359828,
+      "other_target_identical_fields": 30,
+      "online_score": null
+    },
+    {
+      "model": "redeem__month_cycle__blend25",
+      "target": "redeem",
+      "upstream": "month_cycle",
+      "family": "ols_calendar",
+      "transfer": "blend25",
+      "rank_score": 4.074341031520492,
+      "all_mean_delta": 3.0523872988897285,
+      "dev_mean_delta": 4.29187875329632,
+      "aug_delta": -0.6215363479309373,
+      "min_delta": -0.6215363479309373,
+      "delta_std": 2.479753982349641,
+      "win_folds": 3,
+      "mean_ex_best": 1.3058565588390423,
+      "aug_ex_best": -1.264065006174248,
+      "linear_delta_mean": 3.150356837595684,
+      "target_mean_delta": 5.54979508889042,
+      "mean_wape_delta": -0.00335924122382332,
+      "mean_bad_day_delta": -0.013750000000000012,
+      "delta_2014-05": 4.247328036897211,
+      "delta_2014-06": 3.8179257082460487,
+      "delta_2014-07": 4.765831798346592,
+      "delta_2014-08": -0.6215363479309373,
+      "path": "redeem__month_cycle__blend25.csv",
+      "sha256": "7718c9345ceb5ac218b6009c25873f8576151acc5ce7d2ad758b9176e6b9c4db",
+      "september_total_ratio_change": 0.010675574144026978,
+      "september_shape_l1": 0.006479934591868278,
+      "other_target_identical_fields": 30,
+      "online_score": null
+    },
+    {
+      "model": "redeem__robust_arima_errors__blend50",
+      "target": "redeem",
+      "upstream": "robust_arima_errors",
+      "family": "time_series",
+      "transfer": "blend50",
+      "rank_score": 4.03808827232456,
+      "all_mean_delta": 2.3296530341228596,
+      "dev_mean_delta": 4.36587666847813,
+      "aug_delta": -0.9365382747244843,
+      "min_delta": -0.9365382747244843,
+      "delta_std": 3.0496024289402817,
+      "win_folds": 3,
+      "mean_ex_best": 0.11241874078287073,
+      "aug_ex_best": -2.8359110873490305,
+      "linear_delta_mean": 2.0272476616715345,
+      "target_mean_delta": 4.2357327893142696,
+      "mean_wape_delta": -0.004359639126286688,
+      "mean_bad_day_delta": -0.018333333333333354,
+      "delta_2014-05": 1.5233970742596614,
+      "delta_2014-06": 2.3299791751380834,
+      "delta_2014-07": 6.401774161818176,
+      "delta_2014-08": -0.9365382747244843,
+      "path": "redeem__robust_arima_errors__blend50.csv",
+      "sha256": "e495027dabd93218f52f02a63bf09243c57fa4b77b5f474290a985dd8eca409d",
+      "september_total_ratio_change": 0.02706688064953755,
+      "september_shape_l1": 0.01280903739256223,
+      "other_target_identical_fields": 30,
+      "online_score": null
+    }
+  ]
+}
