@@ -1,0 +1,13 @@
+{
+  "elapsed_seconds": 52.24,
+  "n_evaluated_models": 27,
+  "loho_base_mape": 0.3882,
+  "loho_cal_mape": 0.2815,
+  "candidates": [
+    "redeem_cand1_e3_catfood10k_50.csv",
+    "redeem_cand2_r3_balance_tier_hazard_50.csv",
+    "redeem_cand3_r2_channel_size_cross_50.csv",
+    "redeem_cand4_ens_tne40_e310k30_g1stock30.csv",
+    "purchase_cand5_g2_ucm25_R_frozen.csv"
+  ]
+}

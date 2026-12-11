@@ -1,21 +1,18 @@
-"""Unit tests for Round 2 independent high-score research (Directions D, E, F, G).
+"""Unit tests for Round 2 independent high-score research (Directions D, E, F, G + Redeem Deep Dive R1..R6).
 
 Verifies:
-1. Strict future-label perturbation zero-leakage for all D2, E1, E2, E3, F, G1, G2 models.
-2. MinT-Shrink hierarchical reconciliation coherence (top == sum(bottom)).
+1. Strict future-label perturbation zero-leakage for all D2, E1, E2, E3, F, G1, G2 and R1..R6 models.
+2. MinT-Shrink hierarchical reconciliation coherence (top == sum(bottom)) and OOS rolling-CV reconciliation.
 3. Full CAHE-CP-Huber 4-fold fixed 30-day protocol alignment with Codex PR #33.
-4. September 2014 candidate CSV format, date alignment, and byte-exact frozen non-target preservation.
+4. Leave-One-Holiday-Out (LOHO) validation smoke test.
+5. September 2014 candidate CSV format, date alignment, and byte-exact frozen non-target preservation
+   for both highscore_gemini_round2 and highscore_gemini_round2_redeem.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
-import pytest
 
-from experiments.cahe_purchase_huber import EDA
-from experiments.chuanyu_reconstructed import load_daily_series_from_eda
 from experiments.stage4 import ROOT
 from experiments.verify_cahe import DATES as SEP_DATES
 from experiments.verify_cahe_purchase_huber import SCORED as CAHE_HUBER_SEP_CSV
@@ -26,6 +23,15 @@ from src.models.highscore_gemini_round2.channel_models import (
     predict_d2_tree_hybrid_6ch,
 )
 from src.models.highscore_gemini_round2.protocol import load_full_cahe_anchors, score_pair
+from src.models.highscore_gemini_round2.redeem_mechanisms import (
+    predict_r1_three_tier_pot,
+    predict_r2_channel_size_cross,
+    predict_r3_balance_tier_hazard,
+    predict_r4_freq_channel_cross,
+    predict_r5_oos_reconciled_redeem,
+    predict_r6_channel_event_pos_cal,
+    run_loho_holiday_validation,
+)
 from src.models.highscore_gemini_round2.stock_flow_models import (
     predict_g1_stock_flow_turnover,
     predict_g2_state_space_ucm,
@@ -50,12 +56,16 @@ def _make_synthetic_ub(n_days: int = 160, n_users: int = 40) -> tuple[pd.DataFra
             share = round(yb * 0.00012)
             p_bal = round(rng.exponential(2e5) * wd_mult) if rng.random() < 0.35 else 0.0
             p_bank = round(rng.exponential(3e5) * wd_mult) if rng.random() < 0.35 else 0.0
+            if 3 <= u < 8 and rng.random() < 0.55:
+                p_bank += 2_500_000.0
             if u < 3 and rng.random() < 0.25:
                 p_bal += 6_000_000.0
             p_tot = share + p_bal + p_bank
             cons = round(rng.exponential(1.2e5) * wd_mult) if rng.random() < 0.45 else 0.0
             t_bal = round(rng.exponential(1.5e5) * wd_mult) if rng.random() < 0.20 else 0.0
             t_card = round(rng.exponential(3.5e5) * wd_mult) if rng.random() < 0.25 else 0.0
+            if 3 <= u < 8 and rng.random() < 0.45:
+                t_card += 2_200_000.0
             if u < 3 and rng.random() < 0.25:
                 t_card += 6_000_000.0
             r_tot = min(cons + t_bal + t_card, yb + p_tot - 1000.0)
@@ -156,6 +166,54 @@ def test_zero_leakage_all_round2_models() -> None:
     np.testing.assert_allclose(g2a[R_COL], g2b[R_COL], rtol=0, atol=1e-7)
 
 
+def test_zero_leakage_redeem_mechanisms_r1_to_r6() -> None:
+    ub, _, _ = _make_synthetic_ub()
+    cutoff = pd.Timestamp("2014-07-31")
+    pred_dates = pd.date_range("2014-08-01", "2014-08-30", freq="D")
+    ub_pert = _perturb_ub_after_cutoff(ub, cutoff)
+
+    # R1 three-tier POT
+    a1 = predict_r1_three_tier_pot(ub, cutoff, pred_dates)
+    b1 = predict_r1_three_tier_pot(ub_pert, cutoff, pred_dates)
+    np.testing.assert_allclose(a1, b1, rtol=0, atol=1e-7)
+
+    # R2 channel x size cross
+    a2 = predict_r2_channel_size_cross(ub, cutoff, pred_dates)
+    b2 = predict_r2_channel_size_cross(ub_pert, cutoff, pred_dates)
+    np.testing.assert_allclose(a2["total_redeem"], b2["total_redeem"], rtol=0, atol=1e-7)
+
+    # R3 balance-tier redemption hazard
+    a3 = predict_r3_balance_tier_hazard(ub, cutoff, pred_dates)
+    b3 = predict_r3_balance_tier_hazard(ub_pert, cutoff, pred_dates)
+    np.testing.assert_allclose(a3, b3, rtol=0, atol=1e-7)
+
+    # R4 frequency x channel cross
+    a4 = predict_r4_freq_channel_cross(ub, cutoff, pred_dates)
+    b4 = predict_r4_freq_channel_cross(ub_pert, cutoff, pred_dates)
+    np.testing.assert_allclose(a4, b4, rtol=0, atol=1e-7)
+
+    # R5 OOS rolling-CV reconciled redeem
+    top_r = np.full(len(pred_dates), float(np.mean(a2["total_redeem"])))
+    a5 = predict_r5_oos_reconciled_redeem(ub, cutoff, pred_dates, top_r_pred=top_r)
+    b5 = predict_r5_oos_reconciled_redeem(ub_pert, cutoff, pred_dates, top_r_pred=top_r)
+    np.testing.assert_allclose(a5, b5, rtol=0, atol=1e-7)
+    assert np.all(a5 > 0)
+
+    # R6 channel holiday-position & post-holiday backlog calibration
+    a6 = predict_r6_channel_event_pos_cal(ub, cutoff, pred_dates, base_r_channels=a2)
+    b6 = predict_r6_channel_event_pos_cal(ub_pert, cutoff, pred_dates, base_r_channels=b2)
+    np.testing.assert_allclose(a6, b6, rtol=0, atol=1e-7)
+
+
+def test_loho_holiday_validation_smoke() -> None:
+    ub, _, _ = _make_synthetic_ub(n_days=120, n_users=25)
+    df = run_loho_holiday_validation(ub)
+    assert len(df) > 0
+    assert {"holiday_block", "date", "bucket", "actual_r", "base_err", "cal_err"}.issubset(df.columns)
+    assert np.isfinite(df["base_err"]).all()
+    assert np.isfinite(df["cal_err"]).all()
+
+
 def test_mint_shrink_coherence() -> None:
     rng = np.random.default_rng(7)
     top_p = np.full(30, 300.0)
@@ -187,18 +245,9 @@ def test_full_cahe_protocol_matches_codex_anchor() -> None:
     assert abs(score_map["month_2014-08"] - 170.6159) < 1e-3
 
 
-def test_round2_september_candidates_integrity() -> None:
-    subs_dir = ROOT / "results/submissions/highscore_gemini_round2"
+def _assert_candidates_integrity(subs_dir, specs) -> None:
     base_lines = CAHE_HUBER_SEP_CSV.read_text(encoding="utf-8").strip().splitlines()
     expected_dates = [d.strftime("%Y%m%d") for d in SEP_DATES]
-
-    specs = [
-        ("r2_cand1_P_frozen_R_e3_catfood10k_50.csv", True, False),
-        ("r2_cand2_P_g2_ucm25_R_frozen.csv", False, True),
-        ("r2_cand3_joint_P_g2_ucm25_R_e3_catfood10k_50.csv", False, False),
-        ("r2_cand4_P_frozen_R_g1_stock_flow50.csv", True, False),
-        ("r2_cand5_P_frozen_R_e2_hurdle25.csv", True, False),
-    ]
     for fname, p_frozen, r_frozen in specs:
         fpath = subs_dir / fname
         assert fpath.exists(), f"Missing candidate {fpath}"
@@ -214,3 +263,29 @@ def test_round2_september_candidates_integrity() -> None:
                 assert p_s == bp_s, f"Frozen purchase column modified in {fname} row {i}"
             if r_frozen:
                 assert r_s == br_s, f"Frozen redeem column modified in {fname} row {i}"
+
+
+def test_round2_september_candidates_integrity() -> None:
+    _assert_candidates_integrity(
+        ROOT / "results/submissions/highscore_gemini_round2",
+        [
+            ("r2_cand1_P_frozen_R_e3_catfood10k_50.csv", True, False),
+            ("r2_cand2_P_g2_ucm25_R_frozen.csv", False, True),
+            ("r2_cand3_joint_P_g2_ucm25_R_e3_catfood10k_50.csv", False, False),
+            ("r2_cand4_P_frozen_R_g1_stock_flow50.csv", True, False),
+            ("r2_cand5_P_frozen_R_e2_hurdle25.csv", True, False),
+        ],
+    )
+
+
+def test_round2_redeem_focused_candidates_integrity() -> None:
+    _assert_candidates_integrity(
+        ROOT / "results/submissions/highscore_gemini_round2_redeem",
+        [
+            ("redeem_cand1_e3_catfood10k_50.csv", True, False),
+            ("redeem_cand2_r3_balance_tier_hazard_50.csv", True, False),
+            ("redeem_cand3_r2_channel_size_cross_50.csv", True, False),
+            ("redeem_cand4_ens_tne40_e310k30_g1stock30.csv", True, False),
+            ("purchase_cand5_g2_ucm25_R_frozen.csv", False, True),
+        ],
+    )
