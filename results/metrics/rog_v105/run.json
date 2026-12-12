@@ -1,0 +1,41 @@
+{
+  "upstream_commit": "f61a4ba1698071688d72010c69aead26bcfc1e69",
+  "frozen_base_sha256": "6d82fd6259ce6e45a986e3748f0c5c5a6340b7e442bd949b44f417ddb43b5b1b",
+  "verified_checkpoints": {
+    "v53_precision_dampen": "891699132446c44f84331207a8061f3348c01bc2b5ac18115553a0640e81377f",
+    "v56_breakthrough": "dfd356669dd675011063c708db1072fa76cc3a9ca026d5edac796157ba7e91af",
+    "v58_post_holiday_spike": "b033bcd11fad99a23c3dcea828ebd7ba3e6103055d1878974b671f981dcaf590",
+    "v60_safe_valley": "848f221b8b88876ad77e604048ab730ad6aad06ec655188f9cbbc5d5d940fdc8",
+    "v71_merged_v57": "ba65727c01e592386971805cb34a417f1afa7b1c052d7dccc3d5bba5a03e1820",
+    "v73_working_sunday": "063c800a3e4efaa49e3613ee239fe5a327ea71fb7e9ee996b8a5f79afcefba7a",
+    "v93_purge_sat_salary": "640a518c02a99e49268156399369171f430c8ac0f61ad1146974f0ec10ac7a94",
+    "v94_purge_sat_salary_r": "f73381f7c5a650c560e4bc110372f2058c846939b43b74f2a90489f3eefb309c",
+    "v100_purge_11_spillover": "1abdea63b6c38d1e135cabf79b719976b1fa5732ee1b5356e4e8b755b433d378",
+    "v103_restore_12_purchase": "4e4c2f15d3c180f84caeb869977c7b7a711dc20658da2d0a9cf7bbe373902bc7",
+    "v105_restore_22_purchase": "7972217a938a2ed89dc7821ba39fa382188be52edc1202fb0a501f4bb9cc7a66"
+  },
+  "raw_sha256": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+  "history_days": 427,
+  "cutoff": "2014-08-31",
+  "cahe_september_sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72",
+  "cahe_backtest_sha256": "739967c9754d926cab017b028f55766d125cf44371732da604549a4b87064bbc",
+  "weights": {
+    "statistical": 0.8,
+    "ridge": 0.05,
+    "random_forest": 0.05,
+    "lightgbm": 0.05,
+    "arima": 0.05
+  },
+  "python": "3.13.5",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.2",
+    "lightgbm": "4.6.0",
+    "statsmodels": "0.14.5"
+  },
+  "output_sha256": {
+    "v105_exact.csv": "7972217a938a2ed89dc7821ba39fa382188be52edc1202fb0a501f4bb9cc7a66",
+    "v105_end_to_end.csv": "55e75ec9ea75b8a3d39dd3f55786fc3a5f8d231cfdbe8ade87ec647b76943cf2"
+  }
+}
