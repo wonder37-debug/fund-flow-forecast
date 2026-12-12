@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "selected": "pay_late",
+  "passed_singles": [
+    "pay_late"
+  ],
+  "baseline_sha256": "e26d3676b85acb185814edd0c8371b021bf7abbd99bf4d8bb28ac28967271a72",
+  "output": "cahe_route_a_pay_late_PASS.csv",
+  "output_sha256": "04ba84a50aa7d3e21a64b88f4274bf83298bad9a68aac0ef3c40791e64d88a94",
+  "changed_amounts": 3,
+  "online_score": null
+}
