@@ -915,6 +915,41 @@
       },
       "changed_target": "purchase",
       "reference_submission_id": "final_mech1_neural_pair_P10"
+    },
+    {
+      "id": "rog_v105_end_to_end_078a2df",
+      "model": "rog_v105_end_to_end",
+      "csv_path": "results/submissions/rog_v105/v105_end_to_end.csv",
+      "csv_sha256": "55e75ec9ea75b8a3d39dd3f55786fc3a5f8d231cfdbe8ade87ec647b76943cf2",
+      "artifact_commit": "078a2df7f0d38c9688d9504825c0d44d7e2cb53a",
+      "artifact_url": "https://github.com/wonder37-debug/fund-flow-forecast/blob/078a2df7f0d38c9688d9504825c0d44d7e2cb53a/results/submissions/rog_v105/v105_end_to_end.csv",
+      "reproduction_module": "experiments.rog_v105",
+      "export_manifest_path": "results/metrics/rog_v105/run.json",
+      "online": {
+        "status": "submitted",
+        "score": 91.8402,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-12",
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "rog_v105_end_to_end_f422e71",
+      "model": "rog_v105_end_to_end",
+      "csv_path": "results/submissions/rog_v105/v105_end_to_end.csv",
+      "csv_sha256": "553e2d9923919c09ca6d3c9277f493dd9e6eaace9ccac33d8ec734286b4bdf14",
+      "artifact_location": "github_commit",
+      "artifact_commit": "f422e71ef1cc23479d0784024a7b52e5e933b5ed",
+      "artifact_url": "https://github.com/wonder37-debug/fund-flow-forecast/blob/f422e71ef1cc23479d0784024a7b52e5e933b5ed/results/submissions/rog_v105/v105_end_to_end.csv",
+      "online": {
+        "status": "submitted",
+        "score": 126.2190,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-12",
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [

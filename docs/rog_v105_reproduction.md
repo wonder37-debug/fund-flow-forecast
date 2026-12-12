@@ -1,6 +1,6 @@
 # Roge-hyj v105 复现
 
-冻结原作者 `v40a_moderate.csv` 后，独立实现的 16 步规则生成了 `v105_exact.csv`。30 天申购与赎回的 **60 个整数值全部一致**，LF 字节与上游 Git blob 相同。原作者发布该文件的天池得分为 **167.3019**，用户独立实提了同一原版文件并确认得分。本轮从原始交易训练的 `v105_end_to_end.csv` 已生成，天池得分未知。[v105 原件](https://github.com/Roge-hyj/Purchase-Redemption-Challenge-Baseline-/blob/f61a4ba1698071688d72010c69aead26bcfc1e69/results/v105_restore_22_purchase.csv) · [精确版](../results/submissions/rog_v105/v105_exact.csv) · [端到端版](../results/submissions/rog_v105/v105_end_to_end.csv)
+冻结原作者 `v40a_moderate.csv` 后，独立实现的 16 步规则生成了 `v105_exact.csv`。30 天申购与赎回的 **60 个整数值全部一致**，LF 字节与上游 Git blob 相同。原作者发布该文件的天池得分为 **167.3019**，用户独立实提了同一原版文件并确认得分。本报告从原始交易训练的 `v105_end_to_end.csv` 对应提交 `078a2df`，用户报告天池实测 **91.8402** 分。[v105 原件](https://github.com/Roge-hyj/Purchase-Redemption-Challenge-Baseline-/blob/f61a4ba1698071688d72010c69aead26bcfc1e69/results/v105_restore_22_purchase.csv) · [精确版](../results/submissions/rog_v105/v105_exact.csv) · [实测端到端版](https://github.com/wonder37-debug/fund-flow-forecast/blob/078a2df7f0d38c9688d9504825c0d44d7e2cb53a/results/submissions/rog_v105/v105_end_to_end.csv)
 
 ## 上游证据与实际演化路线
 
@@ -98,7 +98,16 @@ README 介绍的 16 日 IPO 污染修正属于 **v102**。v105 在 9 月 16 日�
 
 重建基线的总量比 v40a 少 **8.08% / 6.89%**，应用规则后与 v105 的偏差为 **−8.20% / −6.92%**。偏差在模型层已经形成。原版 9 月 24 日赎回基线为 423,060,164 分，重建统计成员约 290,874,377 分，五成员各自约为 2.75–2.94 亿分。用同一条 5% 下调规则，最终差额仍达 127,002,339 分。9 月 4 日的申购差达全月最大值 117,852,571 分。当天原版基线为 342,126,175 分，重建统计成员约 212,091,243 分，步骤 9 调整的是赎回。这些对照定位了水平校准、节日转移与事件峰值重建的主要误差，公开记录不足以确定原作者对应参数。[9 月逐日和成员预测](../results/metrics/rog_v105/september_daily.csv) · [差异汇总](../results/metrics/rog_v105/september_differences.csv)
 
-天池实提记录是原版 v105 的 **167.3019** 和 CAHE-CP-Huber 的 **158.6410**，相差 **8.6609** 分。精确版交付文件与线上 167.3019 对应的公开文件完全一致。原版 v40a 与端到端版的真实分数尚未核实。历史压力测试未显示将原本为 9 月选出的规则整体跨月复用可稳定提高离线代理分。[上游 README](https://github.com/Roge-hyj/Purchase-Redemption-Challenge-Baseline-/blob/f61a4ba1698071688d72010c69aead26bcfc1e69/README.md) · [仓库线上成绩台账](../results/submissions/online_submissions.json)
+原版 v105 的天池实测 **167.3019**，CAHE-CP-Huber 实测 **158.6410**，相差 **8.6609** 分。精确版交付文件与线上 167.3019 对应的公开文件完全一致。原版 v40a 的线上分数尚未核实。历史压力测试未显示将原本为 9 月选出的规则整体跨月复用可稳定提高离线代理分。[上游 README](https://github.com/Roge-hyj/Purchase-Redemption-Challenge-Baseline-/blob/f61a4ba1698071688d72010c69aead26bcfc1e69/README.md) · [仓库线上成绩台账](../results/submissions/online_submissions.json)
+
+用户于 2026-12-12 报告两份同名 CSV 的天池实测成绩。已逐一核对 GitHub blob 字节、提交格式和 SHA256。两份文件的 60 个预测金额均不同，分数相差 **34.3788**。
+
+| 提交 | SHA256 | 用户报告的天池实测分 | 相对 CAHE-CP-Huber |
+| --- | --- | ---: | ---: |
+| [078a2df](https://github.com/wonder37-debug/fund-flow-forecast/blob/078a2df7f0d38c9688d9504825c0d44d7e2cb53a/results/submissions/rog_v105/v105_end_to_end.csv) | `55e75ec9ea75b8a3d39dd3f55786fc3a5f8d231cfdbe8ade87ec647b76943cf2` | 91.8402 | −66.8008 |
+| [f422e71](https://github.com/wonder37-debug/fund-flow-forecast/blob/f422e71ef1cc23479d0784024a7b52e5e933b5ed/results/submissions/rog_v105/v105_end_to_end.csv) | `553e2d9923919c09ca6d3c9277f493dd9e6eaace9ccac33d8ec734286b4bdf14` | 126.2190 | −32.4220 |
+
+本报告中的端到端训练、历史滚动回测和消融均对应 `078a2df`。`f422e71` 仅作为独立线上对照记录。两份端到端 CSV 的天池表现都低于 CAHE-CP-Huber。
 
 ## 运行与验证
 
