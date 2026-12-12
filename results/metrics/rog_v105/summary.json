@@ -1,0 +1,210 @@
+{
+  "exact_reproduction": {
+    "output_csv": "results/submissions/rog_v105/v105_exact.csv",
+    "sha256": "7972217a938a2ed89dc7821ba39fa382188be52edc1202fb0a501f4bb9cc7a66",
+    "matches_builtin_v105_sha256": true,
+    "external_ref_diff_cells": 0,
+    "purchase_sum": 8124842279,
+    "redeem_sum": 7961086340,
+    "verified_tianchi_score": 167.3019
+  },
+  "end_to_end_reproduction": {
+    "output_csv": "results/submissions/rog_v105/v105_end_to_end.csv",
+    "sha256": "553e2d9923919c09ca6d3c9277f493dd9e6eaace9ccac33d8ec734286b4bdf14",
+    "purchase_sum": 7505909967,
+    "redeem_sum": 7798724595
+  },
+  "rolling_backtest_summary": {
+    "stat_cal": {
+      "dev_4fold_weighted_mape": 0.2266618958690293,
+      "dev_4fold_exp_proxy_300": 129.8033438539123,
+      "aug_holdout_weighted_mape": 0.1872983478644519,
+      "aug_holdout_exp_proxy_300": 152.6281408056612,
+      "aug_holdout_lin_proxy_300": 143.04023786977228
+    },
+    "ridge": {
+      "dev_4fold_weighted_mape": 0.28808245986945097,
+      "dev_4fold_exp_proxy_300": 119.70778297936926,
+      "aug_holdout_weighted_mape": 0.16889358693015488,
+      "aug_holdout_exp_proxy_300": 158.84599028968637,
+      "aug_holdout_lin_proxy_300": 145.1623828907533
+    },
+    "lgbm": {
+      "dev_4fold_weighted_mape": 0.20508643857119996,
+      "dev_4fold_exp_proxy_300": 142.18606463234602,
+      "aug_holdout_weighted_mape": 0.17515300453648067,
+      "aug_holdout_exp_proxy_300": 159.29425849843153,
+      "aug_holdout_lin_proxy_300": 147.29824984652177
+    },
+    "rf": {
+      "dev_4fold_weighted_mape": 0.23825064248409777,
+      "dev_4fold_exp_proxy_300": 126.77385523152837,
+      "aug_holdout_weighted_mape": 0.17511295890342865,
+      "aug_holdout_exp_proxy_300": 158.4810348371385,
+      "aug_holdout_lin_proxy_300": 145.98652411801163
+    },
+    "ensemble": {
+      "dev_4fold_weighted_mape": 0.21847334842714788,
+      "dev_4fold_exp_proxy_300": 129.7920037296018,
+      "aug_holdout_weighted_mape": 0.17019498816502965,
+      "aug_holdout_exp_proxy_300": 164.05923705636,
+      "aug_holdout_lin_proxy_300": 151.8174855073119
+    }
+  },
+  "september_pairwise_summary": [
+    {
+      "candidate": "e2e_stat_cal",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.09201410379868445,
+      "redeem_mape_vs_ref": 0.08569496479870357,
+      "weighted_mape_vs_ref": 0.08853857734869497,
+      "purchase_median_rel_diff": 0.07329980114119505,
+      "redeem_median_rel_diff": 0.06892318651165208,
+      "purchase_max_rel_diff": 0.2988806677606138,
+      "redeem_max_rel_diff": 0.2682735212202309,
+      "purchase_sum_ratio": 0.9299732748382725,
+      "redeem_sum_ratio": 0.9344925580672802,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "e2e_ridge",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.0978233718883763,
+      "redeem_mape_vs_ref": 0.11152515178858241,
+      "weighted_mape_vs_ref": 0.10535935083348966,
+      "purchase_median_rel_diff": 0.07686736475161093,
+      "redeem_median_rel_diff": 0.09765022012176935,
+      "purchase_max_rel_diff": 0.2388106741783655,
+      "redeem_max_rel_diff": 0.31459926329190624,
+      "purchase_sum_ratio": 0.9419856900492357,
+      "redeem_sum_ratio": 1.048056634343717,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "e2e_lgbm",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.10993337205180234,
+      "redeem_mape_vs_ref": 0.1141293505026036,
+      "weighted_mape_vs_ref": 0.11224116019974305,
+      "purchase_median_rel_diff": 0.09414151139622311,
+      "redeem_median_rel_diff": 0.09884603198241734,
+      "purchase_max_rel_diff": 0.3135340285357085,
+      "redeem_max_rel_diff": 0.35089529065831704,
+      "purchase_sum_ratio": 0.8981043298171294,
+      "redeem_sum_ratio": 1.018226896049583,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "e2e_rf",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.09872044137698793,
+      "redeem_mape_vs_ref": 0.10921401205580301,
+      "weighted_mape_vs_ref": 0.10449190525033623,
+      "purchase_median_rel_diff": 0.0881201865117556,
+      "redeem_median_rel_diff": 0.09907357408626058,
+      "purchase_max_rel_diff": 0.3130729479870264,
+      "redeem_max_rel_diff": 0.280911980921988,
+      "purchase_sum_ratio": 0.914800089346781,
+      "redeem_sum_ratio": 1.0055712436220892,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "e2e_ensemble_raw",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.09213794087065277,
+      "redeem_mape_vs_ref": 0.0727201361721954,
+      "weighted_mape_vs_ref": 0.08145814828650122,
+      "purchase_median_rel_diff": 0.08323575192779901,
+      "redeem_median_rel_diff": 0.062351134271278294,
+      "purchase_max_rel_diff": 0.276668854171979,
+      "redeem_max_rel_diff": 0.22646270708673955,
+      "purchase_sum_ratio": 0.9231253701204093,
+      "redeem_sum_ratio": 0.9789358401518178,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "e2e_ensemble",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.09213794087065277,
+      "redeem_mape_vs_ref": 0.0727201361721954,
+      "weighted_mape_vs_ref": 0.08145814828650122,
+      "purchase_median_rel_diff": 0.08323575192779901,
+      "redeem_median_rel_diff": 0.062351134271278294,
+      "purchase_max_rel_diff": 0.276668854171979,
+      "redeem_max_rel_diff": 0.22646270708673955,
+      "purchase_sum_ratio": 0.9231253701204093,
+      "redeem_sum_ratio": 0.9789358401518178,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "v105_end_to_end",
+      "reference": "v105_exact",
+      "purchase_mape_vs_ref": 0.09214472398214665,
+      "redeem_mape_vs_ref": 0.072400620372677,
+      "weighted_mape_vs_ref": 0.08128546699693835,
+      "purchase_median_rel_diff": 0.08323575131063103,
+      "redeem_median_rel_diff": 0.06211550812790595,
+      "purchase_max_rel_diff": 0.27666885388082985,
+      "redeem_max_rel_diff": 0.22646270821811393,
+      "purchase_sum_ratio": 0.9238222366974762,
+      "redeem_sum_ratio": 0.9796055791802906,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "v105_exact",
+      "reference": "v40a_moderate",
+      "purchase_mape_vs_ref": 0.04603727456924097,
+      "redeem_mape_vs_ref": 0.03991373003522927,
+      "weighted_mape_vs_ref": 0.04266932507553454,
+      "purchase_median_rel_diff": 0.025859719573295196,
+      "redeem_median_rel_diff": 0.04999999894243562,
+      "purchase_max_rel_diff": 0.19249999891909922,
+      "redeem_max_rel_diff": 0.09999999855098186,
+      "purchase_sum_ratio": 0.9956146183475518,
+      "redeem_sum_ratio": 0.9993044005501127,
+      "exact_match_cells": 19
+    },
+    {
+      "candidate": "v105_exact",
+      "reference": "cahe_cp_huber",
+      "purchase_mape_vs_ref": 0.09404788231334069,
+      "redeem_mape_vs_ref": 0.10014537149386353,
+      "weighted_mape_vs_ref": 0.09740150136262826,
+      "purchase_median_rel_diff": 0.06949737990088276,
+      "redeem_median_rel_diff": 0.08373339906613793,
+      "purchase_max_rel_diff": 0.25915721598859065,
+      "redeem_max_rel_diff": 0.39766691292963857,
+      "purchase_sum_ratio": 1.0032459919236136,
+      "redeem_sum_ratio": 1.0194698071931352,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "v105_end_to_end",
+      "reference": "cahe_cp_huber",
+      "purchase_mape_vs_ref": 0.11966254412602854,
+      "redeem_mape_vs_ref": 0.09119202394547027,
+      "weighted_mape_vs_ref": 0.1040037580267215,
+      "purchase_median_rel_diff": 0.09347289857689259,
+      "redeem_median_rel_diff": 0.07675252200488958,
+      "purchase_max_rel_diff": 0.38032951049749525,
+      "redeem_max_rel_diff": 0.30912056891267403,
+      "purchase_sum_ratio": 0.926820956216651,
+      "redeem_sum_ratio": 0.9986783109322505,
+      "exact_match_cells": 0
+    },
+    {
+      "candidate": "v40a_moderate",
+      "reference": "cahe_cp_huber",
+      "purchase_mape_vs_ref": 0.0960510533382414,
+      "redeem_mape_vs_ref": 0.09415572633768908,
+      "weighted_mape_vs_ref": 0.09500862348793764,
+      "purchase_median_rel_diff": 0.07635941559097534,
+      "redeem_median_rel_diff": 0.08533095439969686,
+      "purchase_max_rel_diff": 0.29729773383880614,
+      "redeem_max_rel_diff": 0.47122832866749603,
+      "purchase_sum_ratio": 1.0076649874714856,
+      "redeem_sum_ratio": 1.0201794434527873,
+      "exact_match_cells": 0
+    }
+  ]
+}
