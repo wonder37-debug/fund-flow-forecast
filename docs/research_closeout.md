@@ -1,6 +1,6 @@
 # 研究成果索引与课程报告材料
 
-**当前自主方案最高分为 [joint_events](cahe_candidates.md)，天池实测 160.0984 分。** CAHE（157.1242）为冻结研究基线。[最终报告](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分 CSV](../results/submissions/cahe_candidates/S_joint_events.csv) · [研究交接](research_handoff.md)
+**当前自主方案最高分为 [rest_salary_calendar_no25](cahe_learning.md)，天池实测 161.1203 分。** CAHE（157.1242）为冻结研究基线。[最终报告](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分 CSV](../results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv) · [研究交接](research_handoff.md)
 
 ## 正式名称与历史标识
 

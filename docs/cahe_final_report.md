@@ -1,6 +1,6 @@
 # 资金流入流出预测最终报告
 
-**后续研究的 [joint_events](cahe_candidates.md) 实测 160.0984 分，为当前自主方案最高分。** CAHE-CP-Huber 实测 158.6410 分，相对冻结研究基线 CAHE（157.1242）提升 1.5168 分。CP-Huber 只替换申购线性底座。下文架构与权重章节描述冻结 CAHE。[CP-Huber 提交 CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [冻结 CAHE CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
+**后续研究的 [rest_salary_calendar_no25](cahe_learning.md) 实测 161.1203 分，为当前自主方案最高分。** CAHE-CP-Huber 实测 158.6410 分，相对冻结研究基线 CAHE（157.1242）提升 1.5168 分。CP-Huber 只替换申购线性底座。下文架构与权重章节描述冻结 CAHE。[CP-Huber 提交 CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [冻结 CAHE CSV](../results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [成绩台账](../results/submissions/online_submissions.json)
 
 ## 线上成绩
 

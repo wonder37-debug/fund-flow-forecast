@@ -12,9 +12,11 @@
 
 原先人工推荐首选 rest_and_salary，实际由分级第一的 joint_events 胜出。flat_25 在三个月和六个周折都改善，线上反向。三份实提的 25 日申购相同。相对 flat_25，joint_events 只改 8、28 日赎回，分差为 +2.2269，无法拆出两天各自的贡献。rest_and_salary 只另改 13、14、15、27 日申购，分差为 +0.2524。这两组差值直接来自同口径实测。旧 CP-Huber 原件有小数分，flat_25 与它之间还含取整影响。
 
-### 未提交的验证文件
+### 推算与后续实测
 
-假设不同日期及目标的得分可以相加，且基线取整影响可忽略，下列算式提供验证预期。显示分数有四位小数舍入。两项均不计入实测排名。
+后续用户实提 rest_salary_calendar_no25 得到 **161.1203**，与先前推算一致，已经移入实测台账。下列为提交前的原始推算记录，A_calendar_redeem 仍未核实。
+
+假设不同日期及目标的得分可以相加，且基线取整影响可忽略，下列算式提供验证预期。显示分数有四位小数舍入。推算本身不计入实测排名。
 
 - [A_calendar_redeem](../results/submissions/cahe_candidates/A_calendar_redeem.csv) 只将 joint_events 的 25 日申购由 288022775 恢复到 303181868 分，推算 158.6410 + 2.2269 = **160.8679**。这是检查 25 日影响的最小对照。
 - [rest_salary_calendar_no25](../results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv) 保留上述赎回，再叠加四项申购差额，推算 160.8679 + 0.2524 = **161.1203**。这是获知线上结果后组合的文件，无独立验证。用 `python -m experiments.cahe_online_followup --out data/cache/cahe_no25` 导出到新目录。

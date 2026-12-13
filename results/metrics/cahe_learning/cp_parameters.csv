@@ -1,0 +1,385 @@
+issue,method,target,spec,inner,objective,shrink
+2014-05-01,rules,purchase,"('off', 0, 'none', 'none', 0.0, 0.0)",0,,
+2014-05-01,rules,redeem,"('off', 0, 'none', 'none', 0.0, 0.0)",0,,
+2014-05-01,weekend,purchase,"('off', 0, 'none', 'none', 0.0, 0.0)",0,,
+2014-05-01,weekend,redeem,"('off', 0, 'none', 'none', 0.0, 0.0)",0,,
+2014-05-01,residual_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-05-01,residual_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-05-01,residual_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,residual_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,residual_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,calendar_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-05-01,calendar_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-05-01,calendar_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,calendar_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,calendar_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,calendar_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,donors_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-05-01,donors_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-05-01,donors_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,donors_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,donors_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,donors_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,hybrid_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-05-01,hybrid_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-05-01,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-05-01,hybrid_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,hybrid_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-05-01,pooled,purchase,event level,0,,0.0
+2014-05-01,stack,purchase,hybrid,0,,0.0
+2014-05-01,pooled,redeem,event level,0,,0.0
+2014-05-01,stack,redeem,hybrid,0,,0.0
+2014-06-01,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",1,0.19024120387889717,
+2014-06-01,rules,redeem,"('all', 2, 'mean', 'both', 1.0, 0.2)",1,0.14582745049138304,
+2014-06-01,weekend,purchase,"('weekend', 4, 'median', 'down', 1.0, 0.1)",1,0.25060479771649985,
+2014-06-01,weekend,redeem,"('weekend', 2, 'mean', 'both', 0.25, 0.025)",1,0.17963532248207753,
+2014-06-01,residual_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-01,residual_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-01,residual_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,residual_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,residual_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,calendar_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-01,calendar_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-01,calendar_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,calendar_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,calendar_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,calendar_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,donors_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-01,donors_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-01,donors_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,donors_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,donors_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,donors_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,hybrid_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-01,hybrid_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-01,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-01,hybrid_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,hybrid_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-01,pooled,purchase,event level,1,0.19586829006711828,0.75
+2014-06-01,stack,purchase,hybrid,0,,0.0
+2014-06-01,pooled,redeem,event level,1,0.17137078661373015,0.5
+2014-06-01,stack,redeem,hybrid,0,,0.0
+2014-07-01,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",2,0.16582131258675611,
+2014-07-01,rules,redeem,"('all', 16, 'mean', 'both', 1.0, 0.2)",2,0.22540523350796143,
+2014-07-01,weekend,purchase,"('weekend', 3, 'median', 'down', 1.0, 0.05)",2,0.2102181907500854,
+2014-07-01,weekend,redeem,"('weekend', 12, 'mean', 'both', 1.0, 0.05)",2,0.25266903777204186,
+2014-07-01,residual_ridge,purchase,"('ridge', 1)",1,0.12283978769003684,0.25
+2014-07-01,residual_ridge,redeem,"('ridge', 320)",1,0.27284049387051945,1.0
+2014-07-01,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13156528546019108,0.5
+2014-07-01,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2809021744120755,1.0
+2014-07-01,residual_cat,purchase,"('cat', 3, 80, 'mae')",1,0.11986144020047451,0.75
+2014-07-01,residual_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2764977774839011,1.0
+2014-07-01,calendar_ridge,purchase,"('ridge', 1)",1,0.1322033578032207,0.125
+2014-07-01,calendar_ridge,redeem,"('ridge', 320)",1,0.2734757722151657,1.0
+2014-07-01,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13207994237825982,0.5
+2014-07-01,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",1,0.27020458240876105,1.0
+2014-07-01,calendar_cat,purchase,"('cat', 4, 60, 'mae')",1,0.12144589161700926,0.75
+2014-07-01,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2781497610507481,1.0
+2014-07-01,donors_ridge,purchase,"('ridge', 20)",1,0.12520856085948717,0.25
+2014-07-01,donors_ridge,redeem,"('ridge', 320)",1,0.2829821729766015,1.0
+2014-07-01,donors_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.13846166155060832,0.25
+2014-07-01,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",1,0.28929847221039046,1.0
+2014-07-01,donors_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.11324722257632956,1.0
+2014-07-01,donors_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28815873203795944,1.0
+2014-07-01,hybrid_ridge,purchase,"('ridge', 1)",1,0.1223954865618968,0.5
+2014-07-01,hybrid_ridge,redeem,"('ridge', 1)",1,0.27948416196540554,0.25
+2014-07-01,hybrid_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.1385170163213814,0.25
+2014-07-01,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2846058052047052,1.0
+2014-07-01,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.12165526976444742,1.0
+2014-07-01,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28416950087948034,1.0
+2014-07-01,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-07-01,stack,purchase,hybrid,1,0.13634294499552793,1.0
+2014-07-01,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-07-01,stack,redeem,hybrid,1,0.29285338601217853,1.0
+2014-08-01,rules,purchase,"('all', 3, 'median', 'both', 0.5, 0.2)",3,0.1721838791776552,
+2014-08-01,rules,redeem,"('all', 12, 'mean', 'both', 1.0, 0.2)",3,0.20709879304478251,
+2014-08-01,weekend,purchase,"('weekend', 16, 'median', 'down', 1.0, 0.2)",3,0.19973010692085,
+2014-08-01,weekend,redeem,"('weekend', 10, 'mean', 'both', 1.0, 0.025)",3,0.2248856425385862,
+2014-08-01,residual_ridge,purchase,"('ridge', 5)",2,0.1441536326755405,0.5
+2014-08-01,residual_ridge,redeem,"('ridge', 320)",2,0.24675400965522204,0.125
+2014-08-01,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.1600592823762003,0.125
+2014-08-01,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",2,0.2438508855999696,0.125
+2014-08-01,residual_cat,purchase,"('cat', 3, 80, 'mae')",2,0.15814773389598186,0.5
+2014-08-01,residual_cat,redeem,"('cat', 3, 80, 'rmse')",2,0.2436979464405341,0.125
+2014-08-01,calendar_ridge,purchase,"('ridge', 80)",2,0.15565472740223923,0.5
+2014-08-01,calendar_ridge,redeem,"('ridge', 1)",2,0.24648232186177488,0.125
+2014-08-01,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.15976464027660284,0.125
+2014-08-01,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",2,0.24330496995669734,0.125
+2014-08-01,calendar_cat,purchase,"('cat', 4, 60, 'mae')",2,0.15824743891204165,0.5
+2014-08-01,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.24439709717578895,0.125
+2014-08-01,donors_ridge,purchase,"('ridge', 320)",2,0.14714992620038506,1.0
+2014-08-01,donors_ridge,redeem,"('ridge', 320)",2,0.24785182934745775,0.125
+2014-08-01,donors_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.1575418467229592,0.5
+2014-08-01,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",2,0.24617091431464447,0.125
+2014-08-01,donors_cat,purchase,"('cat', 3, 80, 'rmse')",2,0.15573346253384168,0.75
+2014-08-01,donors_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.2453405393092801,0.125
+2014-08-01,hybrid_ridge,purchase,"('ridge', 320)",2,0.15859436764890236,0.125
+2014-08-01,hybrid_ridge,redeem,"('ridge', 5)",2,0.24521178517943837,0.125
+2014-08-01,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.15823642630789372,0.5
+2014-08-01,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",2,0.24550112578443162,0.125
+2014-08-01,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",2,0.1574370212236809,0.5
+2014-08-01,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.24517926176956134,0.125
+2014-08-01,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-08-01,stack,purchase,hybrid,2,0.15975643868061704,0.0
+2014-08-01,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-08-01,stack,redeem,hybrid,2,0.24307429530597235,0.0
+2014-06-21,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",1,0.19024120387889717,
+2014-06-21,rules,redeem,"('all', 2, 'mean', 'both', 1.0, 0.2)",1,0.14582745049138304,
+2014-06-21,weekend,purchase,"('weekend', 4, 'median', 'down', 1.0, 0.1)",1,0.25060479771649985,
+2014-06-21,weekend,redeem,"('weekend', 2, 'mean', 'both', 0.25, 0.025)",1,0.17963532248207753,
+2014-06-21,residual_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-21,residual_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-21,residual_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,residual_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,residual_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,calendar_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-21,calendar_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-21,calendar_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,calendar_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,calendar_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,calendar_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,donors_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-21,donors_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-21,donors_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,donors_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,donors_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,donors_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,hybrid_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-21,hybrid_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-21,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-21,hybrid_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,hybrid_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-21,pooled,purchase,event level,1,0.19586829006711828,0.75
+2014-06-21,stack,purchase,hybrid,0,,0.0
+2014-06-21,pooled,redeem,event level,1,0.17137078661373015,0.5
+2014-06-21,stack,redeem,hybrid,0,,0.0
+2014-06-28,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",1,0.19024120387889717,
+2014-06-28,rules,redeem,"('all', 2, 'mean', 'both', 1.0, 0.2)",1,0.14582745049138304,
+2014-06-28,weekend,purchase,"('weekend', 4, 'median', 'down', 1.0, 0.1)",1,0.25060479771649985,
+2014-06-28,weekend,redeem,"('weekend', 2, 'mean', 'both', 0.25, 0.025)",1,0.17963532248207753,
+2014-06-28,residual_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-28,residual_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-28,residual_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,residual_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,residual_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,calendar_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-28,calendar_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-28,calendar_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,calendar_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,calendar_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,calendar_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,donors_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-28,donors_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-28,donors_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,donors_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,donors_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,donors_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,hybrid_ridge,purchase,"('ridge', 1)",0,,0.125
+2014-06-28,hybrid_ridge,redeem,"('ridge', 1)",0,,0.125
+2014-06-28,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",0,,0.125
+2014-06-28,hybrid_cat,purchase,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,hybrid_cat,redeem,"('cat', 2, 40, 'mae')",0,,0.125
+2014-06-28,pooled,purchase,event level,1,0.19586829006711828,0.75
+2014-06-28,stack,purchase,hybrid,0,,0.0
+2014-06-28,pooled,redeem,event level,1,0.17137078661373015,0.5
+2014-06-28,stack,redeem,hybrid,0,,0.0
+2014-07-05,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",2,0.16582131258675611,
+2014-07-05,rules,redeem,"('all', 16, 'mean', 'both', 1.0, 0.2)",2,0.22540523350796143,
+2014-07-05,weekend,purchase,"('weekend', 3, 'median', 'down', 1.0, 0.05)",2,0.2102181907500854,
+2014-07-05,weekend,redeem,"('weekend', 12, 'mean', 'both', 1.0, 0.05)",2,0.25266903777204186,
+2014-07-05,residual_ridge,purchase,"('ridge', 1)",1,0.12283978769003684,0.25
+2014-07-05,residual_ridge,redeem,"('ridge', 320)",1,0.27284049387051945,1.0
+2014-07-05,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13156528546019108,0.5
+2014-07-05,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2809021744120755,1.0
+2014-07-05,residual_cat,purchase,"('cat', 3, 80, 'mae')",1,0.11986144020047451,0.75
+2014-07-05,residual_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2764977774839011,1.0
+2014-07-05,calendar_ridge,purchase,"('ridge', 1)",1,0.1322033578032207,0.125
+2014-07-05,calendar_ridge,redeem,"('ridge', 320)",1,0.2734757722151657,1.0
+2014-07-05,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13207994237825982,0.5
+2014-07-05,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",1,0.27020458240876105,1.0
+2014-07-05,calendar_cat,purchase,"('cat', 4, 60, 'mae')",1,0.12144589161700926,0.75
+2014-07-05,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2781497610507481,1.0
+2014-07-05,donors_ridge,purchase,"('ridge', 20)",1,0.12520856085948717,0.25
+2014-07-05,donors_ridge,redeem,"('ridge', 320)",1,0.2829821729766015,1.0
+2014-07-05,donors_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.13846166155060832,0.25
+2014-07-05,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",1,0.28929847221039046,1.0
+2014-07-05,donors_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.11324722257632956,1.0
+2014-07-05,donors_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28815873203795944,1.0
+2014-07-05,hybrid_ridge,purchase,"('ridge', 1)",1,0.1223954865618968,0.5
+2014-07-05,hybrid_ridge,redeem,"('ridge', 1)",1,0.27948416196540554,0.25
+2014-07-05,hybrid_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.1385170163213814,0.25
+2014-07-05,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2846058052047052,1.0
+2014-07-05,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.12165526976444742,1.0
+2014-07-05,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28416950087948034,1.0
+2014-07-05,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-07-05,stack,purchase,hybrid,1,0.13634294499552793,1.0
+2014-07-05,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-07-05,stack,redeem,hybrid,1,0.29285338601217853,1.0
+2014-07-12,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",2,0.16582131258675611,
+2014-07-12,rules,redeem,"('all', 16, 'mean', 'both', 1.0, 0.2)",2,0.22540523350796143,
+2014-07-12,weekend,purchase,"('weekend', 3, 'median', 'down', 1.0, 0.05)",2,0.2102181907500854,
+2014-07-12,weekend,redeem,"('weekend', 12, 'mean', 'both', 1.0, 0.05)",2,0.25266903777204186,
+2014-07-12,residual_ridge,purchase,"('ridge', 1)",1,0.12283978769003684,0.25
+2014-07-12,residual_ridge,redeem,"('ridge', 320)",1,0.27284049387051945,1.0
+2014-07-12,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13156528546019108,0.5
+2014-07-12,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2809021744120755,1.0
+2014-07-12,residual_cat,purchase,"('cat', 3, 80, 'mae')",1,0.11986144020047451,0.75
+2014-07-12,residual_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2764977774839011,1.0
+2014-07-12,calendar_ridge,purchase,"('ridge', 1)",1,0.1322033578032207,0.125
+2014-07-12,calendar_ridge,redeem,"('ridge', 320)",1,0.2734757722151657,1.0
+2014-07-12,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13207994237825982,0.5
+2014-07-12,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",1,0.27020458240876105,1.0
+2014-07-12,calendar_cat,purchase,"('cat', 4, 60, 'mae')",1,0.12144589161700926,0.75
+2014-07-12,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2781497610507481,1.0
+2014-07-12,donors_ridge,purchase,"('ridge', 20)",1,0.12520856085948717,0.25
+2014-07-12,donors_ridge,redeem,"('ridge', 320)",1,0.2829821729766015,1.0
+2014-07-12,donors_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.13846166155060832,0.25
+2014-07-12,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",1,0.28929847221039046,1.0
+2014-07-12,donors_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.11324722257632956,1.0
+2014-07-12,donors_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28815873203795944,1.0
+2014-07-12,hybrid_ridge,purchase,"('ridge', 1)",1,0.1223954865618968,0.5
+2014-07-12,hybrid_ridge,redeem,"('ridge', 1)",1,0.27948416196540554,0.25
+2014-07-12,hybrid_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.1385170163213814,0.25
+2014-07-12,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2846058052047052,1.0
+2014-07-12,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.12165526976444742,1.0
+2014-07-12,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28416950087948034,1.0
+2014-07-12,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-07-12,stack,purchase,hybrid,1,0.13634294499552793,1.0
+2014-07-12,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-07-12,stack,redeem,hybrid,1,0.29285338601217853,1.0
+2014-07-19,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",2,0.16582131258675611,
+2014-07-19,rules,redeem,"('all', 16, 'mean', 'both', 1.0, 0.2)",2,0.22540523350796143,
+2014-07-19,weekend,purchase,"('weekend', 3, 'median', 'down', 1.0, 0.05)",2,0.2102181907500854,
+2014-07-19,weekend,redeem,"('weekend', 12, 'mean', 'both', 1.0, 0.05)",2,0.25266903777204186,
+2014-07-19,residual_ridge,purchase,"('ridge', 1)",1,0.12283978769003684,0.25
+2014-07-19,residual_ridge,redeem,"('ridge', 320)",1,0.27284049387051945,1.0
+2014-07-19,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13156528546019108,0.5
+2014-07-19,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2809021744120755,1.0
+2014-07-19,residual_cat,purchase,"('cat', 3, 80, 'mae')",1,0.11986144020047451,0.75
+2014-07-19,residual_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2764977774839011,1.0
+2014-07-19,calendar_ridge,purchase,"('ridge', 1)",1,0.1322033578032207,0.125
+2014-07-19,calendar_ridge,redeem,"('ridge', 320)",1,0.2734757722151657,1.0
+2014-07-19,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13207994237825982,0.5
+2014-07-19,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",1,0.27020458240876105,1.0
+2014-07-19,calendar_cat,purchase,"('cat', 4, 60, 'mae')",1,0.12144589161700926,0.75
+2014-07-19,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2781497610507481,1.0
+2014-07-19,donors_ridge,purchase,"('ridge', 20)",1,0.12520856085948717,0.25
+2014-07-19,donors_ridge,redeem,"('ridge', 320)",1,0.2829821729766015,1.0
+2014-07-19,donors_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.13846166155060832,0.25
+2014-07-19,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",1,0.28929847221039046,1.0
+2014-07-19,donors_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.11324722257632956,1.0
+2014-07-19,donors_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28815873203795944,1.0
+2014-07-19,hybrid_ridge,purchase,"('ridge', 1)",1,0.1223954865618968,0.5
+2014-07-19,hybrid_ridge,redeem,"('ridge', 1)",1,0.27948416196540554,0.25
+2014-07-19,hybrid_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.1385170163213814,0.25
+2014-07-19,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2846058052047052,1.0
+2014-07-19,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.12165526976444742,1.0
+2014-07-19,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28416950087948034,1.0
+2014-07-19,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-07-19,stack,purchase,hybrid,1,0.13634294499552793,1.0
+2014-07-19,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-07-19,stack,redeem,hybrid,1,0.29285338601217853,1.0
+2014-07-26,rules,purchase,"('all', 3, 'median', 'both', 0.75, 0.2)",2,0.16582131258675611,
+2014-07-26,rules,redeem,"('all', 16, 'mean', 'both', 1.0, 0.2)",2,0.22540523350796143,
+2014-07-26,weekend,purchase,"('weekend', 3, 'median', 'down', 1.0, 0.05)",2,0.2102181907500854,
+2014-07-26,weekend,redeem,"('weekend', 12, 'mean', 'both', 1.0, 0.05)",2,0.25266903777204186,
+2014-07-26,residual_ridge,purchase,"('ridge', 1)",1,0.12283978769003684,0.25
+2014-07-26,residual_ridge,redeem,"('ridge', 320)",1,0.27284049387051945,1.0
+2014-07-26,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13156528546019108,0.5
+2014-07-26,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2809021744120755,1.0
+2014-07-26,residual_cat,purchase,"('cat', 3, 80, 'mae')",1,0.11986144020047451,0.75
+2014-07-26,residual_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2764977774839011,1.0
+2014-07-26,calendar_ridge,purchase,"('ridge', 1)",1,0.1322033578032207,0.125
+2014-07-26,calendar_ridge,redeem,"('ridge', 320)",1,0.2734757722151657,1.0
+2014-07-26,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",1,0.13207994237825982,0.5
+2014-07-26,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",1,0.27020458240876105,1.0
+2014-07-26,calendar_cat,purchase,"('cat', 4, 60, 'mae')",1,0.12144589161700926,0.75
+2014-07-26,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.2781497610507481,1.0
+2014-07-26,donors_ridge,purchase,"('ridge', 20)",1,0.12520856085948717,0.25
+2014-07-26,donors_ridge,redeem,"('ridge', 320)",1,0.2829821729766015,1.0
+2014-07-26,donors_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.13846166155060832,0.25
+2014-07-26,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",1,0.28929847221039046,1.0
+2014-07-26,donors_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.11324722257632956,1.0
+2014-07-26,donors_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28815873203795944,1.0
+2014-07-26,hybrid_ridge,purchase,"('ridge', 1)",1,0.1223954865618968,0.5
+2014-07-26,hybrid_ridge,redeem,"('ridge', 1)",1,0.27948416196540554,0.25
+2014-07-26,hybrid_lgbm,purchase,"('lgbm', 3, 80, 'rmse')",1,0.1385170163213814,0.25
+2014-07-26,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",1,0.2846058052047052,1.0
+2014-07-26,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",1,0.12165526976444742,1.0
+2014-07-26,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",1,0.28416950087948034,1.0
+2014-07-26,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-07-26,stack,purchase,hybrid,1,0.13634294499552793,1.0
+2014-07-26,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-07-26,stack,redeem,hybrid,1,0.29285338601217853,1.0
+2014-08-02,rules,purchase,"('all', 3, 'median', 'both', 0.5, 0.2)",3,0.1721838791776552,
+2014-08-02,rules,redeem,"('all', 12, 'mean', 'both', 1.0, 0.2)",3,0.20709879304478251,
+2014-08-02,weekend,purchase,"('weekend', 16, 'median', 'down', 1.0, 0.2)",3,0.19973010692085,
+2014-08-02,weekend,redeem,"('weekend', 10, 'mean', 'both', 1.0, 0.025)",3,0.2248856425385862,
+2014-08-02,residual_ridge,purchase,"('ridge', 5)",2,0.1441536326755405,0.5
+2014-08-02,residual_ridge,redeem,"('ridge', 320)",2,0.24675400965522204,0.125
+2014-08-02,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.1600592823762003,0.125
+2014-08-02,residual_lgbm,redeem,"('lgbm', 2, 40, 'mae')",2,0.2438508855999696,0.125
+2014-08-02,residual_cat,purchase,"('cat', 3, 80, 'mae')",2,0.15814773389598186,0.5
+2014-08-02,residual_cat,redeem,"('cat', 3, 80, 'rmse')",2,0.2436979464405341,0.125
+2014-08-02,calendar_ridge,purchase,"('ridge', 80)",2,0.15565472740223923,0.5
+2014-08-02,calendar_ridge,redeem,"('ridge', 1)",2,0.24648232186177488,0.125
+2014-08-02,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.15976464027660284,0.125
+2014-08-02,calendar_lgbm,redeem,"('lgbm', 3, 80, 'rmse')",2,0.24330496995669734,0.125
+2014-08-02,calendar_cat,purchase,"('cat', 4, 60, 'mae')",2,0.15824743891204165,0.5
+2014-08-02,calendar_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.24439709717578895,0.125
+2014-08-02,donors_ridge,purchase,"('ridge', 320)",2,0.14714992620038506,1.0
+2014-08-02,donors_ridge,redeem,"('ridge', 320)",2,0.24785182934745775,0.125
+2014-08-02,donors_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.1575418467229592,0.5
+2014-08-02,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",2,0.24617091431464447,0.125
+2014-08-02,donors_cat,purchase,"('cat', 3, 80, 'rmse')",2,0.15573346253384168,0.75
+2014-08-02,donors_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.2453405393092801,0.125
+2014-08-02,hybrid_ridge,purchase,"('ridge', 320)",2,0.15859436764890236,0.125
+2014-08-02,hybrid_ridge,redeem,"('ridge', 5)",2,0.24521178517943837,0.125
+2014-08-02,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",2,0.15823642630789372,0.5
+2014-08-02,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",2,0.24550112578443162,0.125
+2014-08-02,hybrid_cat,purchase,"('cat', 3, 80, 'rmse')",2,0.1574370212236809,0.5
+2014-08-02,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",2,0.24517926176956134,0.125
+2014-08-02,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-08-02,stack,purchase,hybrid,2,0.15975643868061704,0.0
+2014-08-02,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-08-02,stack,redeem,hybrid,2,0.24307429530597235,0.0
+2014-09-01,rules,purchase,"('all', 4, 'mean', 'both', 0.5, 0.2)",4,0.1638008051157997,
+2014-09-01,rules,redeem,"('all', 16, 'mean', 'both', 0.75, 0.2)",4,0.20395334801622156,
+2014-09-01,weekend,purchase,"('weekend', 16, 'median', 'down', 1.0, 0.2)",4,0.18492343529374555,
+2014-09-01,weekend,redeem,"('weekend', 8, 'median', 'down', 0.5, 0.05)",4,0.21518815739524383,
+2014-09-01,residual_ridge,purchase,"('ridge', 5)",3,0.14263011967411685,0.5
+2014-09-01,residual_ridge,redeem,"('ridge', 320)",3,0.23039977189742028,0.125
+2014-09-01,residual_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",3,0.15210934043841595,0.25
+2014-09-01,residual_lgbm,redeem,"('lgbm', 4, 60, 'rmse')",3,0.22668146239554038,0.125
+2014-09-01,residual_cat,purchase,"('cat', 3, 80, 'mae')",3,0.14980074230355955,0.5
+2014-09-01,residual_cat,redeem,"('cat', 3, 80, 'rmse')",3,0.22663974295753103,0.125
+2014-09-01,calendar_ridge,purchase,"('ridge', 5)",3,0.14833965181945508,0.25
+2014-09-01,calendar_ridge,redeem,"('ridge', 320)",3,0.23034864415332681,0.125
+2014-09-01,calendar_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",3,0.15180044993069597,0.25
+2014-09-01,calendar_lgbm,redeem,"('lgbm', 4, 60, 'rmse')",3,0.22620086209690482,0.125
+2014-09-01,calendar_cat,purchase,"('cat', 3, 80, 'mae')",3,0.14772402556137068,0.5
+2014-09-01,calendar_cat,redeem,"('cat', 2, 40, 'mae')",3,0.22712203236949047,0.125
+2014-09-01,donors_ridge,purchase,"('ridge', 320)",3,0.14165186236781369,1.0
+2014-09-01,donors_ridge,redeem,"('ridge', 320)",3,0.23055635857297188,0.125
+2014-09-01,donors_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",3,0.14889104705628028,0.5
+2014-09-01,donors_lgbm,redeem,"('lgbm', 2, 40, 'rmse')",3,0.22730649844749035,0.125
+2014-09-01,donors_cat,purchase,"('cat', 4, 60, 'mae')",3,0.14672324514288704,0.5
+2014-09-01,donors_cat,redeem,"('cat', 4, 60, 'rmse')",3,0.2276003429755684,0.125
+2014-09-01,hybrid_ridge,purchase,"('ridge', 320)",3,0.15123477386074904,0.125
+2014-09-01,hybrid_ridge,redeem,"('ridge', 320)",3,0.23045399730783733,0.125
+2014-09-01,hybrid_lgbm,purchase,"('lgbm', 2, 40, 'rmse')",3,0.14985637903922294,0.5
+2014-09-01,hybrid_lgbm,redeem,"('lgbm', 2, 40, 'mae')",3,0.22738415610354945,0.125
+2014-09-01,hybrid_cat,purchase,"('cat', 4, 60, 'mae')",3,0.14859078358449296,0.5
+2014-09-01,hybrid_cat,redeem,"('cat', 2, 40, 'rmse')",3,0.22777234052775167,0.125
+2014-09-01,pooled,purchase,event level,2,0.16815904708456336,0.75
+2014-09-01,stack,purchase,hybrid,3,0.15247123701792326,0.0
+2014-09-01,pooled,redeem,event level,2,0.25053147536929377,0.0
+2014-09-01,stack,redeem,hybrid,3,0.225387355888918,0.0

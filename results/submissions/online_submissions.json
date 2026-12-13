@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "champion_submission_id": "final_mech1_neural_pair_P10",
-  "best_online_submission_id": "cahe_joint_events",
+  "best_online_submission_id": "cahe_rest_salary_calendar_no25",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -984,6 +984,30 @@
       },
       "changed_target": "redeem",
       "reference_submission_id": "cahe_flat_25"
+    },
+    {
+      "id": "cahe_rest_salary_calendar_no25",
+      "csv_path": "results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv",
+      "csv_sha256": "1cc77e857b919b3314fab78010d77f59a199cb43627139f4a3d6204c7768a2ca",
+      "reference_submission_id": "cahe_purchase_huber_201409",
+      "model": "rest_salary_calendar_no25",
+      "code_commit": "1b2896ab81853c3a2dcda6495bb188fbc5055f8f",
+      "artifact_commit": "1b2896ab81853c3a2dcda6495bb188fbc5055f8f",
+      "reproduction_module": "experiments.cahe_online_followup",
+      "prior_estimate": {
+        "theoretical_score": 161.1203,
+        "score_source": "additive_inference_from_reported_scores",
+        "formula": "158.6410 + (160.0984 - 157.8715) + (158.1239 - 157.8715)",
+        "assumptions": "Additivity over disjoint date-target cells and negligible baseline cent rounding."
+      },
+      "online": {
+        "status": "submitted",
+        "score": 161.1203,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-13",
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
@@ -1029,17 +1053,6 @@
       "theoretical_score": 160.8679,
       "score_source": "additive_inference_from_reported_scores",
       "formula": "158.6410 + (160.0984 - 157.8715)",
-      "reference_submission_id": "cahe_purchase_huber_201409",
-      "assumptions": "Additivity over disjoint date-target cells and negligible baseline cent rounding."
-    },
-    {
-      "id": "cahe_rest_salary_calendar_no25",
-      "csv_path": "results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv",
-      "csv_sha256": "1cc77e857b919b3314fab78010d77f59a199cb43627139f4a3d6204c7768a2ca",
-      "status": "not_submitted",
-      "theoretical_score": 161.1203,
-      "score_source": "additive_inference_from_reported_scores",
-      "formula": "158.6410 + (160.0984 - 157.8715) + (158.1239 - 157.8715)",
       "reference_submission_id": "cahe_purchase_huber_201409",
       "assumptions": "Additivity over disjoint date-target cells and negligible baseline cent rounding."
     }

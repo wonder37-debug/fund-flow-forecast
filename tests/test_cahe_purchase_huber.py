@@ -185,12 +185,15 @@ def test_online_best_and_frozen_baseline_are_distinct():
     assert frozen["id"] == "final_mech1_neural_pair_P10"
     huber = records["cahe_purchase_huber_201409"]
     assert huber["id"] == "cahe_purchase_huber_201409"
-    assert best["id"] == "cahe_joint_events"
+    joint = records["cahe_joint_events"]
+    assert joint["id"] == "cahe_joint_events"
+    assert best["id"] == "cahe_rest_salary_calendar_no25"
     assert frozen["online"]["score"] == 157.1242
     assert huber["online"]["score"] == 158.6410
-    assert best["online"]["score"] == 160.0984
+    assert joint["online"]["score"] == 160.0984
+    assert best["online"]["score"] == 161.1203
     ranked = [entry["online"]["score"] for entry in records.values()
               if entry["online"]["status"] == "submitted" and entry["online"]["score"] is not None]
     assert best["online"]["score"] == max(ranked)
-    for entry in (best, huber, frozen):
+    for entry in (best, joint, huber, frozen):
         assert hashlib.sha256((ROOT / entry["csv_path"]).read_bytes()).hexdigest() == entry["csv_sha256"]

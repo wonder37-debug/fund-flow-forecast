@@ -8,7 +8,7 @@
 
 ## 线上评测最高得分
 
-**当前自主方案最高分为 CAHE joint_events 的 160.0984**，较 CAHE-CP-Huber 提高 1.4574 分。[实提 CSV](results/submissions/cahe_candidates/S_joint_events.csv) · [线上对照](docs/cahe_candidates.md)
+**当前自主方案最高实测为 161.1203**，来自结合线上反馈的历史对照。[实提 CSV](results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv) · [作业独立训练与最终实验](docs/cahe_learning.md)
 
 CAHE-CP-Huber 实测 158.6410 分。 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
 
@@ -22,7 +22,8 @@ CAHE-CP-Huber 实测 158.6410 分。 它只替换 CAHE 的申购线性底座，�
 | CAHE-CP-Huber | 158.6410 |
 | rest_and_salary | 158.1239 |
 | flat_25 | 157.8715 |
-| **joint_events** | **160.0984** |
+| joint_events | 160.0984 |
+| **rest_salary_calendar_no25** | **161.1203** |
 
 成绩为用户报告的天池实测。原 CAHE 可从归档预测逐字节复现。CP-Huber 在复算申购并核验赎回后可导出实提原件。[成绩台账](results/submissions/online_submissions.json)
 

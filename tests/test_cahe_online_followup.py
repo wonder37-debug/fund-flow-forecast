@@ -23,13 +23,18 @@ def test_online_ablation_and_unsubmitted_replay(tmp_path):
     assert redeemed == Decimal("2.2269") and purchased == Decimal("0.2524")
     control = scores["cahe_purchase_huber_201409"] + redeemed
     derived = {r["id"]: r for r in ledger["derived_scores_without_submission"]}
-    for name, score in [("cahe_calendar_redeem", control),
-                        ("cahe_rest_salary_calendar_no25", control + purchased)]:
-        record = derived[name]
-        assert record["status"] == "not_submitted"
-        assert record["theoretical_score"] == score
+    control_record = derived["cahe_calendar_redeem"]
+    assert control_record["status"] == "not_submitted"
+    assert control_record["theoretical_score"] == control
+    assert "cahe_rest_salary_calendar_no25" not in derived
+    winner, = (r for r in ledger["submissions"] if r["id"] == "cahe_rest_salary_calendar_no25")
+    assert winner["prior_estimate"]["theoretical_score"] == control + purchased
+    assert winner["online"]["score"] == Decimal("161.1203")
+    assert winner["online"]["status"] == "submitted"
+    assert winner["online"]["score_source"] == "user_reported"
+    for record in (control_record, winner):
         path = ROOT / record["csv_path"]
         assert read_sample(path) == 30
         assert hashlib.sha256(path.read_bytes()).hexdigest() == record["csv_sha256"]
     replay = export(tmp_path / "replay")
-    assert replay.read_bytes() == (ROOT / derived["cahe_rest_salary_calendar_no25"]["csv_path"]).read_bytes()
+    assert replay.read_bytes() == (ROOT / winner["csv_path"]).read_bytes()
