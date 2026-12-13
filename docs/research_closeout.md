@@ -1,6 +1,6 @@
 # 研究成果索引与课程报告材料
 
-**当前线上最高分 CAHE-CP-Huber，天池实测 158.6410 分。** CAHE（157.1242）为冻结研究基线。[最终报告](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分 CSV](../results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [研究交接](research_handoff.md)
+**当前自主方案最高分为 [joint_events](cahe_candidates.md)，天池实测 160.0984 分。** CAHE（157.1242）为冻结研究基线。[最终报告](cahe_final_report.md) · [成绩台账](../results/submissions/online_submissions.json) · [最高分 CSV](../results/submissions/cahe_candidates/S_joint_events.csv) · [研究交接](research_handoff.md)
 
 ## 正式名称与历史标识
 

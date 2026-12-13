@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "champion_submission_id": "final_mech1_neural_pair_P10",
-  "best_online_submission_id": "cahe_purchase_huber_201409",
+  "best_online_submission_id": "cahe_joint_events",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -915,6 +915,75 @@
       },
       "changed_target": "purchase",
       "reference_submission_id": "final_mech1_neural_pair_P10"
+    },
+    {
+      "id": "cahe_rest_and_salary",
+      "model": "rest_and_salary",
+      "csv_path": "results/submissions/cahe_candidates/S_rest_and_salary.csv",
+      "csv_sha256": "cf52eb3f72c4c582c64bc90cd5578a5ec33523b2212a9f2e63b3640fc32cb0da",
+      "code_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "artifact_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "config_path": "results/metrics/cahe_candidates/ranking.csv",
+      "reproduction_module": "experiments.cahe_candidates",
+      "offline": {
+        "tier": "S"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 158.1239,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-13",
+        "leaderboard": null
+      },
+      "changed_target": "purchase",
+      "reference_submission_id": "cahe_purchase_huber_201409"
+    },
+    {
+      "id": "cahe_flat_25",
+      "model": "flat_25",
+      "csv_path": "results/submissions/cahe_candidates/S_flat_25.csv",
+      "csv_sha256": "16485d4a9f639202e44fb7ecc914733faf14a803a04c1664a8f34ef0be9b954c",
+      "code_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "artifact_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "config_path": "results/metrics/cahe_candidates/ranking.csv",
+      "reproduction_module": "experiments.cahe_candidates",
+      "offline": {
+        "tier": "S"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 157.8715,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-13",
+        "leaderboard": null
+      },
+      "changed_target": "purchase",
+      "reference_submission_id": "cahe_purchase_huber_201409"
+    },
+    {
+      "id": "cahe_joint_events",
+      "model": "joint_events",
+      "csv_path": "results/submissions/cahe_candidates/S_joint_events.csv",
+      "csv_sha256": "ea511a7fc017a53913983bdbada8f7a331a130e46593ae747607e61e26c4b503",
+      "code_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "artifact_commit": "f4e969e3c3645028edecb45c0711a7e57ff43f93",
+      "config_path": "results/metrics/cahe_candidates/ranking.csv",
+      "reproduction_module": "experiments.cahe_candidates",
+      "offline": {
+        "tier": "S"
+      },
+      "online": {
+        "status": "submitted",
+        "score": 160.0984,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "reported_on": "2026-12-13",
+        "leaderboard": null
+      },
+      "changed_target": "redeem",
+      "reference_submission_id": "cahe_flat_25"
     }
   ],
   "model_scores_without_verified_csv": [
@@ -951,6 +1020,28 @@
       "purchase_source": "ctrl1_p_only_ridge5P_s52R",
       "redeem_source": "ctrl2_r_only_chP_gen1R",
       "reference_submission_id": "chuanyuP_stage52R_hybrid"
+    },
+    {
+      "id": "cahe_calendar_redeem",
+      "csv_path": "results/submissions/cahe_candidates/A_calendar_redeem.csv",
+      "csv_sha256": "57e74484a7f9f2515eed2997bdf1be96b0b7314941fe694cf9db88ff5df2d592",
+      "status": "not_submitted",
+      "theoretical_score": 160.8679,
+      "score_source": "additive_inference_from_reported_scores",
+      "formula": "158.6410 + (160.0984 - 157.8715)",
+      "reference_submission_id": "cahe_purchase_huber_201409",
+      "assumptions": "Additivity over disjoint date-target cells and negligible baseline cent rounding."
+    },
+    {
+      "id": "cahe_rest_salary_calendar_no25",
+      "csv_path": "results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv",
+      "csv_sha256": "1cc77e857b919b3314fab78010d77f59a199cb43627139f4a3d6204c7768a2ca",
+      "status": "not_submitted",
+      "theoretical_score": 161.1203,
+      "score_source": "additive_inference_from_reported_scores",
+      "formula": "158.6410 + (160.0984 - 157.8715) + (158.1239 - 157.8715)",
+      "reference_submission_id": "cahe_purchase_huber_201409",
+      "assumptions": "Additivity over disjoint date-target cells and negligible baseline cent rounding."
     }
   ]
 }

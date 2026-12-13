@@ -8,7 +8,9 @@
 
 ## 线上评测最高得分
 
-**CAHE-CP-Huber 实测 158.6410 分，为当前已知线上最高分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
+**当前自主方案最高分为 CAHE joint_events 的 160.0984**，较 CAHE-CP-Huber 提高 1.4574 分。[实提 CSV](results/submissions/cahe_candidates/S_joint_events.csv) · [线上对照](docs/cahe_candidates.md)
+
+CAHE-CP-Huber 实测 158.6410 分。 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
 
 **冻结研究基线 CAHE 实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[冻结基线 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
@@ -17,7 +19,10 @@
 | CP-iTransformer，双目标五种子均值 | 119.6580 |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
 | CAHE（冻结基线） | 157.1242 |
-| **CAHE-CP-Huber** | **158.6410** |
+| CAHE-CP-Huber | 158.6410 |
+| rest_and_salary | 158.1239 |
+| flat_25 | 157.8715 |
+| **joint_events** | **160.0984** |
 
 成绩为用户报告的天池实测。原 CAHE 可从归档预测逐字节复现。CP-Huber 在复算申购并核验赎回后可导出实提原件。[成绩台账](results/submissions/online_submissions.json)
 
