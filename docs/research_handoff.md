@@ -1,6 +1,6 @@
 # 下一阶段研究基点
 
-当前已知线上最高分为 CAHE-CP-Huber 的 **158.6410**，冻结研究基线为 CAHE 的 **157.1242**。台账用 `best_online_submission_id` 记录最高分，用历史字段 `champion_submission_id` 定位冻结基线。成绩均为用户报告的实测值。[成绩台账](../results/submissions/online_submissions.json) · [历史正负结果索引](research_closeout.md)
+当前自主方案线上最高分为 [joint_events](cahe_candidates.md) 的 **160.0984**，其比较基线为 CAHE-CP-Huber 的 158.6410，冻结研究基线为 CAHE 的 **157.1242**。台账用 `best_online_submission_id` 记录最高分，用历史字段 `champion_submission_id` 定位冻结基线。成绩均为用户报告的实测值。[成绩台账](../results/submissions/online_submissions.json) · [历史正负结果索引](research_closeout.md)
 
 ## 数据和权重
 

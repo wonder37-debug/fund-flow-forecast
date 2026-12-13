@@ -1,6 +1,25 @@
 # CAHE 第二轮多候选实验
 
-这轮建议优先比较 [S_rest_and_salary.csv](../results/submissions/cahe_candidates/S_rest_and_salary.csv) 和 [S_flat_25.csv](../results/submissions/cahe_candidates/S_flat_25.csv)。前者检验周末、薪资和月内效应的组合，后者只检验 25 日申购。若希望检验赎回方向，可在 flat_25 基础上对比 [S_joint_events.csv](../results/submissions/cahe_candidates/S_joint_events.csv)。没有提交天池，158.6410 的原始 [CAHE-CP-Huber](cahe_purchase_huber.md) 和原台账保持不变。
+## 2026-12-13 用户报告的天池实测
+
+三份文件均已按 f4e969e 的 SHA256 对照[成绩台账](../results/submissions/online_submissions.json)。本节追加在原筛选完成后，下文保留当时的排名、风险判断和负结果。
+
+|提交|实测|相对 CP-Huber 158.6410|
+|---|---:|---:|
+|[S_rest_and_salary](../results/submissions/cahe_candidates/S_rest_and_salary.csv)|158.1239|−0.5171|
+|[S_flat_25](../results/submissions/cahe_candidates/S_flat_25.csv)|157.8715|−0.7695|
+|[S_joint_events](../results/submissions/cahe_candidates/S_joint_events.csv)|**160.0984**|**+1.4574**|
+
+原先人工推荐首选 rest_and_salary，实际由分级第一的 joint_events 胜出。flat_25 在三个月和六个周折都改善，线上反向。三份实提的 25 日申购相同。相对 flat_25，joint_events 只改 8、28 日赎回，分差为 +2.2269，无法拆出两天各自的贡献。rest_and_salary 只另改 13、14、15、27 日申购，分差为 +0.2524。这两组差值直接来自同口径实测。旧 CP-Huber 原件有小数分，flat_25 与它之间还含取整影响。
+
+### 未提交的验证文件
+
+假设不同日期及目标的得分可以相加，且基线取整影响可忽略，下列算式提供验证预期。显示分数有四位小数舍入。两项均不计入实测排名。
+
+- [A_calendar_redeem](../results/submissions/cahe_candidates/A_calendar_redeem.csv) 只将 joint_events 的 25 日申购由 288022775 恢复到 303181868 分，推算 158.6410 + 2.2269 = **160.8679**。这是检查 25 日影响的最小对照。
+- [rest_salary_calendar_no25](../results/submissions/cahe_online_followup/rest_salary_calendar_no25.csv) 保留上述赎回，再叠加四项申购差额，推算 160.8679 + 0.2524 = **161.1203**。这是获知线上结果后组合的文件，无独立验证。用 `python -m experiments.cahe_online_followup --out data/cache/cahe_no25` 导出到新目录。
+
+## 提交前的筛选记录
 
 [预设分级协议](cahe_candidates_protocol.md) · [候选目录](../results/submissions/cahe_candidates) · [全部排名和 SHA256](../results/metrics/cahe_candidates/ranking.csv) · [逐项指标](../results/metrics/cahe_candidates/summary.csv) · [逐折结果](../results/metrics/cahe_candidates/folds.csv) · [改动金额](../results/metrics/cahe_candidates/changes.csv)
 
