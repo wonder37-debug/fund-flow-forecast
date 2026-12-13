@@ -1,4 +1,4 @@
-"""Run chronological backtest, ablations, drift audits, and September 2014 generation for CAHE Causal v3."""
+"""Run chronological backtest, ablations, drift/orthogonality audits, and September 2014 generation for CAHE Causal v3/v4."""
 
 from __future__ import annotations
 
@@ -35,8 +35,11 @@ from src.models.cahe_expert_causal import (
     SURGICAL_P0_RULES,
     SURGICAL_P1_RULES,
     CaheCausalUpgradeConfig,
+    CausalCalendarRedeemParams,
+    apply_causal_calendar_redeem_calibration,
     apply_causal_ipo_redeem_calibration,
     apply_surgical_expert_rules,
+    estimate_causal_calendar_redeem_params,
     predict_causal_purchase_huber,
 )
 from src.models.chuanyu_reconstructed import P_COL, R_COL
@@ -53,6 +56,7 @@ SENSITIVE_PURCHASE_DATES: tuple[int, ...] = (
     20140929,
     20140930,
 )
+SEP_CALENDAR_REDEEM_EVENT_DATES: tuple[int, ...] = (20140908, 20140928)
 
 
 def _score_series(pred: pd.Series, actual: pd.Series) -> dict[str, float]:
@@ -103,13 +107,15 @@ def _eval_variant_folds(
     variant_name: str,
     cfg: CaheCausalUpgradeConfig,
     daily: pd.DataFrame,
+    full_cal: pd.DataFrame,
     mech: pd.DataFrame,
     archive: pd.DataFrame,
     raw: pd.DataFrame,
     choices: pd.DataFrame,
     protected_days: pd.Series,
-) -> list[dict[str, object]]:
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     rows: list[dict[str, object]] = []
+    cal_fold_audits: list[dict[str, object]] = []
     for fold, (kind, dates) in fold_windows().items():
         if kind != "month":
             continue
@@ -123,6 +129,40 @@ def _eval_variant_folds(
         pred_r, ipo_mult, _ = apply_causal_ipo_redeem_calibration(
             full.b_redeem, daily, cutoff=cutoff, config=cfg
         )
+        cal_holiday_end_n = 0
+        cal_makeup_sunday_n = 0
+        cal_events_summary = ""
+        if cfg.use_causal_calendar_redeem:
+            # Strict < dates[0] ensures zero leakage (dates[0] == cutoff + 1 day)
+            cal_params = estimate_causal_calendar_redeem_params(
+                daily,
+                full_cal,
+                cutoff_date=dates[0],
+                workday_window=cfg.calendar_redeem_workday_window,
+                weekend_window=cfg.calendar_redeem_weekend_window,
+                pos_clip=cfg.calendar_redeem_pos_clip,
+                shrink_k=cfg.calendar_redeem_shrink_k,
+                holiday_end_cap=cfg.calendar_redeem_holiday_end_cap,
+                makeup_sunday_cap=cfg.calendar_redeem_makeup_sunday_cap,
+            )
+            exclude = cfg.ipo_peak_dates if cfg.use_causal_ipo_redeem else None
+            pred_r, cal_audit = apply_causal_calendar_redeem_calibration(
+                pred_r, dates, full_cal, cal_params, exclude_dates=exclude
+            )
+            cal_holiday_end_n = int(cal_params.event_stats["holiday_end_weekday"]["n_samples"])
+            cal_makeup_sunday_n = int(cal_params.event_stats["makeup_sunday"]["n_samples"])
+            cal_events_summary = "; ".join(
+                f"{rec['date']}({rec['event_type']}):{rec['applied_delta_pct']:+.2f}%"
+                for rec in cal_audit
+            )
+            cal_fold_audits.append({
+                "variant": variant_name,
+                "fold": fold,
+                "cutoff_date": dates[0].strftime("%Y-%m-%d"),
+                "params": cal_params.to_dict(),
+                "applied_events": cal_audit,
+            })
+
         truth = daily.loc[dates]
         metrics = _score_combined(full.b_purchase, truth[P_COL], pred_r, truth[R_COL])
         rows.append({
@@ -131,13 +171,17 @@ def _eval_variant_folds(
             "cutoff": cutoff.strftime("%Y-%m-%d"),
             "fit_status": fit.status,
             "ipo_multiplier": round(ipo_mult, 4),
+            "cal_holiday_end_n": cal_holiday_end_n,
+            "cal_makeup_sunday_n": cal_makeup_sunday_n,
+            "cal_applied_events": cal_events_summary,
             **metrics,
         })
-    return rows
+    return rows, cal_fold_audits
 
 
 def select_selective_ridge_alpha(
     daily: pd.DataFrame,
+    full_cal: pd.DataFrame,
     mech: pd.DataFrame,
     archive: pd.DataFrame,
     raw: pd.DataFrame,
@@ -154,9 +198,10 @@ def select_selective_ridge_alpha(
             selective_ridge_alpha=alpha,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
         )
-        rows = _eval_variant_folds(
-            f"sel_ridge_{alpha}", cfg, daily, mech, archive, raw, choices, protected_days
+        rows, _ = _eval_variant_folds(
+            f"sel_ridge_{alpha}", cfg, daily, full_cal, mech, archive, raw, choices, protected_days
         )
         grp = pd.DataFrame(rows)
         g68 = grp[grp["fold"].isin(["month_2014-06", "month_2014-07", "month_2014-08"])]
@@ -176,6 +221,7 @@ def select_selective_ridge_alpha(
 
 def run_backtest_ablation(
     daily: pd.DataFrame,
+    full_cal: pd.DataFrame,
     mech: pd.DataFrame,
     archive: pd.DataFrame,
     raw: pd.DataFrame,
@@ -183,8 +229,8 @@ def run_backtest_ablation(
     protected_days: pd.Series,
     *,
     selected_selective_alpha: float,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Run 4-month chronological backtest (2014-05..08) across all pure-causal ablations."""
+) -> tuple[pd.DataFrame, pd.DataFrame, list[dict[str, object]]]:
+    """Run 4-month chronological backtest (2014-05..08) across all pure-causal ablations (v1..v4)."""
     variants = {
         "cahe_cp_huber_base": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -192,6 +238,7 @@ def run_backtest_ablation(
             ridge_alpha=0.0,
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=False,
         ),
         "causal_ipo_only": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -200,6 +247,7 @@ def run_backtest_ablation(
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
         ),
         "route_b_v1_spillover_ipo": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=True,
@@ -208,6 +256,7 @@ def run_backtest_ablation(
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
         ),
         "huber_ridge_1.5_only": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -215,6 +264,7 @@ def run_backtest_ablation(
             ridge_alpha=1.5,
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=False,
         ),
         "huber_ridge_1.5_payday1015": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -222,6 +272,7 @@ def run_backtest_ablation(
             ridge_alpha=1.5,
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=False,
         ),
         "causal_v2_huber_ridge_ipo": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -230,6 +281,7 @@ def run_backtest_ablation(
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
         ),
         "causal_v3_payday1015_no_ridge_ipo": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -238,6 +290,7 @@ def run_backtest_ablation(
             selective_ridge_alpha=0.0,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
         ),
         "causal_v3_payday1015_selective_ridge_ipo": CaheCausalUpgradeConfig(
             use_payday_spillover_next_mon=False,
@@ -246,14 +299,45 @@ def run_backtest_ablation(
             selective_ridge_alpha=selected_selective_alpha,
             use_causal_ipo_redeem=True,
             ipo_shrink=0.40,
+            use_causal_calendar_redeem=False,
+        ),
+        "causal_v4_calR_only": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=True,
+        ),
+        "causal_v4_selective_ridge_ipo_calR": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=selected_selective_alpha,
+            use_causal_ipo_redeem=True,
+            ipo_shrink=0.40,
+            use_causal_calendar_redeem=True,
+        ),
+        "causal_v4_no_ridge_ipo_calR": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=True,
+            ipo_shrink=0.40,
+            use_causal_calendar_redeem=True,
         ),
     }
 
     fold_rows: list[dict[str, object]] = []
+    cal_audits: list[dict[str, object]] = []
     for variant_name, cfg in variants.items():
-        fold_rows.extend(
-            _eval_variant_folds(variant_name, cfg, daily, mech, archive, raw, choices, protected_days)
+        rows, audits = _eval_variant_folds(
+            variant_name, cfg, daily, full_cal, mech, archive, raw, choices, protected_days
         )
+        fold_rows.extend(rows)
+        if variant_name == "causal_v4_selective_ridge_ipo_calR":
+            cal_audits.extend(audits)
 
     folds_df = pd.DataFrame(fold_rows)
     ablation_rows: list[dict[str, object]] = []
@@ -274,17 +358,25 @@ def run_backtest_ablation(
             "total_bad_days_4m": int(grp["purchase_bad_days"].sum() + grp["redeem_bad_days"].sum()),
         })
     ablation_df = pd.DataFrame(ablation_rows)
-    return folds_df, ablation_df
+    return folds_df, ablation_df, cal_audits
 
 
 def _build_causal_september(
     daily: pd.DataFrame,
+    full_cal: pd.DataFrame,
     inverted: pd.Series,
     mlp: pd.Series,
     frozen_redeem: pd.Series,
     sep_protected: pd.Series,
     cfg: CaheCausalUpgradeConfig,
-) -> tuple[pd.DataFrame, object, float, list[dict[str, float | str]]]:
+) -> tuple[
+    pd.DataFrame,
+    object,
+    float,
+    list[dict[str, float | str]],
+    CausalCalendarRedeemParams | None,
+    list[dict[str, object]],
+]:
     pair, fit = predict_causal_purchase_huber(daily, cutoff=SEP_CUTOFF, pred_dates=DATES, config=cfg)
     if fit.status != "converged":
         raise RuntimeError(f"September Huber fit did not converge: {fit.status}")
@@ -292,12 +384,32 @@ def _build_causal_september(
     redeem_cal, ipo_mult, ipo_records = apply_causal_ipo_redeem_calibration(
         blended.b_redeem, daily, cutoff=SEP_CUTOFF, config=cfg
     )
+    cal_params: CausalCalendarRedeemParams | None = None
+    cal_audit: list[dict[str, object]] = []
+    if cfg.use_causal_calendar_redeem:
+        # Strict < DATES[0] ("2014-09-01") guarantees zero leakage
+        cal_params = estimate_causal_calendar_redeem_params(
+            daily,
+            full_cal,
+            cutoff_date=DATES[0],
+            workday_window=cfg.calendar_redeem_workday_window,
+            weekend_window=cfg.calendar_redeem_weekend_window,
+            pos_clip=cfg.calendar_redeem_pos_clip,
+            shrink_k=cfg.calendar_redeem_shrink_k,
+            holiday_end_cap=cfg.calendar_redeem_holiday_end_cap,
+            makeup_sunday_cap=cfg.calendar_redeem_makeup_sunday_cap,
+        )
+        exclude = cfg.ipo_peak_dates if cfg.use_causal_ipo_redeem else None
+        redeem_cal, cal_audit = apply_causal_calendar_redeem_calibration(
+            redeem_cal, DATES, full_cal, cal_params, exclude_dates=exclude
+        )
+
     frame = pd.DataFrame({
         "date": [int(d.strftime("%Y%m%d")) for d in DATES],
         "purchase": np.rint(blended.b_purchase.to_numpy()).astype(np.int64),
         "redeem": np.rint(redeem_cal.to_numpy()).astype(np.int64),
     })
-    return frame, fit, ipo_mult, ipo_records
+    return frame, fit, ipo_mult, ipo_records, cal_params, cal_audit
 
 
 def _build_drift_audit(
@@ -310,6 +422,7 @@ def _build_drift_audit(
     base_r_int = np.rint(base_r).astype(np.int64)
     sens = list(SENSITIVE_PURCHASE_DATES)
     non_ipo_dates = [d for d in base_r.index if d != 20140924]
+    non_event_dates = [d for d in base_r.index if d not in {20140908, 20140924, 20140928}]
 
     rows: list[dict[str, object]] = []
     for name, frame in candidates.items():
@@ -335,14 +448,52 @@ def _build_drift_audit(
             "p_0930_pct": float(rel_p.loc[20140930]),
             "p_0910_lift_pct": float(rel_p.loc[20140910]),
             "p_0915_lift_pct": float(rel_p.loc[20140915]),
+            "r_0908_lift_pct": float(rel_r.loc[20140908]),
             "r_0924_lift_pct": float(rel_r.loc[20140924]),
+            "r_0928_lift_pct": float(rel_r.loc[20140928]),
             "non_0924_redeem_changed_days": int((fr_int.loc[non_ipo_dates] != base_r_int.loc[non_ipo_dates]).sum()),
+            "non_event_redeem_changed_days": int((fr_int.loc[non_event_dates] != base_r_int.loc[non_event_dates]).sum()),
         })
     return pd.DataFrame(rows)
 
 
+def _audit_v4_orthogonality(
+    v3_df: pd.DataFrame,
+    v4_df: pd.DataFrame,
+    *,
+    pair_name: str,
+) -> dict[str, object]:
+    """Verify strict orthogonality of v4 vs v3: 0.00% Purchase diff, 0.00% Redeem diff outside {09-08, 09-28}."""
+    p3 = np.rint(v3_df.set_index("date")["purchase"].astype(float)).astype(np.int64)
+    p4 = np.rint(v4_df.set_index("date")["purchase"].astype(float)).astype(np.int64)
+    r3 = np.rint(v3_df.set_index("date")["redeem"].astype(float)).astype(np.int64)
+    r4 = np.rint(v4_df.set_index("date")["redeem"].astype(float)).astype(np.int64)
+
+    p_rel = ((p4 - p3).abs() / p3 * 100.0)
+    r_rel = ((r4 - r3) / r3 * 100.0)
+    non_cal_dates = [d for d in r3.index if d not in SEP_CALENDAR_REDEEM_EVENT_DATES]
+
+    return {
+        "pair": pair_name,
+        "purchase_30d_max_abs_diff_pct": float(p_rel.max()),
+        "purchase_changed_days": int((p4.astype(np.int64) != p3.astype(np.int64)).sum()),
+        "redeem_28d_non_event_max_abs_diff_pct": float(r_rel.loc[non_cal_dates].abs().max()),
+        "redeem_28d_non_event_changed_days": int(
+            (r4.loc[non_cal_dates].astype(np.int64) != r3.loc[non_cal_dates].astype(np.int64)).sum()
+        ),
+        "redeem_0924_ipo_diff_pct": float(r_rel.loc[20140924]),
+        "redeem_0908_diff_pct": float(r_rel.loc[20140908]),
+        "redeem_0908_v3": int(r3.loc[20140908]),
+        "redeem_0908_v4": int(r4.loc[20140908]),
+        "redeem_0928_diff_pct": float(r_rel.loc[20140928]),
+        "redeem_0928_v3": int(r3.loc[20140928]),
+        "redeem_0928_v4": int(r4.loc[20140928]),
+    }
+
+
 def generate_september_candidates(
     daily: pd.DataFrame,
+    full_cal: pd.DataFrame,
     archive: pd.DataFrame,
     raw: pd.DataFrame,
     choices: pd.DataFrame,
@@ -352,7 +503,7 @@ def generate_september_candidates(
     metrics_dir: Path = METRICS_DIR,
     reference_v105: Path | None = None,
 ) -> dict[str, object]:
-    """Generate September 2014 CSVs for Pure Causal v3, v2, IPO-only, v1, and Route A."""
+    """Generate September 2014 CSVs for Pure Causal v4, v3, v2, IPO-only, v1, and Route A."""
     cahe_sep = pd.read_csv(CAHE_SEP_CSV, header=None, names=["date", "purchase", "redeem"])
     cahe_sep["date"] = cahe_sep["date"].astype(int)
     frozen_redeem = pd.Series(cahe_sep["redeem"].to_numpy(dtype=float), index=DATES)
@@ -370,9 +521,10 @@ def generate_september_candidates(
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
+        use_causal_calendar_redeem=False,
     )
-    causal_v3_no_ridge_df, fit_v3_nr, sep_ipo_mult, ipo_records = _build_causal_september(
-        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_v3_no_ridge
+    causal_v3_no_ridge_df, fit_v3_nr, sep_ipo_mult, ipo_records, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v3_no_ridge
     )
 
     # 2. Pure Causal v3 Variant B: Selective Ridge ONLY on payday_10_15_work + Causal IPO
@@ -384,12 +536,54 @@ def generate_september_candidates(
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
+        use_causal_calendar_redeem=False,
     )
-    causal_v3_sel_ridge_df, fit_v3_sr, _, _ = _build_causal_september(
-        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_v3_sel_ridge
+    causal_v3_sel_ridge_df, fit_v3_sr, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v3_sel_ridge
     )
 
-    # 3. Pure Causal v2: Global Huber-Ridge(1.5) + payday_10_15_work + Causal IPO
+    # 3. Pure Causal v4: v3 Purchase + Causal IPO + Orthogonal Statutory Calendar Redeem
+    cfg_v4_sel_ridge = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=True,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=selected_selective_alpha,
+        use_causal_ipo_redeem=True,
+        ipo_shrink=0.40,
+        ipo_cap=1.30,
+        use_causal_calendar_redeem=True,
+    )
+    causal_v4_sel_ridge_df, _, _, _, sep_cal_params, sep_cal_audit = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v4_sel_ridge
+    )
+
+    cfg_v4_no_ridge = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=True,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=0.0,
+        use_causal_ipo_redeem=True,
+        ipo_shrink=0.40,
+        ipo_cap=1.30,
+        use_causal_calendar_redeem=True,
+    )
+    causal_v4_no_ridge_df, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v4_no_ridge
+    )
+
+    cfg_v4_calr_only = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=False,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=0.0,
+        use_causal_ipo_redeem=False,
+        use_causal_calendar_redeem=True,
+    )
+    causal_v4_calr_only_df, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v4_calr_only
+    )
+
+    # 4. Pure Causal v2: Global Huber-Ridge(1.5) + payday_10_15_work + Causal IPO
     cfg_v2 = CaheCausalUpgradeConfig(
         use_payday_spillover_next_mon=False,
         use_payday_10_15_work=True,
@@ -398,12 +592,13 @@ def generate_september_candidates(
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
+        use_causal_calendar_redeem=False,
     )
-    causal_v2_df, _, _, _ = _build_causal_september(
-        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_v2
+    causal_v2_df, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_v2
     )
 
-    # 4. Pure Causal IPO-only (must remain byte-identical to FROZEN_IPO_ONLY_SHA256)
+    # 5. Pure Causal IPO-only (must remain byte-identical to FROZEN_IPO_ONLY_SHA256)
     cfg_ipo = CaheCausalUpgradeConfig(
         use_payday_spillover_next_mon=False,
         use_payday_10_15_work=False,
@@ -412,12 +607,13 @@ def generate_september_candidates(
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
+        use_causal_calendar_redeem=False,
     )
-    causal_ipo_df, _, _, _ = _build_causal_september(
-        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_ipo
+    causal_ipo_df, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_ipo
     )
 
-    # 5. Legacy Route B v1 (scored 157.1092) & Route A Manual Surgical (P0 scored 160.8376)
+    # 6. Legacy Route B v1 (scored 157.1092) & Route A Manual Surgical (P0 scored 160.8376)
     cfg_b_v1 = CaheCausalUpgradeConfig(
         use_payday_spillover_next_mon=True,
         use_payday_10_15_work=False,
@@ -426,9 +622,10 @@ def generate_september_candidates(
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
+        use_causal_calendar_redeem=False,
     )
-    route_b_v1_df, _, _, _ = _build_causal_september(
-        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_b_v1
+    route_b_v1_df, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, inverted, mlp, frozen_redeem, sep_protected, cfg_b_v1
     )
     route_a_p0_df = apply_surgical_expert_rules(cahe_sep, SURGICAL_P0_RULES, enforce_trap_guard=True)
     route_a_p0_p1_df = apply_surgical_expert_rules(
@@ -439,6 +636,9 @@ def generate_september_candidates(
     )
 
     candidates = {
+        "cahe_causal_v4_selective_ridge_ipo_calR": causal_v4_sel_ridge_df,
+        "cahe_causal_v4_no_ridge_ipo_calR": causal_v4_no_ridge_df,
+        "cahe_causal_v4_calR_only": causal_v4_calr_only_df,
         "cahe_causal_v3_payday1015_no_ridge_ipo": causal_v3_no_ridge_df,
         "cahe_causal_v3_payday1015_selective_ridge_ipo": causal_v3_sel_ridge_df,
         "cahe_causal_ipo_only": causal_ipo_df,
@@ -452,7 +652,6 @@ def generate_september_candidates(
     sha256_map: dict[str, str] = {}
     for name, frame in candidates.items():
         if name == "cahe_causal_ipo_only" and (submission_dir / f"{name}.csv").exists():
-            # Verify existing file is preserved byte-for-byte
             existing_sha = hashlib.sha256((submission_dir / f"{name}.csv").read_bytes()).hexdigest()
             new_payload = frame.loc[:, ["date", "purchase", "redeem"]].to_csv(
                 header=False, index=False, lineterminator="\n"
@@ -497,6 +696,9 @@ def generate_september_candidates(
     pd.DataFrame(comp_rows).to_csv(metrics_dir / "september_comparison.csv", index=False, lineterminator="\n")
 
     causal_only_map = {
+        "cahe_causal_v4_selective_ridge_ipo_calR": causal_v4_sel_ridge_df,
+        "cahe_causal_v4_no_ridge_ipo_calR": causal_v4_no_ridge_df,
+        "cahe_causal_v4_calR_only": causal_v4_calr_only_df,
         "cahe_causal_v3_payday1015_no_ridge_ipo": causal_v3_no_ridge_df,
         "cahe_causal_v3_payday1015_selective_ridge_ipo": causal_v3_sel_ridge_df,
         "cahe_causal_ipo_only": causal_ipo_df,
@@ -506,10 +708,34 @@ def generate_september_candidates(
     drift_df = _build_drift_audit(cahe_sep, causal_only_map)
     drift_df.to_csv(metrics_dir / "september_drift_audit.csv", index=False, lineterminator="\n")
 
+    orthogonality_audits = [
+        _audit_v4_orthogonality(
+            causal_v3_sel_ridge_df,
+            causal_v4_sel_ridge_df,
+            pair_name="v4_selective_ridge_ipo_calR_vs_v3_selective_ridge_ipo",
+        ),
+        _audit_v4_orthogonality(
+            causal_v3_no_ridge_df,
+            causal_v4_no_ridge_df,
+            pair_name="v4_no_ridge_ipo_calR_vs_v3_no_ridge_ipo",
+        ),
+        _audit_v4_orthogonality(
+            cahe_sep,
+            causal_v4_calr_only_df,
+            pair_name="v4_calR_only_vs_cahe_cp_huber_base",
+        ),
+    ]
+
     daily_tbl = pd.DataFrame({
         "date": cahe_sep["date"],
         "cahe_p": cahe_sep["purchase"],
         "cahe_r": cahe_sep["redeem"],
+        "v4_sel_ridge_p": causal_v4_sel_ridge_df["purchase"],
+        "v4_sel_ridge_r": causal_v4_sel_ridge_df["redeem"],
+        "v4_no_ridge_p": causal_v4_no_ridge_df["purchase"],
+        "v4_no_ridge_r": causal_v4_no_ridge_df["redeem"],
+        "v4_calr_only_p": causal_v4_calr_only_df["purchase"],
+        "v4_calr_only_r": causal_v4_calr_only_df["redeem"],
         "v3_no_ridge_p": causal_v3_no_ridge_df["purchase"],
         "v3_no_ridge_r": causal_v3_no_ridge_df["redeem"],
         "v3_sel_ridge_p": causal_v3_sel_ridge_df["purchase"],
@@ -534,6 +760,9 @@ def generate_september_candidates(
         "selected_selective_ridge_alpha": selected_selective_alpha,
         "september_ipo_multiplier": round(sep_ipo_mult, 6),
         "historical_ipo_calibration_records": ipo_records,
+        "september_calendar_redeem_params": sep_cal_params.to_dict() if sep_cal_params else None,
+        "september_calendar_redeem_audit": sep_cal_audit,
+        "v4_orthogonality_audits": orthogonality_audits,
         "v3_no_ridge_iterations": fit_v3_nr.iterations,
         "v3_selective_ridge_iterations": fit_v3_sr.iterations,
         "submissions_sha256": sha256_map,
@@ -549,6 +778,7 @@ def main(
     reference_v105: Path | None = None,
 ) -> dict[str, object]:
     daily = load_daily_series_from_eda(EDA)
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
     mech = pd.read_csv(MECH_DAILY, parse_dates=["report_date"]).rename(columns={"report_date": "date"})
     archive = pd.read_csv(PANEL, parse_dates=["date"])
     raw = pd.read_csv(NEURAL_DAILY, parse_dates=["issue", "date"])
@@ -557,10 +787,10 @@ def main(
     protected_days = cal[PROTECTION].any(axis=1)
 
     selected_alpha, grid_summary = select_selective_ridge_alpha(
-        daily, mech, archive, raw, choices, protected_days
+        daily, full_cal, mech, archive, raw, choices, protected_days
     )
-    folds_df, ablation_df = run_backtest_ablation(
-        daily, mech, archive, raw, choices, protected_days,
+    folds_df, ablation_df, cal_fold_audits = run_backtest_ablation(
+        daily, full_cal, mech, archive, raw, choices, protected_days,
         selected_selective_alpha=selected_alpha,
     )
     metrics_dir.mkdir(parents=True, exist_ok=True)
@@ -569,6 +799,7 @@ def main(
 
     sep_summary = generate_september_candidates(
         daily,
+        full_cal,
         archive,
         raw,
         choices,
@@ -580,6 +811,7 @@ def main(
     summary = {
         "selective_ridge_grid_cv": grid_summary,
         "backtest_ablation": ablation_df.to_dict(orient="records"),
+        "backtest_calendar_redeem_audits": cal_fold_audits,
         **sep_summary,
     }
     (metrics_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

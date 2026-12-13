@@ -1,58 +1,75 @@
-# CAHE-CP-Huber 纯因果特征与模型升级（v1 → v2 → v3）实验报告
+# CAHE-CP-Huber 纯因果特征与模型升级（v1 → v2 → v3 → v4）实验报告
 
-## 1. 背景与 v3 消融动机
+## 1. 背景与演进脉络
 
-在前期实验中，我们定位到两个关键事实：
-1. **v1 (`cahe_causal_upgrade_b.csv`, 线上实测 `157.1092`)** 引入的 `is_payday_spillover_next_mon` 在 9 月 22 日误触发，拖累了整体申购预测；
-2. **v2 (`cahe_causal_v2_huber_ridge_ipo.csv`)** 对整个 25 维 CP-Huber 设计矩阵施加了全局 L2 正则（`alpha = 1.5`），虽然压低了 5 月小样本方差，但在 9 月导致原版节假日/调休/月末申购系数被过度压缩：`09-06`（`-7.12%`）、`09-27`（`-8.46%`）、`09-28`（`+5.40%`）、`09-29`（`-5.91%`）、`09-30`（`-8.81%`），最大非预期漂移高达 **`8.81%`**，抵消了 `09-10/15` 发薪与 `09-24` 因果 IPO 的正向收益。
+1. **v1 (`cahe_causal_upgrade_b.csv`, 线上实测 `157.1092`)**：引入 `is_payday_spillover_next_mon` 在 9 月 22 日误触发，拖累申购预测。
+2. **v2 (`cahe_causal_v2_huber_ridge_ipo.csv`)**：对整个 25 维 CP-Huber 设计矩阵施加全局 L2 正则（`alpha = 1.5`），导致 9 月节假日/调休/月末申购系数被过度压缩（最大非预期漂移 `8.81%`）。
+3. **v3 (`cahe_causal_v3_payday1015_selective_ridge_ipo.csv`, 线上实测 `161.0844`，较原纯因果冠军 `158.6410` 净涨 `+2.4434`)**：取消对原版 24 维基础列的 Ridge 惩罚，仅对新增 `is_payday_10_15_work` 单列施加历史折选优的轻量 L2 收缩（`alpha_sel = 0.5`），叠加因果 CSRC 2014 IPO 单峰赎回校准（`shrink=0.40, cap=1.30`），将 9 月敏感日漂移收口至 **`0.84%`**。
+4. **v4（本轮纯因果升级，正交法定日历 Redeem 校准）**：在**零改动 v3 Purchase 端**、**零覆盖因果 IPO 赎回日**的前提下，为 Redeem 端补齐一个严格 `< cutoff_date` 的纯历史法定日历事件校准模块，覆盖 `holiday_end_weekday`（非周末假期末日）与 `makeup_sunday`（周日调休工作日）。
 
-因此，本轮 **v3 严格 100% 纯因果消融** 的核心目标是：**取消对原版 24 维 CP-Huber 特征的全局 Ridge 惩罚**，把 `is_payday_10_15_work` 与因果 CSRC 2014 IPO 单峰赎回校准（`shrink=0.40, cap=1.30`）的真实收益干净地剥离出来，同时完整保留 `cahe_causal_ipo_only.csv`（SHA-256 `664aebd79549531e...`）逐字节不变作为最简纯因果对照。
+## 2. v4 纯因果日历 Redeem 校准机制（100% 零泄露、严格正交）
 
-## 2. v3 两个纯因果变体设计（零泄露，全部参数严格在 `date <= cutoff` 上拟合）
+核心函数位于 `src/models/cahe_expert_causal.py`：
+- `estimate_causal_calendar_redeem_params(history_df, calendar_df, cutoff_date, ...)`
+- `apply_causal_calendar_redeem_calibration(redeem_pred, target_dates, calendar_df, params, exclude_dates=...)`
 
-赎回端统一复用纯因果 CSRC 2014 IPO 单峰收缩校准（`shrink=0.40, cap=1.30`，截至 `2014-08-31` 自动学得 `20140924 R` 乘数 `1.2283x`，其余 29 天赎回与 `CAHE-CP-Huber` 逐日完全一致），并保留原有 10% 普通日神经融合与保护日规则：
-
-- **变体 A（`causal_v3_payday1015_no_ridge_ipo`）**：在原版无惩罚固定尺度 CP-Huber（`alpha = 0`）基础上，**仅新增 `is_payday_10_15_work` 一个特征**，不加任何 Ridge 惩罚。
-- **变体 B（`causal_v3_payday1015_selective_ridge_ipo`）**：通过 SVD 增广最小二乘实现**选择性 L2 正则化**——对原版全部 24 个基础列保持 **`penalty = 0`**，仅对新增的 `is_payday_10_15_work` 单列施加轻量 L2 收缩。`alpha_sel` 严格在 2014-05..08 历史 4 折上从 `{0.5, 1.5, 3.0}` 中选优（严禁看 9 月）：
-  - `alpha_sel = 0.5`：4 月均分 **`150.52`**、6–8 月均分 **`150.09`**、8 月留出 **`168.79`**、4 月加权 WAPE **`19.12%`**（**四项指标全面最优，自动入选**）
-  - `alpha_sel = 1.5`：4 月均分 `150.12`、6–8 月均分 `149.94`、8 月留出 `168.43`、WAPE `19.22%`
-  - `alpha_sel = 3.0`：4 月均分 `150.02`、6–8 月均分 `149.89`、8 月留出 `168.35`、WAPE `19.25%`
+机制要点：
+1. **严格时间边界**：在任意预测起点 `cutoff_date`（各折为目标月 1 日），仅使用 `date < cutoff_date` 的历史数据；每个历史事件日 `d` 的基准水平 `W_d`（最近 20 个普通工作日赎回中位数）与 `R_d`（最近 8 个普通周末赎回中位数）均严格在 `date < d.replace(day=1)` 上计算。
+2. **无量纲位置估计与小样本收缩**：
+   - 计算历史位置 `pos_d = clip((actual_d - R_d) / (W_d - R_d), 0.0, 1.5)`，取历史同类样本中位数 `pos_hat`；
+   - 基于目标月前最近 20 个普通工作日中位数 `W_t` 与 8 个普通周末中位数 `R_t` 构造目标参考水平 `target_ref = R_t + pos_hat * (W_t - R_t)`；
+   - 按小样本贝叶斯收缩权重 `shrink = n / (n + 3.0)` 与原基线预测融合，并施加单日硬上限（`holiday_end_weekday` 上限 `±8%`，`makeup_sunday` 上限 `±10%`）；无前置样本时自动安全回退为 `0%`。
+3. **严格正交优先级**：对普通工作日、普通周末及 `exclude_dates`（如 `2014-09-24` IPO 日）保持 **`0.00%`** 变动。
 
 ## 3. 4 个月严格按时间滚动回测消融（2014-05 至 2014-08，离线 300 分制硬悬崖代理指标）
+
+### 3.1 全变体汇总（`results/metrics/cahe_expert_causal/feature_ablation.csv`）
 
 | 变体（均为 100% 纯因果） | 4个月均分 | 6–8月均分 | 8月留出代理分 | 4个月加权 WAPE | 8月加权 WAPE | 悬崖零分天数 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `cahe_cp_huber_base`（原纯因果冠军） | 149.81 | 149.69 | 166.98 | 19.37% | 15.27% | 49 |
-| `causal_ipo_only`（最简纯因果对照） | 149.93 | 149.85 | 168.25 | 19.28% | 14.79% | 49 |
-| `route_b_v1_spillover_ipo`（v1，线上 157.1092） | 150.51 | 150.62 | 168.14 | 19.19% | 14.83% | 48 |
-| `huber_ridge_1.5_only`（仅全局 Ridge） | 153.80 | 149.10 | 167.17 | 18.05% | 15.24% | 46 |
-| `huber_ridge_1.5_payday1015` | 153.26 | 150.24 | 167.56 | 18.14% | 15.16% | 46 |
-| `causal_v2_huber_ridge_ipo`（全局 Ridge v2） | 153.37 | 150.39 | 168.83 | 18.05% | 14.68% | 46 |
-| **`causal_v3_payday1015_no_ridge_ipo`（v3-A）** | **150.28** | **150.18** | **169.72 (+2.74)** | 19.25% | **14.70%** | 49 |
-| **`causal_v3_payday1015_selective_ridge_ipo`（v3-B, α=0.5）** | **150.52** | **150.09** | **168.79 (+1.81)** | **19.12%** | **14.71%** | 49 |
+| `causal_ipo_only`（最简纯因果对照，逐字节冻结） | 149.93 | 149.85 | 168.25 | 19.28% | 14.79% | 49 |
+| `causal_v3_payday1015_no_ridge_ipo`（v3-A） | 150.28 | 150.18 | 169.72 | 19.25% | 14.70% | 49 |
+| `causal_v3_payday1015_selective_ridge_ipo`（v3-B, α=0.5） | 150.52 | 150.09 | 168.79 | 19.12% | 14.71% | 49 |
+| **`causal_v4_calR_only`**（仅加纯因果日历 Redeem） | **149.82** | **149.70** | 166.98 | **19.33%** | 15.27% | 49 |
+| **`causal_v4_selective_ridge_ipo_calR`**（v4-B 主候选） | **150.52** | **150.09** | 168.79 | **19.09%** | 14.71% | 49 |
+| **`causal_v4_no_ridge_ipo_calR`**（v4-A） | **150.28** | **150.18** | **169.72** | **19.22%** | **14.70%** | 49 |
 
-## 4. 9 月敏感日漂移审计（对比 `cahe_cp_huber_201409_NO-GO.csv`）
+### 3.2 v4 逐折前置样本与自动修正审计（`results/metrics/cahe_expert_causal/backtest_folds.csv`）
 
-重点核查节假日/调休/月末申购日（`09-06..08`、`09-27..30`）的非预期相对漂移，以及目标信号日（`09-10 P`、`09-15 P`、`09-24 R`）的增益保留情况（完整数据见 `results/metrics/cahe_expert_causal/september_drift_audit.csv`）：
+| 回测折 (`cutoff_date`) | `holiday_end` 前置样本数 | `makeup_sunday` 前置样本数 | 折内触发事件与自动修正 | 相对对应 v3 / base 离线变化 |
+| :--- | :---: | :---: | :--- | :--- |
+| `month_2014-05` (`< 2014-05-01`) | 4 | 3 | `2014-05-04 (makeup_sunday): +10.00%` | 预测 `1.914e8 → 2.105e8`（实值 `4.132e8`），4月 WAPE `-0.034pp` |
+| `month_2014-06` (`< 2014-06-01`) | 4 | 4 | `2014-06-02 (holiday_end_weekday): +0.05%` | 赎回代理 `107.2865 → 107.3039`（综合 `+0.0095`） |
+| `month_2014-07` (`< 2014-07-01`) | 5 | 4 | 无目标月事件（0% 变动） | `0.0000` |
+| `month_2014-08` (`< 2014-08-01`) | 5 | 4 | 无目标月事件（0% 变动） | `0.0000` |
 
-| 候选 CSV | 敏感日最大漂移 (日期) | ≤2% 达标 | `09-06 / 07 / 08` P 漂移 | `09-27 / 28 / 29 / 30` P 漂移 | `09-10` P 增益 | `09-15` P 增益 | `09-24` R 增益 | 非 09-24 赎回变动天数 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cahe_causal_v2_huber_ridge_ipo` | **8.81%** (09-30) | 否 | -7.12% / -2.23% / -0.42% | -8.46% / +5.40% / -5.91% / -8.81% | +10.46% | +12.00% | +22.83% | 0 |
-| `cahe_causal_v3_payday1015_no_ridge_ipo` | **3.19%** (09-07) | 否 | -1.67% / -3.19% / -1.22% | -2.54% / -1.84% / -2.02% / -1.44% | **+9.46%** | **+11.91%** | **+22.83%** | **0** |
-| **`cahe_causal_v3_payday1015_selective_ridge_ipo`** | **0.84%** (09-07) | **是** | **-0.50% / -0.84% / -0.63%** | **-0.44% / +0.01% / -0.64% / -0.47%** | **+2.82%** | **+3.38%** | **+22.83%** | **0** |
-| `cahe_causal_ipo_only`（逐字节冻结） | **0.00%** | **是** | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% / 0.00% | 0.00% | 0.00% | **+22.83%** | **0** |
+## 4. 2014-09 自动校准与严格正交性审计
 
-结论清晰：
-- **去掉全局 Ridge 后，敏感日漂移大幅收敛**：`v3-A (no_ridge)` 将最大漂移从 `8.81%` 压低至 `3.19%`（同时完整保留 `09-10 +9.46%`、`09-15 +11.91%` 与 `09-24 R +22.83%`，并在 8 月留出折取得全场最高 `169.72`）；
-- **`v3-B (selective_ridge, α=0.5)` 完美收口至 `0.84% ≤ 2%`**：全部 7 个敏感日漂移均在 `[-0.84%, +0.01%]` 内（`09-28` 仅 `+0.01%`），同时保留温和干净的 `09-10`（`+2.82%`）、`09-15`（`+3.38%`）申购增益与完整的 `09-24` 因果 IPO 赎回增益（`+22.83%`），且 29 天非 IPO 赎回与 `158.6410` 逐日完全一致。
+截至 `< 2014-09-01`，目标月前置基准为 `W_t = 278,079,012.5`（最近 20 普通工作日中位数）、`R_t = 193,667,876.5`（最近 8 普通周末中位数）：
+
+- **`2014-09-08` (`holiday_end_weekday`，中秋假期末日周一)**：
+  - 前置历史样本（5 个）：`2013-10-07`、`2014-01-01`、`2014-02-06`、`2014-04-07`、`2014-06-02`
+  - 估计位置 `pos_hat = 0.1320` → `target_ref = 204,894,328`，原基线 `166,407,385`（`raw_ratio = 1.2313`），收缩权重 `5 / 8 = 0.625` → 收缩后 `+14.46%`，触发 `±8%` 硬上限，最终调整 **`+8.00%`**（`166,407,385 → 179,719,976`）。
+- **`2014-09-28` (`makeup_sunday`，国庆调休周日)**：
+  - 前置历史样本（4 个）：`2013-09-22`、`2013-09-29`、`2014-01-26`、`2014-05-04`
+  - 估计位置 `pos_hat = 1.5000` → `target_ref = 320,213,659`，原基线 `379,601,264`（`raw_ratio = 0.8436`），收缩权重 `4 / 7 = 0.5714` → 收缩后 **`-8.94%`**（位于 `±10%` 上限内），最终调整 **`-8.94%`**（`379,601,264 → 345,665,490`）。
+
+**正交性核验（对比 `v3`）**：
+- `v4_selective_ridge_ipo_calR` vs `v3_selective_ridge_ipo`：Purchase 30 天最大绝对差异 **`0.00%`**（0 天变动）；Redeem 除 `09-08`、`09-28` 外的其余 28 天（含 `09-24` IPO 日）最大绝对差异 **`0.00%`**（0 天变动）。
+- `v4_no_ridge_ipo_calR` vs `v3_no_ridge_ipo`：Purchase 30 天最大绝对差异 **`0.00%`**（0 天变动）；Redeem 其余 28 天最大绝对差异 **`0.00%`**（0 天变动）。
+- `cahe_causal_ipo_only.csv` 保持逐字节冻结（SHA-256 `664aebd79549531e...`）。
 
 ## 5. 交付 CSV 清单与复现命令
 
-- `results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_selective_ridge_ipo.csv`（**100% 纯因果，敏感日漂移 ≤0.84%**）
-- `results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_no_ridge_ipo.csv`（**100% 纯因果，8 月留出最高 169.72，保留完整发薪增益**）
-- `results/submissions/cahe_expert_causal/cahe_causal_ipo_only.csv`（**最简纯因果对照，逐字节未变**）
+- `results/submissions/cahe_expert_causal/cahe_causal_v4_selective_ridge_ipo_calR.csv`（**v4 纯因果主候选**）
+- `results/submissions/cahe_expert_causal/cahe_causal_v4_no_ridge_ipo_calR.csv`（**v4 无正则申购 + IPO + 日历赎回**）
+- `results/submissions/cahe_expert_causal/cahe_causal_v4_calR_only.csv`（**v4 单模块日历赎回对照**）
+- `results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_selective_ridge_ipo.csv`（**v3 已验证线上 161.0844**）
+- `results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_no_ridge_ipo.csv`
+- `results/submissions/cahe_expert_causal/cahe_causal_ipo_only.csv`（**逐字节冻结**）
 
 ```bash
 python3 -m experiments.cahe_expert_causal
-python3 -m pytest -v tests/test_cahe_expert_causal.py tests/test_cahe_purchase_huber.py tests/test_evaluation.py tests/test_calendar.py
+python3 -m pytest -q tests/test_cahe_expert_causal.py
 ```

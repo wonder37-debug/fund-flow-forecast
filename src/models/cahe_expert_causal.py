@@ -1,6 +1,12 @@
-"""Causal feature/model upgrades (Route B v1/v2/v3) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
+"""Causal feature/model upgrades (Route B v1/v2/v3/v4) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
 
 This module builds strictly on top of the verified CAHE-CP-Huber champion (158.6410):
+- Route B v4 (Pure Causal, Orthogonal Calendar Redeem Calibration):
+  Preserves v3 Purchase (`selective_ridge` / `no_ridge`) and causal IPO Redeem (100% untouched),
+  and adds a strictly orthogonal, pure-historical statutory calendar Redeem calibrator covering
+  `holiday_end_weekday` (non-weekend final day of a statutory holiday) and `makeup_sunday`
+  (Sunday statutory makeup workday), with strict `< cutoff_date` estimation, Empirical-Bayes
+  small-sample shrinkage, and explicit per-day adjustment hard caps.
 - Route B v3 (Pure Causal, Zero-Drift Isolations):
   1. `causal_v3_payday1015_no_ridge_ipo`: Unpenalized fixed-scale CP-Huber (`alpha=0`)
      with ONLY `is_payday_10_15_work` added + causal CSRC 2014 IPO redeem calibration.
@@ -39,6 +45,7 @@ from src.models.chuanyu_reconstructed import P_COL, R_COL, prepare_chuanyu_windo
 PAYDAY_DOMS: frozenset[int] = frozenset({10, 15, 20, 25})
 CORE_PAYDAY_DOMS: frozenset[int] = frozenset({10, 15})
 SELECTIVE_RIDGE_GRID: tuple[float, ...] = (0.5, 1.5, 3.0)
+CALENDAR_REDEEM_EVENT_TYPES: tuple[str, ...] = ("holiday_end_weekday", "makeup_sunday")
 
 # Ex-ante announced 2014 CSRC IPO batch primary redemption peak dates (one main wave peak
 # per batch: Batch 1a/1b in June, Batch 2 in July, Batch 3 in August, Batch 4 in September).
@@ -79,6 +86,39 @@ class CaheCausalUpgradeConfig:
     ipo_cap: float = 1.30
     ipo_trailing_weeks: int = 4
     ipo_peak_dates: tuple[pd.Timestamp, ...] = CSRC_2014_IPO_SINGLE_PEAK_DATES
+    use_causal_calendar_redeem: bool = False
+    calendar_redeem_workday_window: int = 20
+    calendar_redeem_weekend_window: int = 8
+    calendar_redeem_pos_clip: tuple[float, float] = (0.0, 1.5)
+    calendar_redeem_shrink_k: float = 3.0
+    calendar_redeem_holiday_end_cap: float = 0.08
+    calendar_redeem_makeup_sunday_cap: float = 0.10
+
+
+@dataclass(frozen=True)
+class CausalCalendarRedeemParams:
+    """Strictly causal historical parameters for statutory calendar Redeem calibration."""
+
+    cutoff_date: str
+    workday_window: int
+    weekend_window: int
+    pos_clip: tuple[float, float]
+    shrink_k: float
+    target_workday_median: float | None
+    target_weekend_median: float | None
+    event_stats: dict[str, dict[str, object]]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "cutoff_date": self.cutoff_date,
+            "workday_window": self.workday_window,
+            "weekend_window": self.weekend_window,
+            "pos_clip": list(self.pos_clip),
+            "shrink_k": self.shrink_k,
+            "target_workday_median": self.target_workday_median,
+            "target_weekend_median": self.target_weekend_median,
+            "event_stats": self.event_stats,
+        }
 
 
 @dataclass(frozen=True)
@@ -528,6 +568,279 @@ def apply_causal_ipo_redeem_calibration(
             if pd.Timestamp(ts) in peak_set:
                 out.loc[ts] = out.loc[ts] * multiplier
     return out, multiplier, records
+
+
+def _classify_calendar_redeem_events(calendar_df: pd.DataFrame) -> pd.DataFrame:
+    """Classify statutory calendar dates into orthogonal redeem event flags and baseline buckets."""
+    cal = calendar_df.copy()
+    if "report_date" in cal.columns:
+        cal["report_date"] = pd.to_datetime(cal["report_date"])
+        cal = cal.set_index("report_date")
+    else:
+        cal.index = pd.to_datetime(cal.index)
+    cal = cal.sort_index()
+
+    is_holiday = cal["is_holiday"].astype(bool)
+    is_makeup = cal["is_makeup_workday"].astype(bool)
+    is_workday = cal["is_workday"].astype(bool)
+    is_regular_weekend = cal["is_regular_weekend"].astype(bool)
+    weekday = cal["weekday"].astype(int) if "weekday" in cal.columns else pd.Series(cal.index.dayofweek, index=cal.index)
+
+    idx_series = cal.index.to_series()
+    next_is_consecutive = (idx_series.shift(-1) - idx_series) == pd.Timedelta(days=1)
+    next_is_holiday = is_holiday.shift(-1, fill_value=False) & next_is_consecutive
+
+    return pd.DataFrame(
+        {
+            "holiday_end_weekday": is_holiday & (~next_is_holiday) & (weekday < 5),
+            "makeup_sunday": is_makeup & (weekday == 6),
+            "is_ordinary_workday": is_workday & (~is_makeup) & (~is_holiday),
+            "is_ordinary_weekend": is_regular_weekend,
+        },
+        index=cal.index,
+    )
+
+
+def _rolling_ordinary_medians(
+    series: pd.Series,
+    flags: pd.DataFrame,
+    *,
+    workday_window: int,
+    weekend_window: int,
+) -> tuple[float | None, float | None]:
+    """Compute trailing ordinary workday (W) and ordinary weekend (R) medians."""
+    if series.empty:
+        return None, None
+    aligned = flags.reindex(series.index)
+    valid = series.astype(float)
+    valid = valid[np.isfinite(valid) & (valid > 0)]
+    if valid.empty:
+        return None, None
+
+    w_mask = aligned.loc[valid.index, "is_ordinary_workday"].fillna(False).astype(bool)
+    r_mask = aligned.loc[valid.index, "is_ordinary_weekend"].fillna(False).astype(bool)
+    w_tail = valid[w_mask].tail(workday_window)
+    r_tail = valid[r_mask].tail(weekend_window)
+    w_med = float(w_tail.median()) if len(w_tail) >= 5 else None
+    r_med = float(r_tail.median()) if len(r_tail) >= 2 else None
+    return w_med, r_med
+
+
+def estimate_causal_calendar_redeem_params(
+    history_df: pd.DataFrame,
+    calendar_df: pd.DataFrame,
+    cutoff_date: pd.Timestamp | str,
+    *,
+    workday_window: int = 20,
+    weekend_window: int = 8,
+    pos_clip: tuple[float, float] = (0.0, 1.5),
+    shrink_k: float = 3.0,
+    holiday_end_cap: float = 0.08,
+    makeup_sunday_cap: float = 0.10,
+    redeem_col: str = R_COL,
+) -> CausalCalendarRedeemParams:
+    """Estimate strictly causal dimensionless position parameters for statutory calendar Redeem events.
+
+    Hard causality contract:
+    - Uses ONLY historical observations with `date < cutoff_date` (strict inequality).
+    - For every historical event date `d < cutoff_date`, baseline medians `W_d` (trailing 20
+      ordinary workdays) and `R_d` (trailing 8 ordinary weekends) are computed strictly from
+      `date < d.replace(day=1)`.
+    """
+    cutoff_ts = pd.Timestamp(cutoff_date)
+    if pd.isna(cutoff_ts):
+        raise ValueError("cutoff_date must be a valid timestamp")
+    if workday_window < 5 or weekend_window < 2 or shrink_k < 0:
+        raise ValueError("Invalid window or shrinkage parameters")
+    if pos_clip[0] > pos_clip[1] or holiday_end_cap < 0 or makeup_sunday_cap < 0:
+        raise ValueError("Invalid clipping or cap bounds")
+
+    hist = history_df.copy()
+    hist.index = pd.to_datetime(hist.index)
+    hist = hist.sort_index()
+    hist = hist.loc[hist.index < cutoff_ts]
+
+    flags = _classify_calendar_redeem_events(calendar_df)
+    hist_series = hist[redeem_col].astype(float) if redeem_col in hist.columns else pd.Series(dtype=float)
+
+    w_target, r_target = _rolling_ordinary_medians(
+        hist_series, flags, workday_window=workday_window, weekend_window=weekend_window
+    )
+
+    caps = {
+        "holiday_end_weekday": float(holiday_end_cap),
+        "makeup_sunday": float(makeup_sunday_cap),
+    }
+    event_stats: dict[str, dict[str, object]] = {}
+
+    for ev in CALENDAR_REDEEM_EVENT_TYPES:
+        samples: list[dict[str, float | str]] = []
+        if not hist_series.empty:
+            ev_mask = flags.reindex(hist_series.index)[ev].fillna(False).astype(bool)
+            for ev_date in hist_series.index[ev_mask]:
+                month_start = ev_date.replace(day=1)
+                prior_series = hist_series.loc[hist_series.index < month_start]
+                w_d, r_d = _rolling_ordinary_medians(
+                    prior_series, flags, workday_window=workday_window, weekend_window=weekend_window
+                )
+                actual_d = float(hist_series.loc[ev_date])
+                if (
+                    w_d is None
+                    or r_d is None
+                    or not np.isfinite(actual_d)
+                    or actual_d <= 0.0
+                    or w_d <= r_d
+                ):
+                    continue
+                raw_pos = (actual_d - r_d) / (w_d - r_d)
+                clipped_pos = float(np.clip(raw_pos, pos_clip[0], pos_clip[1]))
+                samples.append({
+                    "date": ev_date.strftime("%Y-%m-%d"),
+                    "event_type": ev,
+                    "W_d": float(w_d),
+                    "R_d": float(r_d),
+                    "actual_d": float(actual_d),
+                    "raw_pos": float(raw_pos),
+                    "clipped_pos": clipped_pos,
+                })
+
+        n = len(samples)
+        if n > 0 and w_target is not None and r_target is not None and w_target > r_target:
+            pos_hat = float(np.median([float(s["clipped_pos"]) for s in samples]))
+            shrink_weight = float(n / (n + shrink_k)) if (n + shrink_k) > 0 else 1.0
+            target_ref = float(r_target + pos_hat * (w_target - r_target))
+        else:
+            pos_hat = None
+            shrink_weight = 0.0
+            target_ref = None
+
+        event_stats[ev] = {
+            "n_samples": n,
+            "pos_hat": pos_hat,
+            "shrink_weight": shrink_weight,
+            "target_ref": target_ref,
+            "cap": caps[ev],
+            "sample_dates": [str(s["date"]) for s in samples],
+            "samples": samples,
+        }
+
+    return CausalCalendarRedeemParams(
+        cutoff_date=cutoff_ts.strftime("%Y-%m-%d"),
+        workday_window=workday_window,
+        weekend_window=weekend_window,
+        pos_clip=(float(pos_clip[0]), float(pos_clip[1])),
+        shrink_k=float(shrink_k),
+        target_workday_median=w_target,
+        target_weekend_median=r_target,
+        event_stats=event_stats,
+    )
+
+
+def apply_causal_calendar_redeem_calibration(
+    redeem_pred: pd.Series | np.ndarray,
+    target_dates: pd.DatetimeIndex | Iterable[pd.Timestamp | str],
+    calendar_df: pd.DataFrame,
+    params: CausalCalendarRedeemParams,
+    *,
+    exclude_dates: Iterable[pd.Timestamp | str] | None = None,
+) -> tuple[pd.Series, list[dict[str, object]]]:
+    """Apply strictly causal statutory calendar Redeem calibration orthogonally to target dates.
+
+    - Leaves ordinary workdays, ordinary weekends, and any `exclude_dates` (e.g. IPO peak dates)
+      100% untouched (0.00% change).
+    - Falls back safely to 0.00% adjustment whenever an event type has zero prior samples.
+    - Enforces hard per-event amplitude caps and non-negativity.
+    """
+    dates = pd.DatetimeIndex(pd.to_datetime(list(target_dates)))
+    if isinstance(redeem_pred, pd.Series):
+        out = redeem_pred.reindex(dates).astype(float).copy()
+    else:
+        arr = np.asarray(redeem_pred, dtype=float)
+        if len(arr) != len(dates):
+            raise ValueError("redeem_pred and target_dates must have equal length")
+        out = pd.Series(arr, index=dates, dtype=float)
+
+    excluded = {pd.Timestamp(d) for d in exclude_dates} if exclude_dates is not None else set()
+    flags = _classify_calendar_redeem_events(calendar_df).reindex(dates).fillna(False)
+    audit_records: list[dict[str, object]] = []
+
+    for ts in dates:
+        matched_event: str | None = None
+        for ev in CALENDAR_REDEEM_EVENT_TYPES:
+            if bool(flags.loc[ts, ev]):
+                matched_event = ev
+                break
+        if matched_event is None:
+            continue
+
+        base_val = float(out.loc[ts])
+        stats = params.event_stats.get(matched_event, {})
+        n_samples = int(stats.get("n_samples", 0))
+        sample_dates = list(stats.get("sample_dates", []))
+        cap = float(stats.get("cap", 0.0))
+
+        if ts in excluded:
+            audit_records.append({
+                "date": ts.strftime("%Y-%m-%d"),
+                "event_type": matched_event,
+                "status": "skipped_excluded",
+                "base_redeem": base_val,
+                "calibrated_redeem": base_val,
+                "applied_delta_pct": 0.0,
+                "multiplier": 1.0,
+                "n_samples": n_samples,
+                "sample_dates": sample_dates,
+            })
+            continue
+
+        target_ref = stats.get("target_ref")
+        shrink_weight = float(stats.get("shrink_weight", 0.0))
+        if (
+            target_ref is None
+            or shrink_weight <= 0.0
+            or not np.isfinite(float(target_ref))
+            or not np.isfinite(base_val)
+            or base_val <= 0.0
+        ):
+            audit_records.append({
+                "date": ts.strftime("%Y-%m-%d"),
+                "event_type": matched_event,
+                "status": "fallback_zero_prior_samples" if n_samples == 0 else "fallback_invalid_baseline",
+                "base_redeem": base_val,
+                "calibrated_redeem": base_val,
+                "applied_delta_pct": 0.0,
+                "multiplier": 1.0,
+                "n_samples": n_samples,
+                "sample_dates": sample_dates,
+            })
+            continue
+
+        target_ref_f = float(target_ref)
+        raw_ratio = target_ref_f / base_val
+        shrunk_delta = shrink_weight * (raw_ratio - 1.0)
+        applied_delta = float(np.clip(shrunk_delta, -cap, cap))
+        multiplier = 1.0 + applied_delta
+        calibrated_val = max(0.0, base_val * multiplier)
+        out.loc[ts] = calibrated_val
+
+        audit_records.append({
+            "date": ts.strftime("%Y-%m-%d"),
+            "event_type": matched_event,
+            "status": "applied",
+            "base_redeem": base_val,
+            "target_ref": target_ref_f,
+            "raw_ratio": float(raw_ratio),
+            "shrink_weight": shrink_weight,
+            "shrunk_delta_pct": float(shrunk_delta * 100.0),
+            "cap_pct": float(cap * 100.0),
+            "applied_delta_pct": float(applied_delta * 100.0),
+            "multiplier": float(multiplier),
+            "calibrated_redeem": float(calibrated_val),
+            "n_samples": n_samples,
+            "sample_dates": sample_dates,
+        })
+
+    return out, audit_records
 
 
 def apply_surgical_expert_rules(
