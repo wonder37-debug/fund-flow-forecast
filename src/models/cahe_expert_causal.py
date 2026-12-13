@@ -1,21 +1,18 @@
-"""Causal feature/model upgrades (Route B & v2) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
+"""Causal feature/model upgrades (Route B v1/v2/v3) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
 
 This module builds strictly on top of the verified CAHE-CP-Huber champion (158.6410):
-- Route B v2 (Pure Causal, Generalizable — Recommended):
-  1. Replaces unregularized Huber IRLS with L2-regularized `Huber-Ridge IRLS` (`alpha=1.5`
-     on standardized predictors, intercept unpenalized), eliminating collinearity blow-up
-     among holiday-distance and weekday one-hot features.
-  2. Adds `is_payday_10_15_work` (10th and 15th landing on a workday) to the purchase
-     design, capturing mid-month payroll inflows without weekend-spillover misfires.
-  3. Applies an Empirical-Bayes shrunk single-peak IPO Redeem calibrator learned strictly
-     from historical ex-ante CSRC 2014 IPO batch peak dates (`date <= cutoff`) relative to
-     trailing non-IPO same-weekday medians.
+- Route B v3 (Pure Causal, Zero-Drift Isolations):
+  1. `causal_v3_payday1015_no_ridge_ipo`: Unpenalized fixed-scale CP-Huber (`alpha=0`)
+     with ONLY `is_payday_10_15_work` added + causal CSRC 2014 IPO redeem calibration.
+  2. `causal_v3_payday1015_selective_ridge_ipo`: Keeps `penalty=0` on ALL 24 base CP-Huber
+     columns and applies lightweight L2 shrinkage ONLY to the newly added `is_payday_10_15_work`
+     column (selected strictly on 2014-05..08 folds from `{0.5, 1.5, 3.0}`) + causal IPO redeem.
+- Route B v2 (Pure Causal, Global Huber-Ridge):
+  Global L2-regularized `Huber-Ridge IRLS` (`alpha=1.5`) + `is_payday_10_15_work` + causal IPO.
 - Route B v1 (Legacy Ablation):
-  Adds `is_payday_spillover_next_mon` (unregularized Huber) + causal IPO calibrator.
-- Route A (Targeted, Trap-Free Surgical Expert Adjustments):
-  Applies bounded, manual post-processing adjustments on high-confidence blind spots while
-  strictly protecting proven leaderboard traps (`20140928 R`, `20140927 R`, `20140906/07 P`,
-  `20140920 P/R`, and `20140916..18` conservation reservoir).
+  `is_payday_spillover_next_mon` (unregularized Huber) + causal IPO calibrator.
+- Route A (Manual Surgical Post-Processing):
+  Bounded manual adjustments with `PROTECTED_TRAP_CELLS` guardrails.
 """
 
 from __future__ import annotations
@@ -41,6 +38,7 @@ from src.models.chuanyu_reconstructed import P_COL, R_COL, prepare_chuanyu_windo
 
 PAYDAY_DOMS: frozenset[int] = frozenset({10, 15, 20, 25})
 CORE_PAYDAY_DOMS: frozenset[int] = frozenset({10, 15})
+SELECTIVE_RIDGE_GRID: tuple[float, ...] = (0.5, 1.5, 3.0)
 
 # Ex-ante announced 2014 CSRC IPO batch primary redemption peak dates (one main wave peak
 # per batch: Batch 1a/1b in June, Batch 2 in July, Batch 3 in August, Batch 4 in September).
@@ -52,7 +50,7 @@ CSRC_2014_IPO_SINGLE_PEAK_DATES: tuple[pd.Timestamp, ...] = (
     pd.Timestamp("2014-09-24"),
 )
 
-# Proven leaderboard traps from 49-anchor verification and v105 decomposition:
+# Proven leaderboard traps from verified anchor history and v105 decomposition:
 # Route A surgical rules must NEVER cut 09-28 R, 09-27 R, 09-06/07 P, or distort 09-20 P/R.
 PROTECTED_TRAP_CELLS: frozenset[tuple[int, str]] = frozenset({
     (20140928, "redeem"),
@@ -74,7 +72,8 @@ class CaheCausalUpgradeConfig:
 
     use_payday_spillover_next_mon: bool = False
     use_payday_10_15_work: bool = True
-    ridge_alpha: float = 1.5
+    ridge_alpha: float = 0.0
+    selective_ridge_alpha: float = 0.0
     use_causal_ipo_redeem: bool = True
     ipo_shrink: float = 0.40
     ipo_cap: float = 1.30
@@ -213,7 +212,6 @@ def fit_huber_ridge(
     p = xs.shape[1]
     eye = np.eye(p, dtype=float)
 
-    # Initial Ridge solution for robust MAD residual scale
     y_mean0 = float(y.mean())
     coef_s = np.linalg.solve(xs.T @ xs + alpha * eye, xs.T @ (y - y_mean0))
     raw_coef = coef_s / sd_safe
@@ -280,6 +278,131 @@ def fit_huber_ridge(
     )
 
 
+def fit_huber_selective_ridge(
+    x: np.ndarray,
+    y: np.ndarray,
+    *,
+    penalty_weights: np.ndarray,
+    max_iterations: int = MAX_ITERATIONS,
+) -> HuberFit:
+    """Fit fixed-scale Huber IRLS with L2 penalties applied selectively to specified columns.
+
+    Uses SVD-backed augmented least squares (`np.linalg.lstsq`) so unpenalized rank-deficient
+    base blocks (e.g., 7 weekday one-hots + intercept) retain exact minimum-norm solutions
+    identical to unpenalized `fit_huber`, while penalized columns receive standardized L2 shrinkage.
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    pen = np.asarray(penalty_weights, dtype=float)
+    if (
+        x.ndim != 2
+        or not len(x)
+        or y.shape != (len(x),)
+        or pen.shape != (x.shape[1],)
+        or (pen < 0).any()
+        or max_iterations < 1
+    ):
+        raise ValueError("Selective Huber-Ridge requires aligned arrays and nonnegative penalty_weights")
+    if np.all(pen == 0.0):
+        ols = LinearRegression().fit(x, y)
+        return fit_huber(x, y, ols, max_iterations=max_iterations)
+
+    fit = HuberFit(*x.shape)
+    if not np.isfinite(x).all() or not np.isfinite(y).all() or not np.isfinite(pen).all():
+        return fit
+
+    rcond = max(x.shape) * np.finfo(x.dtype).eps
+    sd = x.std(axis=0)
+    sd_safe = np.where(sd > 1e-12, sd, 1.0)
+    pen_rows = []
+    for j, alpha_j in enumerate(pen):
+        if alpha_j > 0.0:
+            row = np.zeros(x.shape[1], dtype=float)
+            row[j] = np.sqrt(alpha_j) / sd_safe[j]
+            pen_rows.append(row)
+    pen_mat = np.vstack(pen_rows)
+    pen_y = np.zeros(len(pen_rows), dtype=float)
+
+    xm0 = x.mean(axis=0)
+    ym0 = float(y.mean())
+    coef, _, rank0, _ = np.linalg.lstsq(
+        np.vstack([x - xm0, pen_mat]),
+        np.concatenate([y - ym0, pen_y]),
+        rcond=rcond,
+    )
+    intercept = ym0 - float(xm0 @ coef)
+    previous = x @ coef + intercept
+    residual = y - previous
+    scale = float(MAD_FACTOR * np.median(np.abs(residual - np.median(residual))))
+    resolution = rcond * float(np.max(np.abs(y)))
+    if not np.isfinite(scale) or scale <= resolution:
+        return HuberFit(
+            *x.shape,
+            ols_rank=int(rank0),
+            rank=int(rank0),
+            scale=scale,
+            iterations=0,
+            status="perfect_fit" if np.max(np.abs(residual)) <= resolution else "degenerate_scale",
+            coef=coef,
+            intercept=intercept,
+            weights=np.ones(len(x)),
+        )
+
+    threshold = HUBER_K * scale
+    weights = np.ones(len(x), dtype=float)
+    rank = int(rank0)
+    for iteration in range(1, max_iterations + 1):
+        mag = np.abs(residual)
+        weights = np.ones_like(mag)
+        np.divide(threshold, mag, out=weights, where=mag > threshold)
+        xm = np.average(x, axis=0, weights=weights)
+        ym = float(np.average(y, weights=weights))
+        roots = np.sqrt(weights)
+        design = np.vstack([(x - xm) * roots[:, None], pen_mat])
+        target = np.concatenate([(y - ym) * roots, pen_y])
+        coef, _, rank, _ = np.linalg.lstsq(design, target, rcond=rcond)
+        intercept = ym - float(xm @ coef)
+        fitted = x @ coef + intercept
+        residual = y - fitted
+        if not np.isfinite(residual).all():
+            return HuberFit(
+                *x.shape,
+                ols_rank=int(rank0),
+                rank=int(rank),
+                scale=scale,
+                iterations=iteration,
+                status="nonfinite_residual",
+            )
+        if float(np.max(np.abs(fitted - previous))) <= FIT_TOLERANCE * scale:
+            mag_final = np.abs(residual)
+            w_final = np.ones_like(mag_final)
+            np.divide(threshold, mag_final, out=w_final, where=mag_final > threshold)
+            return HuberFit(
+                *x.shape,
+                ols_rank=int(rank0),
+                rank=int(rank),
+                scale=scale,
+                iterations=iteration,
+                status="converged",
+                coef=coef,
+                intercept=intercept,
+                weights=w_final,
+            )
+        previous = fitted
+
+    return HuberFit(
+        *x.shape,
+        ols_rank=int(rank0),
+        rank=int(rank),
+        scale=scale,
+        iterations=max_iterations,
+        status="max_iterations",
+        coef=coef,
+        intercept=intercept,
+        weights=weights,
+    )
+
+
 def predict_causal_purchase_huber(
     daily: pd.DataFrame,
     *,
@@ -287,7 +410,7 @@ def predict_causal_purchase_huber(
     pred_dates: pd.DatetimeIndex,
     config: CaheCausalUpgradeConfig = CaheCausalUpgradeConfig(),
 ) -> tuple[pd.DataFrame, HuberFit]:
-    """Fit CAHE CP-Huber (or Huber-Ridge) with optional causal payday features strictly on <= cutoff."""
+    """Fit CAHE CP-Huber (unpenalized, global Ridge, or selective Ridge) strictly on <= cutoff."""
     dates = pd.DatetimeIndex(pred_dates)
     cutoff = pd.Timestamp(cutoff)
     if (
@@ -299,6 +422,8 @@ def predict_causal_purchase_huber(
         or (dates <= cutoff).any()
     ):
         raise ValueError("Forecast dates must be unique, ordered, and strictly after cutoff")
+    if config.ridge_alpha > 0.0 and config.selective_ridge_alpha > 0.0:
+        raise ValueError("Set either ridge_alpha or selective_ridge_alpha, not both")
 
     history = daily.loc[:cutoff]
     train, test = prepare_chuanyu_window(history, cutoff=cutoff, pred_dates=dates, config=CONFIG)
@@ -327,7 +452,15 @@ def predict_causal_purchase_huber(
 
     ols = LinearRegression().fit(x, y)
     pair["cp_ols"] = ols.predict(future)
-    fit = fit_huber_ridge(x, y, alpha=config.ridge_alpha)
+
+    if config.selective_ridge_alpha > 0.0:
+        pen = np.zeros(x.shape[1], dtype=float)
+        if extra_cols:
+            pen[len(base_cols) :] = config.selective_ridge_alpha
+        fit = fit_huber_selective_ridge(x, y, penalty_weights=pen)
+    else:
+        fit = fit_huber_ridge(x, y, alpha=config.ridge_alpha)
+
     prediction = fit.predict(future)
     if fit.coef is not None and np.isfinite(prediction).all():
         pair["cp_huber"] = prediction

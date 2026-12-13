@@ -1,13 +1,15 @@
-"""Unit tests for CAHE pure-causal v2 (Huber-Ridge + payday_10_15 + IPO) and Route A rules."""
+"""Unit tests for CAHE pure-causal v3 (no-ridge & selective-ridge), v2, IPO-only, and Route A."""
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from experiments.cahe_expert_causal import FROZEN_IPO_ONLY_SHA256
 from experiments.cahe_purchase_huber import EDA, load_daily_series_from_eda
 from experiments.verify_cahe import DATES
 from experiments.verify_cahe_purchase_huber import SCORED as CAHE_SEP_CSV
@@ -22,6 +24,7 @@ from src.models.cahe_expert_causal import (
     apply_surgical_expert_rules,
     build_causal_payday_features,
     fit_huber_ridge,
+    fit_huber_selective_ridge,
     predict_causal_purchase_huber,
 )
 from src.models.chuanyu_reconstructed import P_COL, R_COL
@@ -35,7 +38,6 @@ def test_payday_features_fire_on_expected_dates():
         assert expected in fired_spill
 
     fired_core = set(feats.index[feats["is_payday_10_15_work"] == 1.0].strftime("%Y-%m-%d"))
-    # Sep 10 (Wed) and Sep 15 (Mon) are workdays; Aug 10 (Sun) and Jun 15 (Sun) are weekends
     assert "2014-09-10" in fired_core
     assert "2014-09-15" in fired_core
     assert "2014-08-10" not in fired_core
@@ -43,45 +45,73 @@ def test_payday_features_fire_on_expected_dates():
     assert "2014-09-22" not in fired_core
 
 
-def test_huber_ridge_handles_collinear_design_and_outliers():
+def test_huber_ridge_and_selective_ridge_handle_collinear_design_and_outliers():
     rng = np.random.default_rng(42)
     x1 = rng.normal(size=80)
     x = np.column_stack([x1, x1 * 2.0, rng.normal(size=80)])
     y = 3.0 * x1 + 5.0 + rng.normal(scale=0.1, size=80)
     y[0] += 50.0  # outlier
-    fit = fit_huber_ridge(x, y, alpha=1.5)
-    assert fit.converged
-    assert np.isfinite(fit.coef).all()
-    assert fit.weights[0] < 0.1
+
+    fit_global = fit_huber_ridge(x, y, alpha=1.5)
+    assert fit_global.converged
+    assert np.isfinite(fit_global.coef).all()
+    assert fit_global.weights[0] < 0.1
+
+    fit_sel = fit_huber_selective_ridge(x, y, penalty_weights=np.array([0.0, 0.0, 0.5]))
+    assert fit_sel.converged
+    assert np.isfinite(fit_sel.coef).all()
+    assert fit_sel.weights[0] < 0.1
 
 
-def test_causal_v2_strict_causality_no_future_leakage():
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=1.5,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=True,
+        ),
+        CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=True,
+        ),
+        CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.5,
+            use_causal_ipo_redeem=True,
+        ),
+    ],
+    ids=["v2_global_ridge", "v3_no_ridge", "v3_selective_ridge"],
+)
+def test_causal_variants_strict_causality_and_determinism(cfg: CaheCausalUpgradeConfig):
     daily = load_daily_series_from_eda(EDA)
     cutoff = pd.Timestamp("2014-07-31")
     pred_dates = pd.date_range("2014-08-01", "2014-08-31", freq="D")
-    cfg = CaheCausalUpgradeConfig(
-        use_payday_spillover_next_mon=False,
-        use_payday_10_15_work=True,
-        ridge_alpha=1.5,
-        use_causal_ipo_redeem=True,
-    )
 
-    pair_clean, fit_clean = predict_causal_purchase_huber(
-        daily, cutoff=cutoff, pred_dates=pred_dates, config=cfg
-    )
+    pair_a, fit_a = predict_causal_purchase_huber(daily, cutoff=cutoff, pred_dates=pred_dates, config=cfg)
+    pair_b, fit_b = predict_causal_purchase_huber(daily, cutoff=cutoff, pred_dates=pred_dates, config=cfg)
+    assert fit_a.status == "converged"
+    assert fit_b.status == "converged"
+    np.testing.assert_allclose(pair_a["cp_huber"], pair_b["cp_huber"], rtol=0, atol=0)
+
+    # Perturb post-cutoff targets aggressively: output must remain bit-identical
     corrupted = daily.copy()
     corrupted.loc[corrupted.index > cutoff, [P_COL, R_COL]] *= 99.0
     pair_corrupt, fit_corrupt = predict_causal_purchase_huber(
         corrupted, cutoff=cutoff, pred_dates=pred_dates, config=cfg
     )
-    assert fit_clean.status == "converged"
     assert fit_corrupt.status == "converged"
-    np.testing.assert_allclose(pair_clean["cp_huber"], pair_corrupt["cp_huber"], rtol=0, atol=0)
+    np.testing.assert_allclose(pair_a["cp_huber"], pair_corrupt["cp_huber"], rtol=0, atol=0)
 
     base_r = pd.Series(300_000_000.0, index=pred_dates)
-    cal_clean, mult_clean, _ = apply_causal_ipo_redeem_calibration(
-        base_r, daily, cutoff=cutoff, config=cfg
-    )
+    cal_clean, mult_clean, _ = apply_causal_ipo_redeem_calibration(base_r, daily, cutoff=cutoff, config=cfg)
     cal_corrupt, mult_corrupt, _ = apply_causal_ipo_redeem_calibration(
         base_r, corrupted, cutoff=cutoff, config=cfg
     )
@@ -105,6 +135,32 @@ def test_hybrid_rules_do_not_double_count_ipo_peak():
         assert (rule.date, rule.target) not in PROTECTED_TRAP_CELLS
 
 
+def test_v3_redeem_exact_match_on_29_non_ipo_days_and_frozen_ipo_only_sha():
+    sub_dir = Path("results/submissions/cahe_expert_causal")
+    # 1. Verify cahe_causal_ipo_only.csv is preserved byte-for-byte
+    ipo_only_path = sub_dir / "cahe_causal_ipo_only.csv"
+    assert hashlib.sha256(ipo_only_path.read_bytes()).hexdigest() == FROZEN_IPO_ONLY_SHA256
+
+    # 2. Verify both v3 CSVs match CAHE-CP-Huber (158.6410) redeem identically on all 29 days != 20140924
+    cahe_lines = CAHE_SEP_CSV.read_text(encoding="utf-8").splitlines()
+    cahe_r_int = [int(round(float(line.split(",")[2]))) for line in cahe_lines]
+    cahe_dates = [int(line.split(",")[0]) for line in cahe_lines]
+
+    for fname in (
+        "cahe_causal_v3_payday1015_no_ridge_ipo.csv",
+        "cahe_causal_v3_payday1015_selective_ridge_ipo.csv",
+    ):
+        df = pd.read_csv(sub_dir / fname, header=None, names=["date", "purchase", "redeem"])
+        assert df["date"].tolist() == cahe_dates
+        for idx, dt in enumerate(cahe_dates):
+            if dt == 20140924:
+                assert df.loc[idx, "redeem"] > cahe_r_int[idx]
+            else:
+                assert int(df.loc[idx, "redeem"]) == cahe_r_int[idx], (
+                    f"{fname} altered non-0924 redeem on {dt}"
+                )
+
+
 def test_generated_submissions_tianchi_format_and_invariants():
     sub_dir = Path("results/submissions/cahe_expert_causal")
     cahe_sep = pd.read_csv(CAHE_SEP_CSV, header=None, names=["date", "purchase", "redeem"])
@@ -113,6 +169,8 @@ def test_generated_submissions_tianchi_format_and_invariants():
     expected_dates = [int(d.strftime("%Y%m%d")) for d in DATES]
 
     for fname in (
+        "cahe_causal_v3_payday1015_no_ridge_ipo.csv",
+        "cahe_causal_v3_payday1015_selective_ridge_ipo.csv",
         "cahe_causal_v2_huber_ridge_ipo.csv",
         "cahe_causal_ipo_only.csv",
         "cahe_causal_upgrade_b.csv",
@@ -131,11 +189,9 @@ def test_generated_submissions_tianchi_format_and_invariants():
         assert (df["purchase"] >= 0).all()
         assert (df["redeem"] >= 0).all()
 
-        # Verify protected redeem days are NEVER cut across all candidates
         for trap_date in (20140928, 20140927, 20140920, 20140916, 20140917, 20140918):
             idx = expected_dates.index(trap_date)
             assert df.loc[idx, "redeem"] == cahe_r[idx], f"{fname} altered protected redeem {trap_date}"
 
-        # Pure causal IPO-only must preserve exact integer CAHE purchase on all 30 days
         if fname == "cahe_causal_ipo_only.csv":
             np.testing.assert_array_equal(df["purchase"].to_numpy(), cahe_p)
