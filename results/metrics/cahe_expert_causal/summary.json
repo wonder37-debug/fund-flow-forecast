@@ -9,23 +9,12 @@
       "mean6_8_redeem_proxy": 134.99712499435907,
       "mean6_8_combined_proxy": 149.69421968403137,
       "aug_combined_proxy": 166.98116316807088,
+      "mean4_weighted_wape": 0.19367876005767928,
       "aug_weighted_wape": 0.15271824127558467,
       "total_bad_days_4m": 49
     },
     {
-      "variant": "route_b_payday_only",
-      "mean4_purchase_proxy": 163.45305550163474,
-      "mean4_redeem_proxy": 139.71032823283358,
-      "mean4_combined_proxy": 150.3945555037941,
-      "mean6_8_purchase_proxy": 169.37340530219998,
-      "mean6_8_redeem_proxy": 134.99712499435907,
-      "mean6_8_combined_proxy": 150.4664511328875,
-      "aug_combined_proxy": 166.86930318531472,
-      "aug_weighted_wape": 0.15315126961324016,
-      "total_bad_days_4m": 48
-    },
-    {
-      "variant": "route_b_ipo_only",
+      "variant": "causal_ipo_only",
       "mean4_purchase_proxy": 162.16223392202568,
       "mean4_redeem_proxy": 139.91656509249617,
       "mean4_combined_proxy": 149.92711606578445,
@@ -33,11 +22,12 @@
       "mean6_8_redeem_proxy": 135.2721074739092,
       "mean6_8_combined_proxy": 149.84546004778394,
       "aug_combined_proxy": 168.25296394828308,
+      "mean4_weighted_wape": 0.19279803333282342,
       "aug_weighted_wape": 0.147885746658845,
       "total_bad_days_4m": 49
     },
     {
-      "variant": "route_b_full_causal",
+      "variant": "route_b_v1_spillover_ipo",
       "mean4_purchase_proxy": 163.45305550163474,
       "mean4_redeem_proxy": 139.91656509249617,
       "mean4_combined_proxy": 150.50798577660854,
@@ -45,8 +35,48 @@
       "mean6_8_redeem_proxy": 135.2721074739092,
       "mean6_8_combined_proxy": 150.61769149664005,
       "aug_combined_proxy": 168.1411039655269,
+      "mean4_weighted_wape": 0.19193603254842745,
       "aug_weighted_wape": 0.1483187749965005,
       "total_bad_days_4m": 48
+    },
+    {
+      "variant": "huber_ridge_1.5_only",
+      "mean4_purchase_proxy": 171.01306220909464,
+      "mean4_redeem_proxy": 139.71032823283358,
+      "mean4_combined_proxy": 153.79655852215106,
+      "mean6_8_purchase_proxy": 166.33129648400333,
+      "mean6_8_redeem_proxy": 134.99712499435907,
+      "mean6_8_combined_proxy": 149.097502164699,
+      "aug_combined_proxy": 167.17123267799616,
+      "mean4_weighted_wape": 0.18045664315168747,
+      "aug_weighted_wape": 0.15243869331170004,
+      "total_bad_days_4m": 46
+    },
+    {
+      "variant": "huber_ridge_1.5_payday1015",
+      "mean4_purchase_proxy": 169.81338552064537,
+      "mean4_redeem_proxy": 139.71032823283358,
+      "mean4_combined_proxy": 153.2567040123489,
+      "mean6_8_purchase_proxy": 168.86559933601265,
+      "mean6_8_redeem_proxy": 134.99712499435907,
+      "mean6_8_combined_proxy": 150.2379384481032,
+      "aug_combined_proxy": 167.5550884721983,
+      "mean4_weighted_wape": 0.18136265302596646,
+      "aug_weighted_wape": 0.15161024340320037,
+      "total_bad_days_4m": 46
+    },
+    {
+      "variant": "causal_v2_huber_ridge_ipo",
+      "mean4_purchase_proxy": 169.81338552064537,
+      "mean4_redeem_proxy": 139.91656509249617,
+      "mean4_combined_proxy": 153.37013428516332,
+      "mean6_8_purchase_proxy": 168.86559933601265,
+      "mean6_8_redeem_proxy": 135.2721074739092,
+      "mean6_8_combined_proxy": 150.38917881185577,
+      "aug_combined_proxy": 168.8268892524105,
+      "mean4_weighted_wape": 0.1804819263011106,
+      "aug_weighted_wape": 0.14677774878646072,
+      "total_bad_days_4m": 46
     }
   ],
   "september_ipo_multiplier": 1.228259,
@@ -76,10 +106,12 @@
       "ratio": 1.7584808529232692
     }
   ],
-  "route_b_huber_iterations": 28,
-  "route_b_huber_n_samples": 153,
-  "route_b_huber_n_features": 25,
+  "causal_v2_huber_ridge_iterations": 25,
+  "causal_v2_n_samples": 153,
+  "causal_v2_n_features": 25,
   "submissions_sha256": {
+    "cahe_causal_v2_huber_ridge_ipo": "e091d3ba401230ccb60993e78176111e431e2daf13bc1ef4b0987454786fb651",
+    "cahe_causal_ipo_only": "664aebd79549531e5d063a1e9dc83b1ba390d32173a3caabc6f3c37a79460457",
     "cahe_causal_upgrade_b": "dc4d289ee82370866a7138e48df6f8a166d0f15df49c4fbb26b25a6722e2bc86",
     "cahe_surgical_p0": "b6dfd3ca151313e9cf5542488b76cbb90b0c0909dde2b9668bd6b2e34a067c7e",
     "cahe_surgical_p0_p1": "db6f71c135fe6a6a6a88d5067434ce5e6a61499b3d146b7c0d5b0fd2a89751ae",
@@ -88,7 +120,7 @@
   "september_comparison": [
     {
       "candidate": "cahe_cp_huber_champion",
-      "purchase_sum": 8098554436,
+      "purchase_sum": 8098554435,
       "redeem_sum": 7809045725,
       "changed_p_days_vs_cahe": 0,
       "changed_r_days_vs_cahe": 0,
@@ -98,6 +130,32 @@
       "mape_p_vs_v105_pct": 9.36648652843339,
       "mape_r_vs_v105_pct": 9.67734207713815,
       "weighted_mape_vs_v105_pct": 9.537457080221005
+    },
+    {
+      "candidate": "cahe_causal_v2_huber_ridge_ipo",
+      "purchase_sum": 8058423586,
+      "redeem_sum": 7874682882,
+      "changed_p_days_vs_cahe": 30,
+      "changed_r_days_vs_cahe": 1,
+      "mape_p_vs_cahe_pct": 2.9249734098608062,
+      "mape_r_vs_cahe_pct": 0.7608629846396976,
+      "sha256_prefix": "e091d3ba401230cc",
+      "mape_p_vs_v105_pct": 8.325543252471352,
+      "mape_r_vs_v105_pct": 9.132961322962704,
+      "weighted_mape_vs_v105_pct": 8.769623191241594
+    },
+    {
+      "candidate": "cahe_causal_ipo_only",
+      "purchase_sum": 8098554435,
+      "redeem_sum": 7874682882,
+      "changed_p_days_vs_cahe": 0,
+      "changed_r_days_vs_cahe": 1,
+      "mape_p_vs_cahe_pct": 1.0859221893942109e-07,
+      "mape_r_vs_cahe_pct": 0.7608629846396976,
+      "sha256_prefix": "664aebd79549531e",
+      "mape_p_vs_v105_pct": 9.366486478904806,
+      "mape_r_vs_v105_pct": 9.132961322962704,
+      "weighted_mape_vs_v105_pct": 9.23804764313665
     },
     {
       "candidate": "cahe_causal_upgrade_b",

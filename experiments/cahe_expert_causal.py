@@ -1,4 +1,4 @@
-"""Run chronological backtest, ablations, and September 2014 generation for Route A & Route B."""
+"""Run chronological backtest, ablations, and September 2014 generation for CAHE Causal v2 & Route A."""
 
 from __future__ import annotations
 
@@ -96,19 +96,46 @@ def run_backtest_ablation(
     choices: pd.DataFrame,
     protected_days: pd.Series,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Run 4-month chronological backtest (2014-05..08) across causal upgrade ablations."""
+    """Run 4-month chronological backtest (2014-05..08) across pure-causal ablations."""
     variants = {
         "cahe_cp_huber_base": CaheCausalUpgradeConfig(
-            use_payday_spillover_next_mon=False, use_causal_ipo_redeem=False
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            ridge_alpha=0.0,
+            use_causal_ipo_redeem=False,
         ),
-        "route_b_payday_only": CaheCausalUpgradeConfig(
-            use_payday_spillover_next_mon=True, use_causal_ipo_redeem=False
+        "causal_ipo_only": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            ridge_alpha=0.0,
+            use_causal_ipo_redeem=True,
+            ipo_shrink=0.40,
         ),
-        "route_b_ipo_only": CaheCausalUpgradeConfig(
-            use_payday_spillover_next_mon=False, use_causal_ipo_redeem=True, ipo_shrink=0.40
+        "route_b_v1_spillover_ipo": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=True,
+            use_payday_10_15_work=False,
+            ridge_alpha=0.0,
+            use_causal_ipo_redeem=True,
+            ipo_shrink=0.40,
         ),
-        "route_b_full_causal": CaheCausalUpgradeConfig(
-            use_payday_spillover_next_mon=True, use_causal_ipo_redeem=True, ipo_shrink=0.40
+        "huber_ridge_1.5_only": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            ridge_alpha=1.5,
+            use_causal_ipo_redeem=False,
+        ),
+        "huber_ridge_1.5_payday1015": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=1.5,
+            use_causal_ipo_redeem=False,
+        ),
+        "causal_v2_huber_ridge_ipo": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            ridge_alpha=1.5,
+            use_causal_ipo_redeem=True,
+            ipo_shrink=0.40,
         ),
     }
 
@@ -152,11 +179,35 @@ def run_backtest_ablation(
             "mean6_8_redeem_proxy": float(g68["redeem_proxy_300"].mean()),
             "mean6_8_combined_proxy": float(g68["combined_proxy_300"].mean()),
             "aug_combined_proxy": float(g8["combined_proxy_300"]),
+            "mean4_weighted_wape": float(grp["weighted_wape"].mean()),
             "aug_weighted_wape": float(g8["weighted_wape"]),
             "total_bad_days_4m": int(grp["purchase_bad_days"].sum() + grp["redeem_bad_days"].sum()),
         })
     ablation_df = pd.DataFrame(ablation_rows)
     return folds_df, ablation_df
+
+
+def _build_causal_september(
+    daily: pd.DataFrame,
+    inverted: pd.Series,
+    mlp: pd.Series,
+    frozen_redeem: pd.Series,
+    sep_protected: pd.Series,
+    cfg: CaheCausalUpgradeConfig,
+) -> tuple[pd.DataFrame, object, float, list[dict[str, float | str]]]:
+    pair, fit = predict_causal_purchase_huber(daily, cutoff=SEP_CUTOFF, pred_dates=DATES, config=cfg)
+    if fit.status != "converged":
+        raise RuntimeError(f"September Huber fit did not converge: {fit.status}")
+    blended = purchase_ab(pair.cp_ols, pair.cp_huber, inverted, mlp, frozen_redeem, sep_protected)
+    redeem_cal, ipo_mult, ipo_records = apply_causal_ipo_redeem_calibration(
+        blended.b_redeem, daily, cutoff=SEP_CUTOFF, config=cfg
+    )
+    frame = pd.DataFrame({
+        "date": [int(d.strftime("%Y%m%d")) for d in DATES],
+        "purchase": np.rint(blended.b_purchase.to_numpy()).astype(np.int64),
+        "redeem": np.rint(redeem_cal.to_numpy()).astype(np.int64),
+    })
+    return frame, fit, ipo_mult, ipo_records
 
 
 def generate_september_candidates(
@@ -169,7 +220,7 @@ def generate_september_candidates(
     metrics_dir: Path = METRICS_DIR,
     reference_v105: Path | None = None,
 ) -> dict[str, object]:
-    """Generate September 2014 CSVs for Route B, Route A (P0, P0+P1), and Route A+B Hybrid."""
+    """Generate September 2014 CSVs for Pure Causal v2, Pure Causal IPO-only, v1, and Route A."""
     cahe_sep = pd.read_csv(CAHE_SEP_CSV, header=None, names=["date", "purchase", "redeem"])
     cahe_sep["date"] = cahe_sep["date"].astype(int)
     frozen_redeem = pd.Series(cahe_sep["redeem"].to_numpy(dtype=float), index=DATES)
@@ -178,41 +229,58 @@ def generate_september_candidates(
     sep_cal = build_calendar(DATES[0], DATES[-1]).set_index("report_date")
     sep_protected = sep_cal[PROTECTION].any(axis=1)
 
-    # --- Route B: Pure Causal Upgrade ---
-    cfg_b = CaheCausalUpgradeConfig(
-        use_payday_spillover_next_mon=True,
+    # 1. Pure Causal v2 (Recommended): Huber-Ridge(1.5) + is_payday_10_15_work + Causal IPO
+    cfg_v2 = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=True,
+        ridge_alpha=1.5,
         use_causal_ipo_redeem=True,
         ipo_shrink=0.40,
         ipo_cap=1.30,
     )
-    pair_b, fit_b = predict_causal_purchase_huber(
-        daily, cutoff=SEP_CUTOFF, pred_dates=DATES, config=cfg_b
+    causal_v2_df, fit_v2, sep_ipo_mult, ipo_records = _build_causal_september(
+        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_v2
     )
-    if fit_b.status != "converged":
-        raise RuntimeError(f"Route B September Huber fit did not converge: {fit_b.status}")
-    blended_b = purchase_ab(pair_b.cp_ols, pair_b.cp_huber, inverted, mlp, frozen_redeem, sep_protected)
-    redeem_b, sep_ipo_mult, ipo_records = apply_causal_ipo_redeem_calibration(
-        blended_b.b_redeem, daily, cutoff=SEP_CUTOFF, config=cfg_b
-    )
-    route_b_df = pd.DataFrame({
-        "date": [int(d.strftime("%Y%m%d")) for d in DATES],
-        "purchase": np.rint(blended_b.b_purchase.to_numpy()).astype(np.int64),
-        "redeem": np.rint(redeem_b.to_numpy()).astype(np.int64),
-    })
 
-    # --- Route A: Surgical P0 & P0+P1 on frozen CAHE-CP-Huber ---
+    # 2. Pure Causal IPO-only: exact CAHE Purchase + Causal IPO Redeem only
+    cfg_ipo = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=False,
+        ridge_alpha=0.0,
+        use_causal_ipo_redeem=True,
+        ipo_shrink=0.40,
+        ipo_cap=1.30,
+    )
+    causal_ipo_df, _, _, _ = _build_causal_september(
+        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_ipo
+    )
+
+    # 3. Legacy Route B v1 (kept for reproducibility; scored 157.1092 on Tianchi)
+    cfg_b_v1 = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=True,
+        use_payday_10_15_work=False,
+        ridge_alpha=0.0,
+        use_causal_ipo_redeem=True,
+        ipo_shrink=0.40,
+        ipo_cap=1.30,
+    )
+    route_b_v1_df, _, _, _ = _build_causal_september(
+        daily, inverted, mlp, frozen_redeem, sep_protected, cfg_b_v1
+    )
+
+    # 4. Route A Manual Surgical (P0 scored 160.8376 on Tianchi) & Hybrid
     route_a_p0_df = apply_surgical_expert_rules(cahe_sep, SURGICAL_P0_RULES, enforce_trap_guard=True)
     route_a_p0_p1_df = apply_surgical_expert_rules(
         cahe_sep, SURGICAL_P0_RULES + SURGICAL_P1_RULES, enforce_trap_guard=True
     )
-
-    # --- Route A+B Hybrid: Route B Causal + Non-Overlapping Surgical Guardrails ---
     route_ab_hybrid_df = apply_surgical_expert_rules(
-        route_b_df, HYBRID_SURGICAL_RULES, enforce_trap_guard=True
+        route_b_v1_df, HYBRID_SURGICAL_RULES, enforce_trap_guard=True
     )
 
     candidates = {
-        "cahe_causal_upgrade_b": route_b_df,
+        "cahe_causal_v2_huber_ridge_ipo": causal_v2_df,
+        "cahe_causal_ipo_only": causal_ipo_df,
+        "cahe_causal_upgrade_b": route_b_v1_df,
         "cahe_surgical_p0": route_a_p0_df,
         "cahe_surgical_p0_p1": route_a_p0_p1_df,
         "cahe_causal_plus_surgical": route_ab_hybrid_df,
@@ -222,26 +290,23 @@ def generate_september_candidates(
     for name, frame in candidates.items():
         sha256_map[name] = _write_submission(frame, submission_dir / f"{name}.csv")
 
-    # Comparison summary vs CAHE-CP-Huber (and optional v105_exact reference)
     v105_df = None
     if reference_v105 is not None and reference_v105.exists():
         v105_df = pd.read_csv(reference_v105, header=None, names=["date", "purchase", "redeem"])
         v105_df["date"] = v105_df["date"].astype(int)
 
+    cahe_p_int = np.rint(cahe_sep["purchase"]).astype(np.int64)
+    cahe_r_int = np.rint(cahe_sep["redeem"]).astype(np.int64)
     comp_rows = []
     for name, frame in [("cahe_cp_huber_champion", cahe_sep), *candidates.items()]:
         p_diff_cahe = (frame["purchase"] - cahe_sep["purchase"]).abs() / cahe_sep["purchase"]
         r_diff_cahe = (frame["redeem"] - cahe_sep["redeem"]).abs() / cahe_sep["redeem"]
         row = {
             "candidate": name,
-            "purchase_sum": int(frame["purchase"].sum()),
-            "redeem_sum": int(frame["redeem"].sum()),
-            "changed_p_days_vs_cahe": int(
-                (np.rint(frame["purchase"]).astype(np.int64) != np.rint(cahe_sep["purchase"]).astype(np.int64)).sum()
-            ),
-            "changed_r_days_vs_cahe": int(
-                (np.rint(frame["redeem"]).astype(np.int64) != np.rint(cahe_sep["redeem"]).astype(np.int64)).sum()
-            ),
+            "purchase_sum": int(np.rint(frame["purchase"]).sum()),
+            "redeem_sum": int(np.rint(frame["redeem"]).sum()),
+            "changed_p_days_vs_cahe": int((np.rint(frame["purchase"]).astype(np.int64) != cahe_p_int).sum()),
+            "changed_r_days_vs_cahe": int((np.rint(frame["redeem"]).astype(np.int64) != cahe_r_int).sum()),
             "mape_p_vs_cahe_pct": float(p_diff_cahe.mean() * 100),
             "mape_r_vs_cahe_pct": float(r_diff_cahe.mean() * 100),
             "sha256_prefix": sha256_map.get(name, "")[:16],
@@ -257,19 +322,20 @@ def generate_september_candidates(
     metrics_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(comp_rows).to_csv(metrics_dir / "september_comparison.csv", index=False, lineterminator="\n")
 
-    # Daily diff table across all candidates
     daily_tbl = pd.DataFrame({
         "date": cahe_sep["date"],
         "cahe_p": cahe_sep["purchase"],
         "cahe_r": cahe_sep["redeem"],
-        "route_b_p": route_b_df["purchase"],
-        "route_b_r": route_b_df["redeem"],
+        "causal_v2_p": causal_v2_df["purchase"],
+        "causal_v2_r": causal_v2_df["redeem"],
+        "causal_ipo_p": causal_ipo_df["purchase"],
+        "causal_ipo_r": causal_ipo_df["redeem"],
+        "route_b_p": route_b_v1_df["purchase"],
+        "route_b_r": route_b_v1_df["redeem"],
         "p0_p": route_a_p0_df["purchase"],
         "p0_r": route_a_p0_df["redeem"],
         "p0_p1_p": route_a_p0_p1_df["purchase"],
         "p0_p1_r": route_a_p0_p1_df["redeem"],
-        "hybrid_p": route_ab_hybrid_df["purchase"],
-        "hybrid_r": route_ab_hybrid_df["redeem"],
     })
     if v105_df is not None:
         daily_tbl["v105_p"] = v105_df["purchase"]
@@ -279,9 +345,9 @@ def generate_september_candidates(
     return {
         "september_ipo_multiplier": round(sep_ipo_mult, 6),
         "historical_ipo_calibration_records": ipo_records,
-        "route_b_huber_iterations": fit_b.iterations,
-        "route_b_huber_n_samples": fit_b.n_samples,
-        "route_b_huber_n_features": fit_b.n_features,
+        "causal_v2_huber_ridge_iterations": fit_v2.iterations,
+        "causal_v2_n_samples": fit_v2.n_samples,
+        "causal_v2_n_features": fit_v2.n_features,
         "submissions_sha256": sha256_map,
         "september_comparison": comp_rows,
     }

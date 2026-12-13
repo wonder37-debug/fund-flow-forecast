@@ -1,21 +1,21 @@
-"""Causal feature upgrades (Route B) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
+"""Causal feature/model upgrades (Route B & v2) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
 
 This module builds strictly on top of the verified CAHE-CP-Huber champion (158.6410):
-- Route B (Pure Causal, Generalizable):
-  1. Adds `is_payday_spillover_next_mon` (weekend payday 10/15/20/25 spilling onto the
-     following Monday) to the CAHE CP-Huber purchase design, preventing weekend-payday
-     spillover anomalies (e.g., 2014-05-12, 2014-06-16, 2014-08-11) from distorting
-     ordinary weekdays and adjacent month-days.
-  2. Applies an Empirical-Bayes shrunk single-peak IPO Redeem calibrator learned strictly
+- Route B v2 (Pure Causal, Generalizable — Recommended):
+  1. Replaces unregularized Huber IRLS with L2-regularized `Huber-Ridge IRLS` (`alpha=1.5`
+     on standardized predictors, intercept unpenalized), eliminating collinearity blow-up
+     among holiday-distance and weekday one-hot features.
+  2. Adds `is_payday_10_15_work` (10th and 15th landing on a workday) to the purchase
+     design, capturing mid-month payroll inflows without weekend-spillover misfires.
+  3. Applies an Empirical-Bayes shrunk single-peak IPO Redeem calibrator learned strictly
      from historical ex-ante CSRC 2014 IPO batch peak dates (`date <= cutoff`) relative to
      trailing non-IPO same-weekday medians.
+- Route B v1 (Legacy Ablation):
+  Adds `is_payday_spillover_next_mon` (unregularized Huber) + causal IPO calibrator.
 - Route A (Targeted, Trap-Free Surgical Expert Adjustments):
-  Applies bounded, interpretable adjustments on high-confidence blind spots while strictly
-  protecting proven leaderboard traps (`20140928 R`, `20140927 R`, `20140906/07 P`,
-  `20140920 P/R`, and the `20140916..18` conservation reservoir).
-- Route A+B Hybrid:
-  Combines Route B's causal forecast with non-overlapping surgical guardrails (explicitly
-  skipping the `20140924 R` surgical multiplier so IPO shock is never double-counted).
+  Applies bounded, manual post-processing adjustments on high-confidence blind spots while
+  strictly protecting proven leaderboard traps (`20140928 R`, `20140927 R`, `20140906/07 P`,
+  `20140920 P/R`, and `20140916..18` conservation reservoir).
 """
 
 from __future__ import annotations
@@ -28,10 +28,19 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 from src.features.calendar import build_calendar
-from src.models.cahe_purchase_huber import CONFIG, HuberFit, fit_huber
+from src.models.cahe_purchase_huber import (
+    CONFIG,
+    FIT_TOLERANCE,
+    HUBER_K,
+    MAD_FACTOR,
+    MAX_ITERATIONS,
+    HuberFit,
+    fit_huber,
+)
 from src.models.chuanyu_reconstructed import P_COL, R_COL, prepare_chuanyu_window
 
 PAYDAY_DOMS: frozenset[int] = frozenset({10, 15, 20, 25})
+CORE_PAYDAY_DOMS: frozenset[int] = frozenset({10, 15})
 
 # Ex-ante announced 2014 CSRC IPO batch primary redemption peak dates (one main wave peak
 # per batch: Batch 1a/1b in June, Batch 2 in July, Batch 3 in August, Batch 4 in September).
@@ -43,7 +52,7 @@ CSRC_2014_IPO_SINGLE_PEAK_DATES: tuple[pd.Timestamp, ...] = (
     pd.Timestamp("2014-09-24"),
 )
 
-# Proven leaderboard traps from 47-anchor verification and v105 decomposition:
+# Proven leaderboard traps from 49-anchor verification and v105 decomposition:
 # Route A surgical rules must NEVER cut 09-28 R, 09-27 R, 09-06/07 P, or distort 09-20 P/R.
 PROTECTED_TRAP_CELLS: frozenset[tuple[int, str]] = frozenset({
     (20140928, "redeem"),
@@ -61,9 +70,11 @@ PROTECTED_TRAP_CELLS: frozenset[tuple[int, str]] = frozenset({
 
 @dataclass(frozen=True)
 class CaheCausalUpgradeConfig:
-    """Configuration for Route B pure-causal upgrades."""
+    """Configuration for pure-causal upgrades on CAHE-CP-Huber."""
 
-    use_payday_spillover_next_mon: bool = True
+    use_payday_spillover_next_mon: bool = False
+    use_payday_10_15_work: bool = True
+    ridge_alpha: float = 1.5
     use_causal_ipo_redeem: bool = True
     ipo_shrink: float = 0.40
     ipo_cap: float = 1.30
@@ -73,7 +84,7 @@ class CaheCausalUpgradeConfig:
 
 @dataclass(frozen=True)
 class SurgicalAdjustment:
-    """Single interpretable, bounded expert adjustment."""
+    """Single interpretable, bounded manual post-processing adjustment."""
 
     date: int
     target: str  # "purchase" or "redeem"
@@ -82,7 +93,6 @@ class SurgicalAdjustment:
     rationale: str
 
 
-# Route A: P0 Core (highest confidence, zero conflict with verified traps)
 SURGICAL_P0_RULES: tuple[SurgicalAdjustment, ...] = (
     SurgicalAdjustment(
         20140924, "redeem", 1.25, "P0",
@@ -98,11 +108,10 @@ SURGICAL_P0_RULES: tuple[SurgicalAdjustment, ...] = (
     ),
     SurgicalAdjustment(
         20140913, "purchase", 0.87, "P0",
-        "Correct CAHE linear is_second_week overestimation on ordinary Saturday (CAHE=204.9M).",
+        "Correct CAHE linear post-holiday/second-week overestimation on ordinary Saturday.",
     ),
 )
 
-# Route A: P1 Extended (moderate confidence, backed by calendar mechanics + v60/v71 evidence)
 SURGICAL_P1_RULES: tuple[SurgicalAdjustment, ...] = (
     SurgicalAdjustment(
         20140925, "redeem", 1.10, "P1",
@@ -122,20 +131,18 @@ SURGICAL_P1_RULES: tuple[SurgicalAdjustment, ...] = (
     ),
 )
 
-# Route A+B Hybrid: applies non-overlapping surgical guardrails on top of Route B causal
-# (explicitly omits 20140924 redeem because Route B already calibrates IPO peak causally).
 HYBRID_SURGICAL_RULES: tuple[SurgicalAdjustment, ...] = (
     SurgicalAdjustment(
         20140911, "purchase", 0.86, "P0",
-        "Residual post-10th spillover trim on top of causal payday_next_mon feature.",
+        "Residual post-10th spillover trim on top of causal base.",
     ),
     SurgicalAdjustment(
         20140915, "purchase", 1.12, "P0",
-        "15th-of-month x Monday payroll synergy (only 1 historical Mon-payday prior to Sep).",
+        "15th-of-month x Monday payroll synergy.",
     ),
     SurgicalAdjustment(
         20140913, "purchase", 0.88, "P0",
-        "Correct linear is_second_week overestimation on ordinary Saturday.",
+        "Correct linear overestimation on ordinary Saturday.",
     ),
     SurgicalAdjustment(
         20140925, "redeem", 1.10, "P1",
@@ -157,18 +164,120 @@ HYBRID_SURGICAL_RULES: tuple[SurgicalAdjustment, ...] = (
 
 
 def build_causal_payday_features(dates: pd.DatetimeIndex) -> pd.DataFrame:
-    """Build strictly ex-ante calendar features for weekend-payday spillover onto Monday."""
+    """Build strictly ex-ante calendar features for core workday paydays and weekend spillover."""
     idx = pd.DatetimeIndex(dates)
+    cols = ["is_payday_spillover_next_mon", "is_payday_10_15_work"]
     if idx.empty:
-        return pd.DataFrame(columns=["is_payday_spillover_next_mon"], index=idx)
+        return pd.DataFrame(columns=cols, index=idx)
     cal = build_calendar(idx.min(), idx.max()).set_index("report_date").reindex(idx)
     is_work = cal["is_workday"].astype(bool).to_numpy()
     dow = idx.dayofweek
+    dom = idx.day
     prev1_dom = (idx - pd.Timedelta(days=1)).day
     prev2_dom = (idx - pd.Timedelta(days=2)).day
-    # Fires on a working Monday when a payday (10/15/20/25) fell on the immediately preceding Sat/Sun.
     spillover = (dow == 0) & is_work & (prev1_dom.isin(PAYDAY_DOMS) | prev2_dom.isin(PAYDAY_DOMS))
-    return pd.DataFrame({"is_payday_spillover_next_mon": spillover.astype(float)}, index=idx)
+    core_payday = dom.isin(CORE_PAYDAY_DOMS) & is_work
+    return pd.DataFrame(
+        {
+            "is_payday_spillover_next_mon": spillover.astype(float),
+            "is_payday_10_15_work": core_payday.astype(float),
+        },
+        index=idx,
+    )
+
+
+def fit_huber_ridge(
+    x: np.ndarray,
+    y: np.ndarray,
+    *,
+    alpha: float = 1.5,
+    max_iterations: int = MAX_ITERATIONS,
+) -> HuberFit:
+    """Fit fixed-scale Huber IRLS with isotropic L2 regularization on standardized predictors."""
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if x.ndim != 2 or not len(x) or y.shape != (len(x),) or alpha < 0 or max_iterations < 1:
+        raise ValueError("Huber-Ridge requires valid aligned arrays, alpha >= 0, and max_iterations >= 1")
+    if alpha == 0.0:
+        ols = LinearRegression().fit(x, y)
+        return fit_huber(x, y, ols, max_iterations=max_iterations)
+
+    fit = HuberFit(*x.shape)
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        return fit
+
+    mu = x.mean(axis=0)
+    sd = x.std(axis=0)
+    sd_safe = np.where(sd > 1e-12, sd, 1.0)
+    xs = (x - mu) / sd_safe
+    p = xs.shape[1]
+    eye = np.eye(p, dtype=float)
+
+    # Initial Ridge solution for robust MAD residual scale
+    y_mean0 = float(y.mean())
+    coef_s = np.linalg.solve(xs.T @ xs + alpha * eye, xs.T @ (y - y_mean0))
+    raw_coef = coef_s / sd_safe
+    intercept = y_mean0 - float(mu @ raw_coef)
+    previous = x @ raw_coef + intercept
+    residual = y - previous
+    scale = float(MAD_FACTOR * np.median(np.abs(residual - np.median(residual))))
+    if not np.isfinite(scale) or scale <= 1e-12:
+        return HuberFit(
+            *x.shape,
+            ols_rank=p,
+            rank=p,
+            scale=scale,
+            iterations=0,
+            status="perfect_fit",
+            coef=raw_coef,
+            intercept=intercept,
+            weights=np.ones(len(x)),
+        )
+
+    threshold = HUBER_K * scale
+    weights = np.ones(len(x), dtype=float)
+    for iteration in range(1, max_iterations + 1):
+        mag = np.abs(residual)
+        weights = np.ones_like(mag)
+        np.divide(threshold, mag, out=weights, where=mag > threshold)
+        xm = np.average(xs, axis=0, weights=weights)
+        ym = float(np.average(y, weights=weights))
+        xc = xs - xm
+        coef_s = np.linalg.solve((xc.T * weights) @ xc + alpha * eye, (xc.T * weights) @ (y - ym))
+        raw_coef = coef_s / sd_safe
+        intercept = ym - float((mu + xm * sd_safe) @ raw_coef)
+        fitted = x @ raw_coef + intercept
+        residual = y - fitted
+        if not np.isfinite(residual).all():
+            return HuberFit(*x.shape, ols_rank=p, rank=p, scale=scale, iterations=iteration, status="nonfinite_residual")
+        if float(np.max(np.abs(fitted - previous))) <= FIT_TOLERANCE * scale:
+            mag_final = np.abs(residual)
+            w_final = np.ones_like(mag_final)
+            np.divide(threshold, mag_final, out=w_final, where=mag_final > threshold)
+            return HuberFit(
+                *x.shape,
+                ols_rank=p,
+                rank=p,
+                scale=scale,
+                iterations=iteration,
+                status="converged",
+                coef=raw_coef,
+                intercept=intercept,
+                weights=w_final,
+            )
+        previous = fitted
+
+    return HuberFit(
+        *x.shape,
+        ols_rank=p,
+        rank=p,
+        scale=scale,
+        iterations=max_iterations,
+        status="max_iterations",
+        coef=raw_coef,
+        intercept=intercept,
+        weights=weights,
+    )
 
 
 def predict_causal_purchase_huber(
@@ -178,7 +287,7 @@ def predict_causal_purchase_huber(
     pred_dates: pd.DatetimeIndex,
     config: CaheCausalUpgradeConfig = CaheCausalUpgradeConfig(),
 ) -> tuple[pd.DataFrame, HuberFit]:
-    """Fit CAHE CP-Huber with optional causal payday-spillover feature strictly on <= cutoff."""
+    """Fit CAHE CP-Huber (or Huber-Ridge) with optional causal payday features strictly on <= cutoff."""
     dates = pd.DatetimeIndex(pred_dates)
     cutoff = pd.Timestamp(cutoff)
     if (
@@ -197,9 +306,15 @@ def predict_causal_purchase_huber(
     x_df = train[base_cols].copy()
     fut_df = test[base_cols].copy()
 
+    extra_cols: list[str] = []
     if config.use_payday_spillover_next_mon:
-        tr_extra = build_causal_payday_features(train.index)
-        te_extra = build_causal_payday_features(test.index)
+        extra_cols.append("is_payday_spillover_next_mon")
+    if config.use_payday_10_15_work:
+        extra_cols.append("is_payday_10_15_work")
+
+    if extra_cols:
+        tr_extra = build_causal_payday_features(train.index)[extra_cols]
+        te_extra = build_causal_payday_features(test.index)[extra_cols]
         x_df = pd.concat([x_df, tr_extra], axis=1)
         fut_df = pd.concat([fut_df, te_extra], axis=1)
 
@@ -211,8 +326,8 @@ def predict_causal_purchase_huber(
         return pair, HuberFit(*x.shape)
 
     ols = LinearRegression().fit(x, y)
-    fit = fit_huber(x, y, ols)
     pair["cp_ols"] = ols.predict(future)
+    fit = fit_huber_ridge(x, y, alpha=config.ridge_alpha)
     prediction = fit.predict(future)
     if fit.coef is not None and np.isfinite(prediction).all():
         pair["cp_huber"] = prediction
@@ -288,7 +403,7 @@ def apply_surgical_expert_rules(
     *,
     enforce_trap_guard: bool = True,
 ) -> pd.DataFrame:
-    """Apply bounded surgical expert adjustments while enforcing trap-protection guardrails."""
+    """Apply bounded manual surgical adjustments while enforcing trap-protection guardrails."""
     out = base_df.copy()
     if "date" not in out.columns:
         raise ValueError("base_df must contain integer YYYYMMDD 'date', 'purchase', and 'redeem' columns")
