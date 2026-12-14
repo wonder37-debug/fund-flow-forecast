@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "champion_submission_id": "final_mech1_neural_pair_P10",
-  "best_online_submission_id": "cahe_purchase_huber_201409",
+  "best_online_submission_id": "cahe_v6_ensemble",
   "competition_url": "https://tianchi.aliyun.com/competition/entrance/231573/information",
   "submissions": [
     {
@@ -915,6 +915,42 @@
       },
       "changed_target": "purchase",
       "reference_submission_id": "final_mech1_neural_pair_P10"
+    },
+    {
+      "id": "cahe_v3_selective_ipo",
+      "csv_path": "results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_selective_ridge_ipo.csv",
+      "csv_sha256": "387cd290d5f87c6541d428fe87cfd6e04e927d0eab879383031b93aaf537bb72",
+      "model": "cahe_causal_v3_payday1015_selective_ridge_ipo",
+      "reference_submission_id": "cahe_purchase_huber_201409",
+      "code_commit": "39b329874e6abfebe6aaa07b768e12804c932833",
+      "artifact_commit": "39b329874e6abfebe6aaa07b768e12804c932833",
+      "reproduction_module": "experiments.cahe_expert_causal",
+      "online": {
+        "status": "submitted",
+        "score": 161.0844,
+        "score_source": "user_reported",
+        "submitted_at": null,
+        "leaderboard": null
+      }
+    },
+    {
+      "id": "cahe_v6_ensemble",
+      "model": "cahe_causal_v6_no_ridge_peak_ens_calR",
+      "formal_name": "TidalFlow CAHE v6 Ensemble",
+      "csv_path": "results/submissions/cahe_expert_causal/cahe_causal_v6_no_ridge_peak_ens_calR.csv",
+      "csv_sha256": "6492258d70eb4e36830e399ab7254a08308b30a52cfd4dc6a11f0d47291a8713",
+      "code_commit": "f2babb11819ba3ac42c4bd9bd450911a2992cb0f",
+      "artifact_commit": "f2babb11819ba3ac42c4bd9bd450911a2992cb0f",
+      "reference_submission_id": "cahe_purchase_huber_201409",
+      "reproduction_module": "experiments.cahe_expert_causal",
+      "online": {
+        "status": "submitted",
+        "score": 167.1959,
+        "score_source": "user_reported",
+        "reported_on": "2026-12-14",
+        "submitted_at": null,
+        "leaderboard": null
+      }
     }
   ],
   "model_scores_without_verified_csv": [
