@@ -183,11 +183,14 @@ def test_online_best_and_frozen_baseline_are_distinct():
     frozen = records[ledger["champion_submission_id"]]
     best = records[ledger["best_online_submission_id"]]
     assert frozen["id"] == "final_mech1_neural_pair_P10"
-    assert best["id"] == "cahe_purchase_huber_201409"
+    huber = records["cahe_purchase_huber_201409"]
+    assert best["id"] == "cahe_v3_selective_ipo"
+    assert best["reference_submission_id"] == huber["id"]
     assert frozen["online"]["score"] == 157.1242
-    assert best["online"]["score"] == 158.6410
+    assert huber["online"]["score"] == 158.6410
+    assert best["online"]["score"] == 161.0844
     ranked = [entry["online"]["score"] for entry in records.values()
               if entry["online"]["status"] == "submitted" and entry["online"]["score"] is not None]
     assert best["online"]["score"] == max(ranked)
-    for entry in (best, frozen):
+    for entry in (best, huber, frozen):
         assert hashlib.sha256((ROOT / entry["csv_path"]).read_bytes()).hexdigest() == entry["csv_sha256"]

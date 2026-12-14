@@ -6,9 +6,11 @@
 
 独立的 [ReferenceBaseline 实验报告](docs/reference_experiments.md) 汇总了开源参考方案的数据处理、11 折历史回测、与 Stage 5.2 的同窗对照及两份 9 月预测。天池测评记录显示原统一余额版得分 110.0305；后续[修复实验](docs/reference_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
-## 线上评测最高得分
+## v3 最终实验与课程作业
 
-**CAHE-CP-Huber 实测 158.6410 分，为当前已知线上最高分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
+本分支原版 v3-B 用户实测 **161.0844**，保留[原件](results/submissions/cahe_expert_causal/cahe_causal_v3_payday1015_selective_ridge_ipo.csv)。另一分支结合线上反馈的方案实测 161.1203。独立重训的 [作业主选](results/submissions/v3_ipo/course_issued_squared.csv) 尚未线上验证。参见[训练命令](docs/v3_course.md)和[参数学习与回测](docs/v3_ipo_final.md)。
+
+CAHE-CP-Huber 实测 158.6410 分。它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
 
 **冻结研究基线 CAHE 实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[冻结基线 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
@@ -17,7 +19,8 @@
 | CP-iTransformer，双目标五种子均值 | 119.6580 |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
 | CAHE（冻结基线） | 157.1242 |
-| **CAHE-CP-Huber** | **158.6410** |
+| CAHE-CP-Huber | 158.6410 |
+| **v3-B** | **161.0844** |
 
 成绩为用户报告的天池实测。原 CAHE 可从归档预测逐字节复现。CP-Huber 在复算申购并核验赎回后可导出实提原件。[成绩台账](results/submissions/online_submissions.json)
 
