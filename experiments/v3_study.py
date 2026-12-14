@@ -1,6 +1,7 @@
 """Compare raw refits and frozen v3 on the same 30-day horizons, preserving scored bytes."""
 import argparse
 import hashlib
+from inspect import signature
 from pathlib import Path
 from shutil import copyfile
 
@@ -29,7 +30,12 @@ def frozen_panels(daily):
     choices = pd.read_csv(legacy.SHORTLIST).query("target == 'purchase'")
     calendar = build_calendar("2014-05-01", "2014-09-30").set_index("report_date")
     protected = calendar[legacy.PROTECTION].any(axis=1)
-    alpha, scores = legacy.select_selective_ridge_alpha(daily, mech, archive, raw, choices, protected)
+    # The parent branch added full_cal for v4 while this v3 study was running.
+    extra = {}
+    if "full_cal" in signature(legacy.select_selective_ridge_alpha).parameters:
+        extra["full_cal"] = build_calendar("2013-07-01", "2014-10-07")
+    alpha, scores = legacy.select_selective_ridge_alpha(
+        daily=daily, mech=mech, archive=archive, raw=raw, choices=choices, protected_days=protected, **extra)
     if alpha != .5:
         raise ValueError("Original v3 alpha changed")
     config = CaheCausalUpgradeConfig(selective_ridge_alpha=alpha)

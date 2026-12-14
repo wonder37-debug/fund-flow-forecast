@@ -36,6 +36,15 @@ def test_reference_grid_recovers_original_multiplier_and_rejects_bad_history():
         surface(daily[R_COL] * 0, HISTORY)
 
 
+def test_upstream_v3_selection_contract():
+    from experiments import cahe_expert_causal as legacy
+    from inspect import signature
+
+    arguments = set(signature(legacy.select_selective_ridge_alpha).parameters)
+    required = {"daily", "mech", "archive", "raw", "choices", "protected_days"}
+    assert arguments in (required, required | {"full_cal"})
+
+
 def test_timing_excludes_unfinished_month_and_future_labels():
     dates = pd.date_range("2014-08-02", periods=30)
     assert timing(dates, HISTORY).equals(timing(dates, HISTORY[:3]))
