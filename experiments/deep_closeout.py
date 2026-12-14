@@ -98,7 +98,11 @@ def load_panel(path):
         raise ValueError("Unexpected daily panel")
     daily = pd.read_parquet(path).set_index("report_date")
     daily[MACRO] = daily[MACRO].ffill().fillna(0)
-    origins, (x, f, anchor, y) = tensors(daily, replace(BASE, length=56))
+    return prepare_panel(daily)
+
+
+def prepare_panel(daily, *, device="cuda"):
+    origins, (x, f, anchor, y) = tensors(daily, replace(BASE, length=56), device=device)
     original = torch.as_tensor(original_future(daily, origins), dtype=x.dtype, device=x.device)
     calendar = f[:, :, :13]
     static = torch.stack(

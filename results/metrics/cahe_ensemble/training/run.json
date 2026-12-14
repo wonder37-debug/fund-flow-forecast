@@ -1,0 +1,107 @@
+{
+  "model": "CAHE Ensemble",
+  "python": "3.13.5",
+  "os": "Windows-11-10.0.26300-SP0",
+  "machine": "",
+  "device": "cpu",
+  "torch_threads": 1,
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "torch": "2.8.0",
+    "scikit-learn": "1.7.2",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8",
+    "threadpoolctl": "3.6.0",
+    "joblib": "1.5.2",
+    "statsmodels": "0.14.5",
+    "pyarrow": "20.0.0",
+    "pytest": "8.4.1",
+    "matplotlib": "3.10.3"
+  },
+  "inputs_sha256": {
+    "user_balance_table.csv": "0ffa2b34e770786b2d0c571ea5007c08e4140003a640e94d9e595ef83d8da996",
+    "mfd_day_share_interest.csv": "1bad7036a0aad3b90ef8d699795d7b1015b89f22408e0e638e125b2f1887599d",
+    "mfd_bank_shibor.csv": "b6808b36290262921db2bfeb9b97887aa0fbf061b789a85533fbd1708de478b3"
+  },
+  "calendar_sha256": "e590c378df853a03e0b1df9dc8c44a25dda7ec15441e0b600eeece1cd7a3a68b",
+  "config": {
+    "use_payday_spillover_next_mon": false,
+    "use_payday_10_15_work": true,
+    "use_payday_10_work": false,
+    "use_payday_15_work": false,
+    "ridge_alpha": 0.0,
+    "selective_ridge_alpha": 0.0,
+    "use_causal_ipo_redeem": false,
+    "ipo_shrink": 0.4,
+    "ipo_cap": 1.3,
+    "ipo_trailing_weeks": 4,
+    "ipo_peak_dates": [],
+    "use_causal_calendar_redeem": true,
+    "calendar_redeem_workday_window": 20,
+    "calendar_redeem_weekend_window": 8,
+    "calendar_redeem_pos_clip": [
+      0.0,
+      1.5
+    ],
+    "calendar_redeem_shrink_k": 3.0,
+    "calendar_redeem_holiday_end_cap": 0.08,
+    "calendar_redeem_makeup_sunday_cap": 0.1,
+    "peak_redeem_mode": "ensemble",
+    "peak_redeem_method": "peak_ensemble",
+    "peak_redeem_shrink_k": 1.0,
+    "peak_redeem_cap": 1.5
+  },
+  "seeds": [
+    42,
+    1024,
+    2024,
+    77,
+    314
+  ],
+  "networks": [
+    {
+      "name": "cp_itransformer",
+      "family": "inverted",
+      "days": 28,
+      "width": 16,
+      "depth": 1,
+      "heads": 2,
+      "dropout": 0.15,
+      "lr": 0.001,
+      "decay": 0.01,
+      "cosine": true,
+      "attention": "full",
+      "separate": true,
+      "features": "exact",
+      "history": "full",
+      "loss": "huber"
+    },
+    {
+      "name": "cp_mlp",
+      "family": "mlp",
+      "days": 56,
+      "width": 16,
+      "depth": 1,
+      "heads": 2,
+      "dropout": 0.15,
+      "lr": 0.001,
+      "decay": 0.01,
+      "cosine": true,
+      "attention": "full",
+      "separate": false,
+      "features": "exact",
+      "history": "full",
+      "loss": "huber"
+    }
+  ],
+  "horizon": 30,
+  "origins": [
+    "2014-05-01",
+    "2014-06-01",
+    "2014-07-01",
+    "2014-08-01",
+    "2014-09-01"
+  ]
+}

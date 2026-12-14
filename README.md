@@ -1,18 +1,47 @@
-# 资金流入流出预测
+# CAHE Ensemble
+
+CAHE Ensemble 用七个模型预测 2014 年 9 月 1–30 日的每日申购与赎回总额。最终课程提交的天池实测成绩为 **167.1820 分**。
+
+[最终提交 CSV](results/submissions/cahe_ensemble/cahe_ensemble_201409.csv) · [模型与复现说明](docs/cahe_ensemble.md) · [训练配置](results/metrics/cahe_ensemble/training/run.json) · [回测与消融](results/metrics/cahe_ensemble/summary.csv)
+
+## 运行
+
+在 Python 3.13.5 环境中，将比赛原始文件 `user_balance_table.csv`、`mfd_day_share_interest.csv` 和 `mfd_bank_shibor.csv` 放入 `Purchase Redemption Data`。在仓库根目录执行以下命令，使用新的输出目录。
+
+```bash
+python -m pip install -r requirements-cahe-ensemble.txt
+python -m experiments.cahe_ensemble --raw "Purchase Redemption Data" --out run_cahe
+python -m experiments.verify_cahe_ensemble --check-run run_cahe
+```
+
+生成程序从原始数据逐月训练，输出 `run_cahe/cahe_ensemble_201409.csv`。验证程序单独运行。文件无表头，列序为 `YYYYMMDD,申购,赎回`，金额以分计。
+
+## 模型
+
+|阶段|方法|
+|---|---|
+|申购|CP Features 与工作日发薪特征用于 CP-Huber。普通日按 90% CP-Huber、5% CP-iTransformer、5% CP-MLP 融合，节假日、调休上班日及假期前后三天只用 CP-Huber。|
+|赎回|TNE 等权融合 CatBoost、LightGBM、NLinear 和 MiniSOFTS。WHC 根据历史假日水平校准工作日型假日。|
+|赎回校准|峰值日期预测结合历史标注与预测残差。两路日期一致时，峰值倍率集成等权合并两种估计。日历赎回校准处理假期末日和周日补班，跳过已调整的峰值日。|
+
+[逐日回测](results/metrics/cahe_ensemble/daily.csv) · [时间边界审计](results/metrics/cahe_ensemble/audit.json) · [训练日志](results/metrics/cahe_ensemble/training/training.jsonl)
+
+<details>
+<summary>早期研究、历史提交及其运行方法</summary>
 
 机器学习课程实践项目。以阿里天池竞赛历史交易为基础，预测 2014 年 9 月全体用户每日申购和赎回总额，金额统一使用分。阶段一建立数据、EDA 和基线，阶段二完成统计模型比较并生成两份 9 月预测。
 
-项目已归档当前线上最高分与下一阶段研究基点。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。[研究交接](docs/research_handoff.md)列出数据、权重和同窗评估入口。
+项目已归档早期线上成绩与研究基点。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录当时的模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。[研究交接](docs/research_handoff.md)列出数据、权重和同窗评估入口。
 
 独立的 [ReferenceBaseline 实验报告](docs/reference_experiments.md) 汇总了开源参考方案的数据处理、11 折历史回测、与 Stage 5.2 的同窗对照及两份 9 月预测。天池测评记录显示原统一余额版得分 110.0305；后续[修复实验](docs/reference_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
-## 线上评测最高得分
+## 历史线上评测
 
-**CAHE-CP-Huber 实测 158.6410 分，为当前已知线上最高分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
+**CAHE-CP-Huber 实测 158.6410 分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
 
 **冻结研究基线 CAHE 实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[冻结基线 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 
-| 最新提交方案 | 天池测评成绩 |
+| 历史提交方案 | 天池测评成绩 |
 | --- | ---: |
 | CP-iTransformer，双目标五种子均值 | 119.6580 |
 | CP-iTransformer + CP-MLP，双目标五种子等权融合 | 116.8634 |
@@ -120,7 +149,7 @@ Stage 7 开始时，Stage 5.2 Hybrid 的最高得分为 **141.0157**。TimesFM �
 
 ## 历史线上成绩对照
 
-下表保留各阶段与当时 Stage 5.2 基线的差值。当前最高分方案和对应提交见页首。
+下表保留各阶段与当时 Stage 5.2 基线的差值。各次提交的成绩与文件指纹见[历史台账](results/submissions/online_submissions.json)。
 
 | 阶段 / 模型 | 已评测提交 CSV | 天池测评成绩 | 相对 Stage 5.2 | 结论 |
 | --- | --- | ---: | ---: | --- |
@@ -164,3 +193,5 @@ Stage 7 开始时，Stage 5.2 Hybrid 的最高得分为 **141.0157**。TimesFM �
 - [阶段二设计](docs/stage2_design.md)、[阶段二实验](docs/stage2_experiments.md)、[阶段二总结](docs/stage2_summary.md)、[阶段二审查记录](docs/stage2_review.md)
 - [阶段三研究设计](docs/stage3_design.md)、[多步特征](docs/stage3_features.md)、[开发与留出实验](docs/stage3_experiments.md)、[阶段三总结](docs/stage3_summary.md)、[补班窗口分析](docs/stage3_makeup.md)、[线上提交记录](results/submissions/online_submissions.json)
 - [后续研究路线](docs/roadmap.md)
+
+</details>

@@ -1,0 +1,45 @@
+{
+  "original_sha256": "6492258d70eb4e36830e399ab7254a08308b30a52cfd4dc6a11f0d47291a8713",
+  "original_user_reported_score": 167.1959,
+  "refit_sha256": "2879a95cc9e97e39367a2401b69fdcdb36fe9a7949ba1a3aad1accfcaa9fad94",
+  "refit_score": 167.182,
+  "identical": false,
+  "purchase": {
+    "changed": 18,
+    "mean_abs": 74992.36666666667,
+    "max_abs": 411286,
+    "max_abs_day": "2014-09-22",
+    "max_relative": 0.0012622104217949355,
+    "max_relative_day": "2014-09-22",
+    "net_delta": -232539
+  },
+  "redeem": {
+    "changed": 30,
+    "mean_abs": 110542.43333333333,
+    "max_abs": 384147,
+    "max_abs_day": "2014-09-12",
+    "max_relative": 0.0014891082538831442,
+    "max_relative_day": "2014-09-12",
+    "net_delta": 231083
+  },
+  "old_peak": {
+    "dates": [
+      "2014-09-24"
+    ],
+    "multiplier": 1.3854009429710086,
+    "components": [
+      1.3208018859420174,
+      1.45
+    ]
+  },
+  "new_peak": {
+    "dates": [
+      "2014-09-24"
+    ],
+    "multiplier": 1.3858793357063734,
+    "components": [
+      1.3217586714127467,
+      1.45
+    ]
+  }
+}

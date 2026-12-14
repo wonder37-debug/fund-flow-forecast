@@ -92,7 +92,7 @@ class PatchOrMLP(nn.Module):
         return self.head(torch.cat([context, f], dim=-1))
 
 
-def tensors(daily, spec):
+def tensors(daily, spec, *, device="cuda"):
     future_end = daily.index[-1] + 30 * DAY
     cal = build_calendar("2014-01-01", future_end).set_index("report_date")
     # Only deterministic columns are consumed from this table; supply no observations.
@@ -109,7 +109,7 @@ def tensors(daily, spec):
         future.append(c if spec.future == "calendar" else np.column_stack([c, rates]))
         anchors.append(a)
         labels.append(daily[TARGET].reindex(dates).to_numpy())
-    return origins, [torch.as_tensor(np.stack(v), dtype=torch.float32, device="cuda")
+    return origins, [torch.as_tensor(np.stack(v), dtype=torch.float32, device=device)
                      for v in (inputs, future, anchors, labels)]
 
 
