@@ -410,6 +410,48 @@ def run_backtest_ablation(
             peak_redeem_shrink_k=1.0,
             peak_redeem_cap=1.50,
         ),
+        "causal_v6_no_ridge_peak_ens_calR": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=True,
+            use_payday_10_work=False,
+            use_payday_15_work=False,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=True,
+            peak_redeem_mode="ensemble",
+            peak_redeem_method="peak_ensemble",
+            peak_redeem_shrink_k=1.0,
+            peak_redeem_cap=1.50,
+        ),
+        "causal_v6_payday15_no_ridge_peak_ens_calR": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            use_payday_10_work=False,
+            use_payday_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=True,
+            peak_redeem_mode="ensemble",
+            peak_redeem_method="peak_ensemble",
+            peak_redeem_shrink_k=1.0,
+            peak_redeem_cap=1.50,
+        ),
+        "causal_v6_payday10_15_split_no_ridge_peak_ens_calR": CaheCausalUpgradeConfig(
+            use_payday_spillover_next_mon=False,
+            use_payday_10_15_work=False,
+            use_payday_10_work=True,
+            use_payday_15_work=True,
+            ridge_alpha=0.0,
+            selective_ridge_alpha=0.0,
+            use_causal_ipo_redeem=False,
+            use_causal_calendar_redeem=True,
+            peak_redeem_mode="ensemble",
+            peak_redeem_method="peak_ensemble",
+            peak_redeem_shrink_k=1.0,
+            peak_redeem_cap=1.50,
+        ),
     }
 
     fold_rows: list[dict[str, object]] = []
@@ -425,6 +467,7 @@ def run_backtest_ablation(
         if variant_name in {
             "causal_v5_no_ridge_peak_direct_calR",
             "causal_v5_no_ridge_peak_detected_calR",
+            "causal_v6_no_ridge_peak_ens_calR",
         }:
             peak_audits.extend(p_audits)
 
@@ -780,6 +823,61 @@ def generate_september_candidates(
         daily, full_cal, monthly_panels, inverted, mlp, frozen_redeem, sep_protected, cfg_v5_sr_direct
     )
 
+    # 3b. Pure Causal v6 (Payday de-dilution + equal-weight peak_ensemble + v4 calendar Redeem)
+    cfg_v6_nr_ens = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=True,
+        use_payday_10_work=False,
+        use_payday_15_work=False,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=0.0,
+        use_causal_ipo_redeem=False,
+        use_causal_calendar_redeem=True,
+        peak_redeem_mode="ensemble",
+        peak_redeem_method="peak_ensemble",
+        peak_redeem_shrink_k=1.0,
+        peak_redeem_cap=1.50,
+    )
+    causal_v6_nr_ens_df, _, _, _, _, _, sep_peak_ens_audit = _build_causal_september(
+        daily, full_cal, monthly_panels, inverted, mlp, frozen_redeem, sep_protected, cfg_v6_nr_ens
+    )
+
+    cfg_v6_p15_ens = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=False,
+        use_payday_10_work=False,
+        use_payday_15_work=True,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=0.0,
+        use_causal_ipo_redeem=False,
+        use_causal_calendar_redeem=True,
+        peak_redeem_mode="ensemble",
+        peak_redeem_method="peak_ensemble",
+        peak_redeem_shrink_k=1.0,
+        peak_redeem_cap=1.50,
+    )
+    causal_v6_p15_ens_df, _, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, monthly_panels, inverted, mlp, frozen_redeem, sep_protected, cfg_v6_p15_ens
+    )
+
+    cfg_v6_split_ens = CaheCausalUpgradeConfig(
+        use_payday_spillover_next_mon=False,
+        use_payday_10_15_work=False,
+        use_payday_10_work=True,
+        use_payday_15_work=True,
+        ridge_alpha=0.0,
+        selective_ridge_alpha=0.0,
+        use_causal_ipo_redeem=False,
+        use_causal_calendar_redeem=True,
+        peak_redeem_mode="ensemble",
+        peak_redeem_method="peak_ensemble",
+        peak_redeem_shrink_k=1.0,
+        peak_redeem_cap=1.50,
+    )
+    causal_v6_split_ens_df, _, _, _, _, _, _ = _build_causal_september(
+        daily, full_cal, monthly_panels, inverted, mlp, frozen_redeem, sep_protected, cfg_v6_split_ens
+    )
+
     # 4. Legacy v2 / IPO-only / v1 / Route A
     cfg_v2 = CaheCausalUpgradeConfig(
         use_payday_spillover_next_mon=False,
@@ -831,6 +929,9 @@ def generate_september_candidates(
     )
 
     candidates = {
+        "cahe_causal_v6_payday15_no_ridge_peak_ens_calR": causal_v6_p15_ens_df,
+        "cahe_causal_v6_payday10_15_split_no_ridge_peak_ens_calR": causal_v6_split_ens_df,
+        "cahe_causal_v6_no_ridge_peak_ens_calR": causal_v6_nr_ens_df,
         "cahe_causal_v5_no_ridge_peak_direct_calR": causal_v5_nr_direct_df,
         "cahe_causal_v5_no_ridge_peak_detected_calR": causal_v5_nr_detected_df,
         "cahe_causal_v5_selective_ridge_peak_direct_calR": causal_v5_sr_direct_df,
@@ -894,6 +995,9 @@ def generate_september_candidates(
     pd.DataFrame(comp_rows).to_csv(metrics_dir / "september_comparison.csv", index=False, lineterminator="\n")
 
     causal_only_map = {
+        "cahe_causal_v6_payday15_no_ridge_peak_ens_calR": causal_v6_p15_ens_df,
+        "cahe_causal_v6_payday10_15_split_no_ridge_peak_ens_calR": causal_v6_split_ens_df,
+        "cahe_causal_v6_no_ridge_peak_ens_calR": causal_v6_nr_ens_df,
         "cahe_causal_v5_no_ridge_peak_direct_calR": causal_v5_nr_direct_df,
         "cahe_causal_v5_no_ridge_peak_detected_calR": causal_v5_nr_detected_df,
         "cahe_causal_v5_selective_ridge_peak_direct_calR": causal_v5_sr_direct_df,
@@ -951,10 +1055,33 @@ def generate_september_candidates(
         ),
     ]
 
+    v6_orthogonality_audits = [
+        _audit_v5_orthogonality(
+            causal_v5_nr_direct_df,
+            causal_v6_nr_ens_df,
+            pair_name="v6_no_ridge_peak_ens_calR_vs_v5_no_ridge_peak_direct_calR",
+            peak_audit=sep_peak_ens_audit or {},
+            base_redeem_0924=base_redeem_0924,
+        ),
+        _audit_v5_orthogonality(
+            causal_v4_no_ridge_df,
+            causal_v6_nr_ens_df,
+            pair_name="v6_no_ridge_peak_ens_calR_vs_v4_no_ridge_ipo_calR",
+            peak_audit=sep_peak_ens_audit or {},
+            base_redeem_0924=base_redeem_0924,
+        ),
+    ]
+
     daily_tbl = pd.DataFrame({
         "date": cahe_sep["date"],
         "cahe_p": cahe_sep["purchase"],
         "cahe_r": cahe_sep["redeem"],
+        "v6_p15_ens_p": causal_v6_p15_ens_df["purchase"],
+        "v6_p15_ens_r": causal_v6_p15_ens_df["redeem"],
+        "v6_split_ens_p": causal_v6_split_ens_df["purchase"],
+        "v6_split_ens_r": causal_v6_split_ens_df["redeem"],
+        "v6_nr_ens_p": causal_v6_nr_ens_df["purchase"],
+        "v6_nr_ens_r": causal_v6_nr_ens_df["redeem"],
         "v5_nr_direct_p": causal_v5_nr_direct_df["purchase"],
         "v5_nr_direct_r": causal_v5_nr_direct_df["redeem"],
         "v5_nr_detected_p": causal_v5_nr_detected_df["purchase"],
@@ -995,8 +1122,10 @@ def generate_september_candidates(
         "september_calendar_redeem_audit": sep_cal_audit,
         "september_v5_peak_direct_audit": sep_peak_direct_audit,
         "september_v5_peak_detected_audit": sep_peak_detected_audit,
+        "september_v6_peak_ensemble_audit": sep_peak_ens_audit,
         "v4_orthogonality_audits": v4_orthogonality_audits,
         "v5_orthogonality_audits": v5_orthogonality_audits,
+        "v6_orthogonality_audits": v6_orthogonality_audits,
         "v3_no_ridge_iterations": fit_v3_nr.iterations,
         "v3_selective_ridge_iterations": fit_v3_sr.iterations,
         "submissions_sha256": sha256_map,

@@ -401,6 +401,149 @@ def test_v5_submissions_strict_orthogonality_vs_v4_and_tianchi_format():
                 )
 
 
+# ---------------------------------------------------------------------------
+# v6 Pure-Causal Payday De-Dilution & Peak Ensemble Tests
+# ---------------------------------------------------------------------------
+
+
+def test_v6_payday_split_features_and_strict_no_future_leakage():
+    """Perturbing >= cutoff_date must leave v6 Purchase (payday15 & split) and peak_ensemble bit-identical."""
+    daily = load_daily_series_from_eda(EDA)
+    panels = _load_panels()
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
+
+    # Feature firing check
+    dates = pd.date_range("2014-05-01", "2014-09-30", freq="D")
+    feats = build_causal_payday_features(dates)
+    assert feats.loc[pd.Timestamp("2014-09-10"), "is_payday_10_work"] == 1.0
+    assert feats.loc[pd.Timestamp("2014-09-10"), "is_payday_15_work"] == 0.0
+    assert feats.loc[pd.Timestamp("2014-09-15"), "is_payday_10_work"] == 0.0
+    assert feats.loc[pd.Timestamp("2014-09-15"), "is_payday_15_work"] == 1.0
+
+    # Strict no-future-leakage for Purchase (<= cutoff) and peak_ensemble (< cutoff_date)
+    cutoff_p = pd.Timestamp("2014-07-31")
+    cutoff_r = pd.Timestamp("2014-08-01")
+    pred_dates = pd.date_range("2014-08-01", "2014-08-31", freq="D")
+    corrupted = daily.astype(float).copy()
+    corrupted.loc[corrupted.index >= cutoff_r, [P_COL, R_COL]] *= 88.8
+
+    for cfg in (
+        CaheCausalUpgradeConfig(use_payday_10_15_work=False, use_payday_15_work=True, ridge_alpha=0.0),
+        CaheCausalUpgradeConfig(
+            use_payday_10_15_work=False, use_payday_10_work=True, use_payday_15_work=True, ridge_alpha=0.0
+        ),
+    ):
+        pair_clean, fit_clean = predict_causal_purchase_huber(daily, cutoff=cutoff_p, pred_dates=pred_dates, config=cfg)
+        pair_corrupt, fit_corrupt = predict_causal_purchase_huber(
+            corrupted, cutoff=cutoff_p, pred_dates=pred_dates, config=cfg
+        )
+        assert fit_clean.status == "converged" and fit_corrupt.status == "converged"
+        np.testing.assert_array_equal(pair_clean["cp_huber"].to_numpy(), pair_corrupt["cp_huber"].to_numpy())
+
+    base_r = pd.Series(300_000_000.0, index=pred_dates)
+    out_clean, audit_clean = apply_causal_peak_redeem_calibration(
+        base_r,
+        pred_dates,
+        history_df=daily,
+        monthly_panels=panels,
+        cutoff_date=cutoff_r,
+        mode="ensemble",
+        method="peak_ensemble",
+        calendar_df=full_cal,
+    )
+    out_corrupt, audit_corrupt = apply_causal_peak_redeem_calibration(
+        base_r,
+        pred_dates,
+        history_df=corrupted,
+        monthly_panels=panels,
+        cutoff_date=cutoff_r,
+        mode="ensemble",
+        method="peak_ensemble",
+        calendar_df=full_cal,
+    )
+    assert audit_clean["extrapolated_dates"] == audit_corrupt["extrapolated_dates"]
+    assert audit_clean["multiplier"] == audit_corrupt["multiplier"]
+    np.testing.assert_array_equal(out_clean.to_numpy(), out_corrupt.to_numpy())
+
+
+def test_v6_orthogonality_peak_ens_vs_v5_and_payday_modes_vs_redeem():
+    """v6_no_ridge_peak_ens differs from v5_no_ridge_peak_direct ONLY on 09-24 R; payday split never alters Redeem."""
+    sub_dir = Path("results/submissions/cahe_expert_causal")
+    expected_dates = [int(d.strftime("%Y%m%d")) for d in DATES]
+
+    v5_direct = pd.read_csv(
+        sub_dir / "cahe_causal_v5_no_ridge_peak_direct_calR.csv",
+        header=None,
+        names=["date", "purchase", "redeem"],
+    )
+    v6_ens = pd.read_csv(
+        sub_dir / "cahe_causal_v6_no_ridge_peak_ens_calR.csv",
+        header=None,
+        names=["date", "purchase", "redeem"],
+    )
+    v6_p15 = pd.read_csv(
+        sub_dir / "cahe_causal_v6_payday15_no_ridge_peak_ens_calR.csv",
+        header=None,
+        names=["date", "purchase", "redeem"],
+    )
+    v6_split = pd.read_csv(
+        sub_dir / "cahe_causal_v6_payday10_15_split_no_ridge_peak_ens_calR.csv",
+        header=None,
+        names=["date", "purchase", "redeem"],
+    )
+
+    for df in (v6_ens, v6_p15, v6_split):
+        assert df["date"].tolist() == expected_dates
+        assert np.issubdtype(df["purchase"].dtype, np.integer)
+        assert np.issubdtype(df["redeem"].dtype, np.integer)
+        assert (df["purchase"] >= 0).all() and (df["redeem"] >= 0).all()
+
+    # 1. v6_no_ridge_peak_ens vs v5_no_ridge_peak_direct: 59/60 cells bit-identical, only 20140924 R changed
+    np.testing.assert_array_equal(v6_ens["purchase"].to_numpy(), v5_direct["purchase"].to_numpy())
+    for idx, dt in enumerate(expected_dates):
+        if dt == 20140924:
+            assert int(v6_ens.loc[idx, "redeem"]) != int(v5_direct.loc[idx, "redeem"])
+        else:
+            assert int(v6_ens.loc[idx, "redeem"]) == int(v5_direct.loc[idx, "redeem"])
+
+    # 2. payday_15_only & payday_10_15_split must not alter ANY Redeem day vs v6_no_ridge_peak_ens
+    np.testing.assert_array_equal(v6_p15["redeem"].to_numpy(), v6_ens["redeem"].to_numpy())
+    np.testing.assert_array_equal(v6_split["redeem"].to_numpy(), v6_ens["redeem"].to_numpy())
+
+
+def test_v6_peak_ensemble_bounds_and_cold_start_fallback():
+    """peak_ensemble must stay within [1.0, 1.50] under extreme outliers and safely fall back to 1.0x at cold start."""
+    daily = load_daily_series_from_eda(EDA).astype(float).copy()
+    panels = _load_panels()
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
+
+    # Cold start (< 2014-05-01): zero prior samples -> 1.0x
+    mult_cold, _ = estimate_causal_peak_multiplier(
+        daily,
+        panels,
+        cutoff_date=pd.Timestamp("2014-05-01"),
+        method="peak_ensemble",
+        calendar_df=full_cal,
+        cap_bounds=(1.0, 1.50),
+    )
+    assert mult_cold == 1.0
+
+    # Extreme outliers -> clipped cleanly within [1.0, 1.50]
+    daily.loc[pd.Timestamp("2014-06-25"), R_COL] = 1e13
+    daily.loc[pd.Timestamp("2014-07-24"), R_COL] = 1e13
+    daily.loc[pd.Timestamp("2014-08-27"), R_COL] = 1e13
+    mult_ext, _ = estimate_causal_peak_multiplier(
+        daily,
+        panels,
+        cutoff_date=pd.Timestamp("2014-09-01"),
+        method="peak_ensemble",
+        calendar_df=full_cal,
+        cap_bounds=(1.0, 1.50),
+    )
+    assert np.isfinite(mult_ext)
+    assert 1.0 <= mult_ext <= 1.50 + 1e-12
+
+
 def test_trap_guardrail_blocks_protected_cells():
     cahe_sep = pd.read_csv(CAHE_SEP_CSV, header=None, names=["date", "purchase", "redeem"])
     for date_int, target in PROTECTED_TRAP_CELLS:

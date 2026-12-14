@@ -86,6 +86,8 @@ class CaheCausalUpgradeConfig:
 
     use_payday_spillover_next_mon: bool = False
     use_payday_10_15_work: bool = True
+    use_payday_10_work: bool = False
+    use_payday_15_work: bool = False
     ridge_alpha: float = 0.0
     selective_ridge_alpha: float = 0.0
     use_causal_ipo_redeem: bool = True
@@ -215,9 +217,14 @@ HYBRID_SURGICAL_RULES: tuple[SurgicalAdjustment, ...] = (
 
 
 def build_causal_payday_features(dates: pd.DatetimeIndex) -> pd.DataFrame:
-    """Build strictly ex-ante calendar features for core workday paydays and weekend spillover."""
+    """Build strictly ex-ante calendar features for workday paydays (merged/split) and spillover."""
     idx = pd.DatetimeIndex(dates)
-    cols = ["is_payday_spillover_next_mon", "is_payday_10_15_work"]
+    cols = [
+        "is_payday_spillover_next_mon",
+        "is_payday_10_15_work",
+        "is_payday_10_work",
+        "is_payday_15_work",
+    ]
     if idx.empty:
         return pd.DataFrame(columns=cols, index=idx)
     cal = build_calendar(idx.min(), idx.max()).set_index("report_date").reindex(idx)
@@ -228,10 +235,14 @@ def build_causal_payday_features(dates: pd.DatetimeIndex) -> pd.DataFrame:
     prev2_dom = (idx - pd.Timedelta(days=2)).day
     spillover = (dow == 0) & is_work & (prev1_dom.isin(PAYDAY_DOMS) | prev2_dom.isin(PAYDAY_DOMS))
     core_payday = dom.isin(CORE_PAYDAY_DOMS) & is_work
+    payday_10 = (dom == 10) & is_work
+    payday_15 = (dom == 15) & is_work
     return pd.DataFrame(
         {
             "is_payday_spillover_next_mon": spillover.astype(float),
             "is_payday_10_15_work": core_payday.astype(float),
+            "is_payday_10_work": payday_10.astype(float),
+            "is_payday_15_work": payday_15.astype(float),
         },
         index=idx,
     )
@@ -483,6 +494,10 @@ def predict_causal_purchase_huber(
         extra_cols.append("is_payday_spillover_next_mon")
     if config.use_payday_10_15_work:
         extra_cols.append("is_payday_10_15_work")
+    if config.use_payday_10_work:
+        extra_cols.append("is_payday_10_work")
+    if config.use_payday_15_work:
+        extra_cols.append("is_payday_15_work")
 
     if extra_cols:
         tr_extra = build_causal_payday_features(train.index)[extra_cols]
@@ -677,6 +692,25 @@ def extrapolate_causal_peak_date(
         source_events = detect_observed_redeem_peaks(
             history_df, monthly_panels, hard_limit, calendar_df=calendar_df
         )
+    elif mode == "ensemble":
+        hist_dates, hist_src = extrapolate_causal_peak_date(
+            dates,
+            cutoff_date=cutoff_ts,
+            mode="history",
+            historical_events=historical_events,
+            calendar_df=calendar_df,
+        )
+        det_dates, det_src = extrapolate_causal_peak_date(
+            dates,
+            cutoff_date=cutoff_ts,
+            mode="detected",
+            history_df=history_df,
+            monthly_panels=monthly_panels,
+            calendar_df=calendar_df,
+        )
+        agreed = hist_dates.intersection(det_dates)
+        merged_src = sorted(set(hist_src) | set(det_src))
+        return pd.DatetimeIndex(agreed), merged_src
     else:
         raise ValueError(f"Unsupported peak extrapolation mode: {mode!r}")
 
@@ -915,6 +949,53 @@ def estimate_causal_peak_multiplier(
         for rec in records:
             rec["final_multiplier"] = mult
         return mult, records
+
+    if method == "peak_ensemble":
+        m_direct, rec_direct = estimate_causal_peak_multiplier(
+            hist,
+            completed_panels,
+            cutoff_ts,
+            method="peak_direct",
+            historical_events=historical_events,
+            calendar_df=calendar_df,
+            shrink_k=shrink_k,
+            cap_bounds=cap_bounds,
+            redeem_col=redeem_col,
+        )
+        m_detected, rec_detected = estimate_causal_peak_multiplier(
+            hist,
+            completed_panels,
+            cutoff_ts,
+            method="peak_detected_balanced",
+            historical_events=None,
+            calendar_df=calendar_df,
+            shrink_k=shrink_k,
+            cap_bounds=cap_bounds,
+            redeem_col=redeem_col,
+        )
+        ens_mult = float(np.clip(0.5 * (m_direct + m_detected), lo_cap, hi_cap))
+        if not np.isfinite(ens_mult):
+            ens_mult = 1.0
+        records = [
+            {
+                "component": "peak_direct",
+                "multiplier": float(m_direct),
+                "n_records": len(rec_direct),
+                "records": rec_direct,
+            },
+            {
+                "component": "peak_detected_balanced",
+                "multiplier": float(m_detected),
+                "n_records": len(rec_detected),
+                "records": rec_detected,
+            },
+            {
+                "component": "peak_ensemble_equal_weight",
+                "formula": "clip(0.5 * (m_direct + m_detected), lo_cap, hi_cap)",
+                "multiplier": float(ens_mult),
+            },
+        ]
+        return ens_mult, records
 
     raise ValueError(f"Unsupported peak multiplier method: {method!r}")
 
