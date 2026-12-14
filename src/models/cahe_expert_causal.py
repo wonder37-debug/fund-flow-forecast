@@ -1,30 +1,26 @@
-"""Causal feature/model upgrades (Route B v1/v2/v3/v4) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
+"""Causal feature/model upgrades (Route B v1/v2/v3/v4/v5) and trap-free surgical rules (Route A) on CAHE-CP-Huber.
 
 This module builds strictly on top of the verified CAHE-CP-Huber champion (158.6410):
+- Route B v5 (Pure Causal, Forward-Only Peak Extrapolation + De-Squashed Amplitude + v4 Calendar Redeem):
+  Eliminates any September IPO announcement lookahead by extrapolating target-month peak dates strictly
+  from `< cutoff_date` completed months (`history` or 100% label-free `detected` flow modes), replaces
+  the over-shrunk `0.40 / 1.30` IPO heuristic with pure-historical `peak_direct` or `peak_detected_balanced`
+  amplitude estimators bounded to `[1.0, 1.50]`, and composes strictly orthogonally with v4 Purchase and
+  v4 statutory calendar Redeem (`holiday_end_weekday` & `makeup_sunday`).
 - Route B v4 (Pure Causal, Orthogonal Calendar Redeem Calibration):
   Preserves v3 Purchase (`selective_ridge` / `no_ridge`) and causal IPO Redeem (100% untouched),
   and adds a strictly orthogonal, pure-historical statutory calendar Redeem calibrator covering
-  `holiday_end_weekday` (non-weekend final day of a statutory holiday) and `makeup_sunday`
-  (Sunday statutory makeup workday), with strict `< cutoff_date` estimation, Empirical-Bayes
-  small-sample shrinkage, and explicit per-day adjustment hard caps.
+  `holiday_end_weekday` and `makeup_sunday`.
 - Route B v3 (Pure Causal, Zero-Drift Isolations):
-  1. `causal_v3_payday1015_no_ridge_ipo`: Unpenalized fixed-scale CP-Huber (`alpha=0`)
-     with ONLY `is_payday_10_15_work` added + causal CSRC 2014 IPO redeem calibration.
-  2. `causal_v3_payday1015_selective_ridge_ipo`: Keeps `penalty=0` on ALL 24 base CP-Huber
-     columns and applies lightweight L2 shrinkage ONLY to the newly added `is_payday_10_15_work`
-     column (selected strictly on 2014-05..08 folds from `{0.5, 1.5, 3.0}`) + causal IPO redeem.
-- Route B v2 (Pure Causal, Global Huber-Ridge):
-  Global L2-regularized `Huber-Ridge IRLS` (`alpha=1.5`) + `is_payday_10_15_work` + causal IPO.
-- Route B v1 (Legacy Ablation):
-  `is_payday_spillover_next_mon` (unregularized Huber) + causal IPO calibrator.
-- Route A (Manual Surgical Post-Processing):
-  Bounded manual adjustments with `PROTECTED_TRAP_CELLS` guardrails.
+  `is_payday_10_15_work` (`no_ridge` or `selective_ridge` α=0.5) + causal IPO redeem.
+- Route B v2 / v1 & Route A (Legacy ablations and bounded manual surgical rules).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable
+from itertools import product
+from typing import Iterable, Mapping
 
 import numpy as np
 import pandas as pd
@@ -47,8 +43,7 @@ CORE_PAYDAY_DOMS: frozenset[int] = frozenset({10, 15})
 SELECTIVE_RIDGE_GRID: tuple[float, ...] = (0.5, 1.5, 3.0)
 CALENDAR_REDEEM_EVENT_TYPES: tuple[str, ...] = ("holiday_end_weekday", "makeup_sunday")
 
-# Ex-ante announced 2014 CSRC IPO batch primary redemption peak dates (one main wave peak
-# per batch: Batch 1a/1b in June, Batch 2 in July, Batch 3 in August, Batch 4 in September).
+# Legacy v3/v4 CSRC 2014 IPO peak dates (preserved solely for backward compatibility with v1..v4).
 CSRC_2014_IPO_SINGLE_PEAK_DATES: tuple[pd.Timestamp, ...] = (
     pd.Timestamp("2014-06-17"),
     pd.Timestamp("2014-06-25"),
@@ -56,6 +51,18 @@ CSRC_2014_IPO_SINGLE_PEAK_DATES: tuple[pd.Timestamp, ...] = (
     pd.Timestamp("2014-08-27"),
     pd.Timestamp("2014-09-24"),
 )
+
+# Strictly pre-September historical peak annotations for v5 `history` mode (ZERO September label).
+HISTORICAL_IPO_PEAK_DATES_NO_SEP: tuple[pd.Timestamp, ...] = (
+    pd.Timestamp("2014-06-17"),
+    pd.Timestamp("2014-06-25"),
+    pd.Timestamp("2014-07-24"),
+    pd.Timestamp("2014-08-27"),
+)
+
+PEAK_DETECTED_WINDOWS: tuple[int, ...] = (2, 3, 4, 5, 6, 8, 10, 12, 16)
+PEAK_DETECTED_STATS: tuple[str, ...] = ("median", "mean", "geometric")
+PEAK_MULTIPLIER_BOUNDS: tuple[float, float] = (1.0, 1.50)
 
 # Proven leaderboard traps from verified anchor history and v105 decomposition:
 # Route A surgical rules must NEVER cut 09-28 R, 09-27 R, 09-06/07 P, or distort 09-20 P/R.
@@ -75,7 +82,7 @@ PROTECTED_TRAP_CELLS: frozenset[tuple[int, str]] = frozenset({
 
 @dataclass(frozen=True)
 class CaheCausalUpgradeConfig:
-    """Configuration for pure-causal upgrades on CAHE-CP-Huber."""
+    """Configuration for pure-causal upgrades on CAHE-CP-Huber (v1..v5)."""
 
     use_payday_spillover_next_mon: bool = False
     use_payday_10_15_work: bool = True
@@ -93,6 +100,11 @@ class CaheCausalUpgradeConfig:
     calendar_redeem_shrink_k: float = 3.0
     calendar_redeem_holiday_end_cap: float = 0.08
     calendar_redeem_makeup_sunday_cap: float = 0.10
+    # v5 pure-causal forward-only peak timing + amplitude calibration (None = disabled)
+    peak_redeem_mode: str | None = None  # "history" or "detected"
+    peak_redeem_method: str = "peak_direct"  # "peak_direct" or "peak_detected_balanced"
+    peak_redeem_shrink_k: float = 1.0
+    peak_redeem_cap: float = 1.50
 
 
 @dataclass(frozen=True)
@@ -325,12 +337,7 @@ def fit_huber_selective_ridge(
     penalty_weights: np.ndarray,
     max_iterations: int = MAX_ITERATIONS,
 ) -> HuberFit:
-    """Fit fixed-scale Huber IRLS with L2 penalties applied selectively to specified columns.
-
-    Uses SVD-backed augmented least squares (`np.linalg.lstsq`) so unpenalized rank-deficient
-    base blocks (e.g., 7 weekday one-hots + intercept) retain exact minimum-norm solutions
-    identical to unpenalized `fit_huber`, while penalized columns receive standardized L2 shrinkage.
-    """
+    """Fit fixed-scale Huber IRLS with L2 penalties applied selectively to specified columns."""
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     pen = np.asarray(penalty_weights, dtype=float)
@@ -513,7 +520,7 @@ def estimate_causal_ipo_multiplier(
     cutoff: pd.Timestamp,
     config: CaheCausalUpgradeConfig = CaheCausalUpgradeConfig(),
 ) -> tuple[float, list[dict[str, float | str]]]:
-    """Estimate Empirical-Bayes shrunk IPO peak redemption multiplier strictly from <= cutoff."""
+    """Legacy v3/v4 IPO multiplier estimator (strictly <= cutoff)."""
     cutoff = pd.Timestamp(cutoff)
     if not config.use_causal_ipo_redeem or config.ipo_shrink <= 0:
         return 1.0, []
@@ -559,7 +566,7 @@ def apply_causal_ipo_redeem_calibration(
     cutoff: pd.Timestamp,
     config: CaheCausalUpgradeConfig = CaheCausalUpgradeConfig(),
 ) -> tuple[pd.Series, float, list[dict[str, float | str]]]:
-    """Apply strictly causal shrunk IPO multiplier to ex-ante IPO peak dates in base_redeem."""
+    """Legacy v3/v4 IPO redeem calibration (strictly <= cutoff)."""
     out = base_redeem.astype(float).copy()
     multiplier, records = estimate_causal_ipo_multiplier(daily, cutoff=cutoff, config=config)
     if multiplier != 1.0:
@@ -568,6 +575,446 @@ def apply_causal_ipo_redeem_calibration(
             if pd.Timestamp(ts) in peak_set:
                 out.loc[ts] = out.loc[ts] * multiplier
     return out, multiplier, records
+
+
+# ---------------------------------------------------------------------------
+# v5 Pure-Causal Forward-Only Peak Timing Extrapolation & Amplitude Estimation
+# ---------------------------------------------------------------------------
+
+
+def detect_observed_redeem_peaks(
+    history_df: pd.DataFrame,
+    monthly_panels: Mapping[pd.Timestamp, pd.DataFrame],
+    cutoff_date: pd.Timestamp | str,
+    *,
+    calendar_df: pd.DataFrame | None = None,
+    redeem_col: str = R_COL,
+) -> pd.DatetimeIndex:
+    """Detect one label-free redeem underprediction peak per completed month strictly < cutoff_date."""
+    cutoff_ts = pd.Timestamp(cutoff_date)
+    if pd.isna(cutoff_ts):
+        raise ValueError("cutoff_date must be a valid timestamp")
+
+    hist = history_df.copy()
+    hist.index = pd.to_datetime(hist.index)
+    hist = hist.loc[hist.index < cutoff_ts].sort_index()
+    if hist.empty or redeem_col not in hist.columns:
+        return pd.DatetimeIndex([])
+
+    cal_idx: pd.DataFrame | None = None
+    if calendar_df is not None:
+        cal_tmp = calendar_df.copy()
+        if "report_date" in cal_tmp.columns:
+            cal_tmp["report_date"] = pd.to_datetime(cal_tmp["report_date"])
+            cal_idx = cal_tmp.set_index("report_date").sort_index()
+        else:
+            cal_tmp.index = pd.to_datetime(cal_tmp.index)
+            cal_idx = cal_tmp.sort_index()
+
+    peaks: list[pd.Timestamp] = []
+    for origin_raw, frame in sorted((pd.Timestamp(k), v) for k, v in monthly_panels.items()):
+        if origin_raw.day != 1 or frame.empty:
+            continue
+        panel = frame.copy()
+        panel.index = pd.to_datetime(panel.index)
+        panel = panel.sort_index()
+        if panel.index[-1] >= cutoff_ts:
+            continue
+        if cal_idx is not None:
+            cal_slice = cal_idx.reindex(panel.index)
+        else:
+            cal_slice = build_calendar(panel.index[0], panel.index[-1]).set_index("report_date").reindex(panel.index)
+        ordinary = cal_slice.index[
+            cal_slice["is_workday"].fillna(False).astype(bool)
+            & ~cal_slice["is_makeup_workday"].fillna(False).astype(bool)
+        ]
+        ordinary = ordinary.intersection(hist.index).intersection(panel.index)
+        if ordinary.empty:
+            continue
+        actual = hist.loc[ordinary, redeem_col].astype(float)
+        base = panel.loc[ordinary, "redeem"].astype(float)
+        valid = np.isfinite(actual) & np.isfinite(base) & (actual > 0.0) & (base > 0.0)
+        if not valid.any():
+            continue
+        rel = (actual[valid] / base[valid])
+        if float(rel.max()) > 1.0:
+            peaks.append(pd.Timestamp(rel.idxmax()))
+    return pd.DatetimeIndex(sorted(set(peaks)))
+
+
+def extrapolate_causal_peak_date(
+    target_dates: pd.DatetimeIndex | Iterable[pd.Timestamp | str],
+    *,
+    cutoff_date: pd.Timestamp | str,
+    mode: str = "history",
+    historical_events: Iterable[pd.Timestamp | str] | None = None,
+    history_df: pd.DataFrame | None = None,
+    monthly_panels: Mapping[pd.Timestamp, pd.DataFrame] | None = None,
+    calendar_df: pd.DataFrame | None = None,
+) -> tuple[pd.DatetimeIndex, list[str]]:
+    """Extrapolate target-month redeem peak date(s) strictly from completed months < cutoff_date.
+
+    Modes:
+    - `history`: Uses strictly `< min(cutoff_date, target_month_start)` historical annotations.
+    - `detected`: 100% label-free; ignores `historical_events` and detects peaks purely from
+      completed monthly rolling forecast residuals strictly `< min(cutoff_date, target_month_start)`.
+    """
+    dates = pd.DatetimeIndex(pd.to_datetime(list(target_dates)))
+    cutoff_ts = pd.Timestamp(cutoff_date)
+    if dates.empty or pd.isna(cutoff_ts):
+        return pd.DatetimeIndex([]), []
+
+    month_start = dates[0].to_period("M").start_time
+    hard_limit = min(cutoff_ts, month_start)
+
+    if mode == "history":
+        raw_events = HISTORICAL_IPO_PEAK_DATES_NO_SEP if historical_events is None else historical_events
+        ev_idx = pd.DatetimeIndex(sorted(set(pd.to_datetime(list(raw_events)))))
+        source_events = ev_idx[ev_idx < hard_limit]
+    elif mode == "detected":
+        if history_df is None or monthly_panels is None:
+            return pd.DatetimeIndex([]), []
+        source_events = detect_observed_redeem_peaks(
+            history_df, monthly_panels, hard_limit, calendar_df=calendar_df
+        )
+    else:
+        raise ValueError(f"Unsupported peak extrapolation mode: {mode!r}")
+
+    if source_events.empty:
+        return pd.DatetimeIndex([]), []
+
+    last_per_month = pd.Series(source_events, index=source_events.to_period("M")).groupby(level=0).max()
+    weekdays = last_per_month.dt.weekday
+    mode_vals = set(weekdays.mode().tolist())
+    # Resolve ties in favor of the most recent observation (matching PR #40 `timing`).
+    target_weekday = next(w for w in reversed(weekdays.tolist()) if w in mode_vals)
+    reverse_week_rank = int(np.rint(((last_per_month.dt.days_in_month - last_per_month.dt.day) // 7).median()))
+
+    matched = dates[
+        (dates.weekday == target_weekday)
+        & ((dates.days_in_month - dates.day) // 7 == reverse_week_rank)
+    ]
+    return pd.DatetimeIndex(matched), [d.strftime("%Y-%m-%d") for d in source_events]
+
+
+def _build_peak_surface_grid(max_cap: float = 1.50) -> pd.DataFrame:
+    """Build PR #40-style parameter grid bounded to [1.05, max_cap]."""
+    cap_steps = np.round(np.arange(1.05, max_cap + 1e-9, 0.05), 4)
+    if len(cap_steps) == 0:
+        cap_steps = np.array([max(1.0, max_cap)], dtype=float)
+    shrink_steps = np.round(np.arange(1, 21) / 20.0, 4)
+    return pd.DataFrame(
+        product(PEAK_DETECTED_WINDOWS, PEAK_DETECTED_STATS, shrink_steps, cap_steps),
+        columns=["weeks", "stat", "shrink", "cap"],
+    )
+
+
+def _peak_ratio_surface(
+    history_series: pd.Series,
+    events: pd.DatetimeIndex,
+    grid: pd.DataFrame,
+) -> np.ndarray:
+    """Evaluate normalized same-weekday peak ratios across the parameter grid (strictly causal)."""
+    if history_series.empty or events.empty:
+        return np.ones(len(grid), dtype=float)
+    past = events[events <= history_series.index[-1]]
+    if past.empty:
+        return np.ones(len(grid), dtype=float)
+
+    clean = history_series[~history_series.index.isin(past)]
+    ratios: list[np.ndarray] = []
+    for event in past:
+        if event not in history_series.index:
+            continue
+        actual = float(history_series.at[event])
+        if not np.isfinite(actual) or actual <= 0.0:
+            continue
+        peers = clean[(clean.index < event) & (clean.index.weekday == event.weekday())]
+        peers = peers[np.isfinite(peers) & (peers > 0.0)]
+        if len(peers) < max(PEAK_DETECTED_WINDOWS):
+            continue
+        refs: list[float] = []
+        for n in PEAK_DETECTED_WINDOWS:
+            arr = peers.tail(n).to_numpy(dtype=float)
+            refs.extend((float(np.median(arr)), float(arr.mean()), float(np.exp(np.log(arr).mean()))))
+        ratios.append(actual / np.asarray(refs, dtype=float))
+
+    if not ratios:
+        return np.ones(len(grid), dtype=float)
+    base_ratios = np.median(ratios, axis=0)
+    repeats = len(grid) // len(base_ratios)
+    effect = np.repeat(base_ratios - 1.0, repeats)
+    return np.clip(1.0 + grid["shrink"].to_numpy(dtype=float) * effect, 1.0, grid["cap"].to_numpy(dtype=float))
+
+
+def estimate_causal_peak_multiplier(
+    history_df: pd.DataFrame,
+    monthly_panels: Mapping[pd.Timestamp, pd.DataFrame],
+    cutoff_date: pd.Timestamp | str,
+    *,
+    method: str = "peak_direct",
+    historical_events: Iterable[pd.Timestamp | str] | None = None,
+    calendar_df: pd.DataFrame | None = None,
+    shrink_k: float = 1.0,
+    cap_bounds: tuple[float, float] = PEAK_MULTIPLIER_BOUNDS,
+    redeem_col: str = R_COL,
+) -> tuple[float, list[dict[str, object]]]:
+    """Estimate de-over-shrunk pure-historical peak multiplier strictly from `< cutoff_date`.
+
+    Methods:
+    - `peak_direct`: Direct completed-month rolling forecast residual ratio (`exp(median(month_mean_log_ratio))`)
+      with gentle Bayesian small-sample shrinkage `n_months / (n_months + shrink_k)` and hard clip `cap_bounds`.
+    - `peak_detected_balanced`: 100% label-free PR #40 `detected_balanced` estimator — detects peaks from
+      completed rolling panels strictly `< cutoff_date`, computes median vote across all 27 `(window, stat)`
+      families with log-loss tie handling, and clips strictly to `cap_bounds`.
+    """
+    cutoff_ts = pd.Timestamp(cutoff_date)
+    if pd.isna(cutoff_ts):
+        raise ValueError("cutoff_date must be a valid timestamp")
+    lo_cap, hi_cap = float(cap_bounds[0]), float(cap_bounds[1])
+    if lo_cap < 1.0 or hi_cap < lo_cap or shrink_k < 0.0:
+        raise ValueError("Invalid cap_bounds or shrink_k")
+
+    hist = history_df.copy()
+    hist.index = pd.to_datetime(hist.index)
+    hist = hist.loc[hist.index < cutoff_ts].sort_index()
+    if hist.empty or redeem_col not in hist.columns:
+        return 1.0, []
+    hist_series = hist[redeem_col].astype(float)
+
+    completed_panels: dict[pd.Timestamp, pd.DataFrame] = {}
+    for origin_raw, frame in sorted((pd.Timestamp(k), v) for k, v in monthly_panels.items()):
+        if origin_raw.day != 1 or frame.empty:
+            continue
+        p = frame.copy()
+        p.index = pd.to_datetime(p.index)
+        p = p.sort_index()
+        if p.index[-1] < cutoff_ts:
+            completed_panels[origin_raw] = p
+
+    if method == "peak_direct":
+        raw_events = HISTORICAL_IPO_PEAK_DATES_NO_SEP if historical_events is None else historical_events
+        ev_idx = pd.DatetimeIndex(sorted(set(pd.to_datetime(list(raw_events)))))
+        past_events = ev_idx[ev_idx < cutoff_ts]
+        if past_events.empty:
+            return 1.0, []
+
+        month_logs: dict[str, list[float]] = {}
+        records: list[dict[str, object]] = []
+        for ev in past_events:
+            m_origin = ev.to_period("M").start_time
+            if m_origin not in completed_panels or ev not in completed_panels[m_origin].index or ev not in hist_series.index:
+                continue
+            base_val = float(completed_panels[m_origin].at[ev, "redeem"])
+            actual_val = float(hist_series.at[ev])
+            if not np.isfinite(base_val) or not np.isfinite(actual_val) or base_val <= 0.0 or actual_val <= 0.0:
+                continue
+            ratio = actual_val / base_val
+            m_key = m_origin.strftime("%Y-%m")
+            month_logs.setdefault(m_key, []).append(float(np.log(ratio)))
+            records.append({
+                "date": ev.strftime("%Y-%m-%d"),
+                "month": m_key,
+                "base_redeem": base_val,
+                "actual_redeem": actual_val,
+                "ratio": float(ratio),
+            })
+
+        if not month_logs:
+            return 1.0, records
+
+        per_month_means = [float(np.mean(vals)) for vals in month_logs.values()]
+        raw_mult = float(np.exp(np.median(per_month_means)))
+        n_months = len(per_month_means)
+        shrink_w = float(n_months / (n_months + shrink_k)) if (n_months + shrink_k) > 0 else 1.0
+        shrunk_mult = 1.0 + shrink_w * (raw_mult - 1.0)
+        mult = float(np.clip(shrunk_mult, lo_cap, hi_cap))
+        if not np.isfinite(mult):
+            mult = 1.0
+        for rec in records:
+            rec["raw_month_median_multiplier"] = raw_mult
+            rec["shrink_weight"] = shrink_w
+            rec["final_multiplier"] = mult
+        return mult, records
+
+    if method == "peak_detected_balanced":
+        det = detect_observed_redeem_peaks(
+            hist, completed_panels, cutoff_ts, calendar_df=calendar_df, redeem_col=redeem_col
+        )
+        if det.empty:
+            return 1.0, []
+
+        grid = _build_peak_surface_grid(max_cap=hi_cap)
+        current = _peak_ratio_surface(hist_series, det, grid)
+        evidence_rows: list[dict[str, object]] = []
+        records = []
+        for origin, panel in sorted(completed_panels.items()):
+            available = det[det < origin]
+            observed = panel.index.intersection(det)
+            if observed.empty:
+                continue
+            past = hist_series.loc[hist_series.index < origin]
+            surf = _peak_ratio_surface(past, available, grid)
+            informative = bool(np.ptp(surf) > 0.0)
+            for d in observed:
+                if d not in hist_series.index:
+                    continue
+                base_val = float(panel.at[d, "redeem"])
+                actual_val = float(hist_series.at[d])
+                if not np.isfinite(base_val) or not np.isfinite(actual_val) or base_val <= 0.0 or actual_val <= 0.0:
+                    continue
+                records.append({
+                    "date": d.strftime("%Y-%m-%d"),
+                    "month": origin.strftime("%Y-%m"),
+                    "base_redeem": base_val,
+                    "actual_redeem": actual_val,
+                    "ratio": float(actual_val / base_val),
+                    "informative_fold": informative,
+                })
+                if informative:
+                    evidence_rows.append({
+                        "month": origin.month,
+                        "base": base_val,
+                        "actual": actual_val,
+                        "log_loss": np.abs(np.log((base_val * surf) / actual_val)),
+                    })
+
+        if not evidence_rows:
+            return 1.0, records
+
+        months = sorted({int(r["month"]) for r in evidence_rows})
+        groups = {m: [r for r in evidence_rows if int(r["month"]) == m] for m in months}
+        order = grid.sort_values(["shrink", "cap", "weeks", "stat"]).index.to_numpy()
+
+        risk_all = np.mean(
+            [np.mean([r["log_loss"] for r in grp], axis=0) for grp in groups.values()],
+            axis=0,
+        )
+        off_risk = float(np.mean([
+            np.mean([abs(np.log(float(r["base"]) / float(r["actual"]))) for r in grp])
+            for grp in groups.values()
+        ]))
+
+        tied_votes: list[float] = []
+        for weeks, stat in product(PEAK_DETECTED_WINDOWS, PEAK_DETECTED_STATS):
+            mask = (grid["weeks"] == weeks) & (grid["stat"] == stat)
+            ids = order[mask.to_numpy()[order]]
+            best = float(risk_all[ids].min())
+            tied = ids[np.isclose(risk_all[ids], best, atol=1e-12, rtol=0.0)]
+            values = current[tied]
+            if off_risk < best - 1e-12:
+                tied_votes.append(1.0)
+            elif off_risk <= best + 1e-12:
+                tied_votes.append(float(np.median(np.append(values, 1.0))))
+            else:
+                tied_votes.append(float(np.median(values)))
+
+        mult = float(np.clip(np.median(tied_votes), lo_cap, hi_cap))
+        if not np.isfinite(mult):
+            mult = 1.0
+        for rec in records:
+            rec["final_multiplier"] = mult
+        return mult, records
+
+    raise ValueError(f"Unsupported peak multiplier method: {method!r}")
+
+
+def apply_causal_peak_redeem_calibration(
+    redeem_pred: pd.Series | np.ndarray,
+    target_dates: pd.DatetimeIndex | Iterable[pd.Timestamp | str],
+    *,
+    history_df: pd.DataFrame,
+    monthly_panels: Mapping[pd.Timestamp, pd.DataFrame],
+    cutoff_date: pd.Timestamp | str,
+    mode: str = "history",
+    method: str = "peak_direct",
+    historical_events: Iterable[pd.Timestamp | str] | None = None,
+    calendar_df: pd.DataFrame | None = None,
+    shrink_k: float = 1.0,
+    cap_bounds: tuple[float, float] = PEAK_MULTIPLIER_BOUNDS,
+    exclude_dates: Iterable[pd.Timestamp | str] | None = None,
+) -> tuple[pd.Series, dict[str, object]]:
+    """Apply strictly causal v5 peak timing extrapolation + multiplier calibration orthogonally."""
+    dates = pd.DatetimeIndex(pd.to_datetime(list(target_dates)))
+    if isinstance(redeem_pred, pd.Series):
+        out = redeem_pred.reindex(dates).astype(float).copy()
+    else:
+        arr = np.asarray(redeem_pred, dtype=float)
+        if len(arr) != len(dates):
+            raise ValueError("redeem_pred and target_dates must have equal length")
+        out = pd.Series(arr, index=dates, dtype=float)
+
+    extrap_dates, source_peaks = extrapolate_causal_peak_date(
+        dates,
+        cutoff_date=cutoff_date,
+        mode=mode,
+        historical_events=historical_events,
+        history_df=history_df,
+        monthly_panels=monthly_panels,
+        calendar_df=calendar_df,
+    )
+    multiplier, records = estimate_causal_peak_multiplier(
+        history_df,
+        monthly_panels,
+        cutoff_date,
+        method=method,
+        historical_events=historical_events,
+        calendar_df=calendar_df,
+        shrink_k=shrink_k,
+        cap_bounds=cap_bounds,
+    )
+
+    excluded = {pd.Timestamp(d) for d in exclude_dates} if exclude_dates is not None else set()
+    applied_events: list[dict[str, object]] = []
+    applied_dates: list[pd.Timestamp] = []
+
+    for ts in extrap_dates:
+        if ts not in out.index:
+            continue
+        base_val = float(out.loc[ts])
+        if ts in excluded:
+            applied_events.append({
+                "date": ts.strftime("%Y-%m-%d"),
+                "status": "skipped_excluded",
+                "base_redeem": base_val,
+                "multiplier": 1.0,
+                "calibrated_redeem": base_val,
+            })
+            continue
+        if multiplier == 1.0 or not np.isfinite(base_val) or base_val <= 0.0:
+            applied_events.append({
+                "date": ts.strftime("%Y-%m-%d"),
+                "status": "fallback_unit_multiplier",
+                "base_redeem": base_val,
+                "multiplier": 1.0,
+                "calibrated_redeem": base_val,
+            })
+            continue
+        cal_val = max(0.0, base_val * multiplier)
+        out.loc[ts] = cal_val
+        applied_dates.append(ts)
+        applied_events.append({
+            "date": ts.strftime("%Y-%m-%d"),
+            "status": "applied",
+            "base_redeem": base_val,
+            "multiplier": float(multiplier),
+            "applied_delta_pct": float((multiplier - 1.0) * 100.0),
+            "calibrated_redeem": float(cal_val),
+        })
+
+    audit = {
+        "cutoff_date": pd.Timestamp(cutoff_date).strftime("%Y-%m-%d"),
+        "mode": mode,
+        "method": method,
+        "source_peaks": source_peaks,
+        "extrapolated_dates": [d.strftime("%Y-%m-%d") for d in extrap_dates],
+        "applied_dates": [d.strftime("%Y-%m-%d") for d in applied_dates],
+        "multiplier": float(multiplier),
+        "cap_bounds": [float(cap_bounds[0]), float(cap_bounds[1])],
+        "records": records,
+        "applied_events": applied_events,
+    }
+    return out, audit
 
 
 def _classify_calendar_redeem_events(calendar_df: pd.DataFrame) -> pd.DataFrame:
@@ -639,14 +1086,7 @@ def estimate_causal_calendar_redeem_params(
     makeup_sunday_cap: float = 0.10,
     redeem_col: str = R_COL,
 ) -> CausalCalendarRedeemParams:
-    """Estimate strictly causal dimensionless position parameters for statutory calendar Redeem events.
-
-    Hard causality contract:
-    - Uses ONLY historical observations with `date < cutoff_date` (strict inequality).
-    - For every historical event date `d < cutoff_date`, baseline medians `W_d` (trailing 20
-      ordinary workdays) and `R_d` (trailing 8 ordinary weekends) are computed strictly from
-      `date < d.replace(day=1)`.
-    """
+    """Estimate strictly causal dimensionless position parameters for statutory calendar Redeem events."""
     cutoff_ts = pd.Timestamp(cutoff_date)
     if pd.isna(cutoff_ts):
         raise ValueError("cutoff_date must be a valid timestamp")
@@ -744,13 +1184,7 @@ def apply_causal_calendar_redeem_calibration(
     *,
     exclude_dates: Iterable[pd.Timestamp | str] | None = None,
 ) -> tuple[pd.Series, list[dict[str, object]]]:
-    """Apply strictly causal statutory calendar Redeem calibration orthogonally to target dates.
-
-    - Leaves ordinary workdays, ordinary weekends, and any `exclude_dates` (e.g. IPO peak dates)
-      100% untouched (0.00% change).
-    - Falls back safely to 0.00% adjustment whenever an event type has zero prior samples.
-    - Enforces hard per-event amplitude caps and non-negativity.
-    """
+    """Apply strictly causal statutory calendar Redeem calibration orthogonally to target dates."""
     dates = pd.DatetimeIndex(pd.to_datetime(list(target_dates)))
     if isinstance(redeem_pred, pd.Series):
         out = redeem_pred.reindex(dates).astype(float).copy()

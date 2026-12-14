@@ -1,4 +1,4 @@
-"""Unit tests for CAHE pure-causal v4, v3 (no-ridge & selective-ridge), v2, IPO-only, and Route A."""
+"""Unit tests for CAHE pure-causal v5, v4, v3 (no-ridge & selective-ridge), v2, IPO-only, and Route A."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from experiments.cahe_expert_causal import FROZEN_IPO_ONLY_SHA256
-from experiments.cahe_purchase_huber import EDA, load_daily_series_from_eda
+from experiments.cahe_expert_causal import FROZEN_IPO_ONLY_SHA256, _build_monthly_redeem_panels
+from experiments.cahe_purchase_huber import EDA, MECH_DAILY, load_daily_series_from_eda
 from experiments.verify_cahe import DATES
 from experiments.verify_cahe_purchase_huber import SCORED as CAHE_SEP_CSV
 from src.features.calendar import build_calendar
@@ -24,14 +24,22 @@ from src.models.cahe_expert_causal import (
     SurgicalAdjustment,
     apply_causal_calendar_redeem_calibration,
     apply_causal_ipo_redeem_calibration,
+    apply_causal_peak_redeem_calibration,
     apply_surgical_expert_rules,
     build_causal_payday_features,
     estimate_causal_calendar_redeem_params,
+    estimate_causal_peak_multiplier,
+    extrapolate_causal_peak_date,
     fit_huber_ridge,
     fit_huber_selective_ridge,
     predict_causal_purchase_huber,
 )
 from src.models.chuanyu_reconstructed import P_COL, R_COL
+
+
+def _load_panels() -> dict[pd.Timestamp, pd.DataFrame]:
+    mech = pd.read_csv(MECH_DAILY, parse_dates=["report_date"]).rename(columns={"report_date": "date"})
+    return _build_monthly_redeem_panels(mech)
 
 
 def test_payday_features_fire_on_expected_dates():
@@ -105,7 +113,6 @@ def test_causal_variants_strict_causality_and_determinism(cfg: CaheCausalUpgrade
     assert fit_b.status == "converged"
     np.testing.assert_allclose(pair_a["cp_huber"], pair_b["cp_huber"], rtol=0, atol=0)
 
-    # Perturb post-cutoff targets aggressively: output must remain bit-identical
     corrupted = daily.copy()
     corrupted.loc[corrupted.index > cutoff, [P_COL, R_COL]] *= 99.0
     pair_corrupt, fit_corrupt = predict_causal_purchase_huber(
@@ -155,20 +162,17 @@ def test_v4_calendar_redeem_orthogonality_and_ipo_exclusion():
     params = estimate_causal_calendar_redeem_params(daily, full_cal, cutoff_date=pd.Timestamp("2014-09-01"))
     base_r = pd.Series(250_000_000.0, index=DATES)
 
-    # Also test explicit priority when an event date itself is placed in exclude_dates
     excluded = list(CSRC_2014_IPO_SINGLE_PEAK_DATES) + [pd.Timestamp("2014-09-08")]
     cal_r, audit = apply_causal_calendar_redeem_calibration(
         base_r, DATES, full_cal, params, exclude_dates=excluded
     )
     assert cal_r.loc[pd.Timestamp("2014-09-24")] == base_r.loc[pd.Timestamp("2014-09-24")]
     assert cal_r.loc[pd.Timestamp("2014-09-08")] == base_r.loc[pd.Timestamp("2014-09-08")]
-    # Only 2014-09-28 should change when 2014-09-08 is excluded
     for dt in DATES:
         if dt != pd.Timestamp("2014-09-28"):
             assert cal_r.loc[dt] == base_r.loc[dt]
     assert any(r["date"] == "2014-09-08" and r["status"] == "skipped_excluded" for r in audit)
 
-    # Without excluding 2014-09-08, only {2014-09-08, 2014-09-28} may change; all 28 other days (incl. 09-24) are exact
     cal_r_std, _ = apply_causal_calendar_redeem_calibration(
         base_r, DATES, full_cal, params, exclude_dates=CSRC_2014_IPO_SINGLE_PEAK_DATES
     )
@@ -179,10 +183,9 @@ def test_v4_calendar_redeem_orthogonality_and_ipo_exclusion():
 
 def test_v4_calendar_redeem_hard_caps_and_no_nan_under_extreme_outliers():
     """Extreme historical event outliers must remain strictly bounded by per-event caps and finite/nonnegative."""
-    daily = load_daily_series_from_eda(EDA).copy()
+    daily = load_daily_series_from_eda(EDA).astype(float).copy()
     full_cal = build_calendar("2013-07-01", "2014-10-07")
 
-    # Inject extreme +1000x spike on holiday_end_weekday and near-zero crash on makeup_sunday
     daily.loc[pd.Timestamp("2014-06-02"), R_COL] = 1e13
     daily.loc[pd.Timestamp("2014-04-07"), R_COL] = 1e13
     daily.loc[pd.Timestamp("2014-02-06"), R_COL] = 1e13
@@ -214,7 +217,6 @@ def test_v4_calendar_redeem_zero_prior_samples_safe_fallback():
     """When no prior historical event exists before cutoff_date, calibration must fall back to 0%."""
     daily = load_daily_series_from_eda(EDA)
     full_cal = build_calendar("2013-07-01", "2014-10-07")
-    # Prior to 2013-09-01 there are zero holiday_end_weekday and zero makeup_sunday events
     params = estimate_causal_calendar_redeem_params(
         daily, full_cal, cutoff_date=pd.Timestamp("2013-09-01")
     )
@@ -227,6 +229,176 @@ def test_v4_calendar_redeem_zero_prior_samples_safe_fallback():
     )
     np.testing.assert_array_equal(cal_r.to_numpy(), base_r.to_numpy())
     assert all(rec["status"] == "fallback_zero_prior_samples" and rec["applied_delta_pct"] == 0.0 for rec in audit)
+
+
+# ---------------------------------------------------------------------------
+# v5 Pure-Causal Forward-Only Peak Extrapolation & Amplitude Tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "mode,method",
+    [
+        ("history", "peak_direct"),
+        ("detected", "peak_detected_balanced"),
+    ],
+)
+def test_v5_peak_strict_no_future_leakage(mode: str, method: str):
+    """Perturbing all history rows >= cutoff_date must leave v5 timing & multiplier bit-identical."""
+    daily = load_daily_series_from_eda(EDA)
+    panels = _load_panels()
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
+    cutoff_date = pd.Timestamp("2014-08-01")
+    target_dates = pd.date_range("2014-08-01", "2014-08-31", freq="D")
+    base_r = pd.Series(300_000_000.0, index=target_dates)
+
+    out_clean, audit_clean = apply_causal_peak_redeem_calibration(
+        base_r,
+        target_dates,
+        history_df=daily,
+        monthly_panels=panels,
+        cutoff_date=cutoff_date,
+        mode=mode,
+        method=method,
+        calendar_df=full_cal,
+    )
+
+    corrupted = daily.astype(float).copy()
+    corrupted.loc[corrupted.index >= cutoff_date, [P_COL, R_COL]] *= 77.7
+    out_corrupt, audit_corrupt = apply_causal_peak_redeem_calibration(
+        base_r,
+        target_dates,
+        history_df=corrupted,
+        monthly_panels=panels,
+        cutoff_date=cutoff_date,
+        mode=mode,
+        method=method,
+        calendar_df=full_cal,
+    )
+
+    assert audit_clean["extrapolated_dates"] == audit_corrupt["extrapolated_dates"]
+    assert audit_clean["multiplier"] == audit_corrupt["multiplier"]
+    assert audit_clean["source_peaks"] == audit_corrupt["source_peaks"]
+    np.testing.assert_array_equal(out_clean.to_numpy(), out_corrupt.to_numpy())
+
+
+def test_v5_peak_detected_zero_external_labels_extrapolates_sept_24():
+    """Clearing all external event labels must still extrapolate 2014-09-24 purely from prior flow."""
+    daily = load_daily_series_from_eda(EDA)
+    panels = _load_panels()
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
+    base_r = pd.Series(287_555_749.0, index=DATES)
+
+    out_default, audit_default = apply_causal_peak_redeem_calibration(
+        base_r,
+        DATES,
+        history_df=daily,
+        monthly_panels=panels,
+        cutoff_date=pd.Timestamp("2014-09-01"),
+        mode="detected",
+        method="peak_detected_balanced",
+        historical_events=None,
+        calendar_df=full_cal,
+    )
+    out_empty_labels, audit_empty_labels = apply_causal_peak_redeem_calibration(
+        base_r,
+        DATES,
+        history_df=daily,
+        monthly_panels=panels,
+        cutoff_date=pd.Timestamp("2014-09-01"),
+        mode="detected",
+        method="peak_detected_balanced",
+        historical_events=[],
+        calendar_df=full_cal,
+    )
+
+    assert audit_empty_labels["extrapolated_dates"] == ["2014-09-24"]
+    assert audit_default == audit_empty_labels
+    np.testing.assert_array_equal(out_default.to_numpy(), out_empty_labels.to_numpy())
+
+
+def test_v5_peak_hard_caps_and_zero_sample_safe_fallback():
+    """Extreme historical outliers must stay within [1.0, 1.50] (no NaN/neg); zero samples fall back to 1.0x."""
+    daily = load_daily_series_from_eda(EDA).astype(float).copy()
+    panels = _load_panels()
+    full_cal = build_calendar("2013-07-01", "2014-10-07")
+
+    # 1. Zero prior samples (cutoff 2014-05-01 has 0 completed panels & 0 historical peaks)
+    for mode, method in [("history", "peak_direct"), ("detected", "peak_detected_balanced")]:
+        dates_may = pd.date_range("2014-05-01", "2014-05-31", freq="D")
+        extrap, src = extrapolate_causal_peak_date(
+            dates_may,
+            cutoff_date=pd.Timestamp("2014-05-01"),
+            mode=mode,
+            history_df=daily,
+            monthly_panels=panels,
+            calendar_df=full_cal,
+        )
+        mult, _ = estimate_causal_peak_multiplier(
+            daily,
+            panels,
+            cutoff_date=pd.Timestamp("2014-05-01"),
+            method=method,
+            calendar_df=full_cal,
+            cap_bounds=(1.0, 1.50),
+        )
+        assert len(extrap) == 0 and len(src) == 0
+        assert mult == 1.0
+
+    # 2. Extreme +1000x outliers on historical peaks must be strictly bounded to [1.0, 1.50]
+    daily.loc[pd.Timestamp("2014-06-25"), R_COL] = 1e13
+    daily.loc[pd.Timestamp("2014-07-24"), R_COL] = 1e13
+    daily.loc[pd.Timestamp("2014-08-27"), R_COL] = 1e13
+    for method in ("peak_direct", "peak_detected_balanced"):
+        mult, _ = estimate_causal_peak_multiplier(
+            daily,
+            panels,
+            cutoff_date=pd.Timestamp("2014-09-01"),
+            method=method,
+            calendar_df=full_cal,
+            cap_bounds=(1.0, 1.50),
+        )
+        assert np.isfinite(mult)
+        assert 1.0 <= mult <= 1.50 + 1e-12
+
+
+def test_v5_submissions_strict_orthogonality_vs_v4_and_tianchi_format():
+    """All 3 v5 CSVs must match v4 identically on 30 Purchase days and 29 non-peak Redeem days (incl. 09-08 & 09-28)."""
+    sub_dir = Path("results/submissions/cahe_expert_causal")
+    expected_dates = [int(d.strftime("%Y%m%d")) for d in DATES]
+
+    pairs = [
+        (
+            "cahe_causal_v4_no_ridge_ipo_calR.csv",
+            "cahe_causal_v5_no_ridge_peak_direct_calR.csv",
+        ),
+        (
+            "cahe_causal_v4_no_ridge_ipo_calR.csv",
+            "cahe_causal_v5_no_ridge_peak_detected_calR.csv",
+        ),
+        (
+            "cahe_causal_v4_selective_ridge_ipo_calR.csv",
+            "cahe_causal_v5_selective_ridge_peak_direct_calR.csv",
+        ),
+    ]
+    for v4_name, v5_name in pairs:
+        v4 = pd.read_csv(sub_dir / v4_name, header=None, names=["date", "purchase", "redeem"])
+        v5 = pd.read_csv(sub_dir / v5_name, header=None, names=["date", "purchase", "redeem"])
+        assert v5["date"].tolist() == expected_dates
+        assert np.issubdtype(v5["purchase"].dtype, np.integer)
+        assert np.issubdtype(v5["redeem"].dtype, np.integer)
+        assert (v5["purchase"] >= 0).all() and (v5["redeem"] >= 0).all()
+
+        # Purchase 30 days: strictly 0 diff
+        np.testing.assert_array_equal(v5["purchase"].to_numpy(), v4["purchase"].to_numpy())
+        # Redeem 29 days != 20140924 (including 20140908 & 20140928): strictly 0 diff
+        for idx, dt in enumerate(expected_dates):
+            if dt == 20140924:
+                assert int(v5.loc[idx, "redeem"]) > int(v4.loc[idx, "redeem"])
+            else:
+                assert int(v5.loc[idx, "redeem"]) == int(v4.loc[idx, "redeem"]), (
+                    f"{v5_name} altered non-peak redeem on {dt}"
+                )
 
 
 def test_trap_guardrail_blocks_protected_cells():
@@ -291,9 +463,7 @@ def test_v4_submissions_orthogonality_vs_v3_and_tianchi_format():
         assert np.issubdtype(v4["redeem"].dtype, np.integer)
         assert (v4["purchase"] >= 0).all() and (v4["redeem"] >= 0).all()
 
-        # Purchase 30 days: strictly 0.00% diff
         np.testing.assert_array_equal(v4["purchase"].to_numpy(), v3["purchase"].to_numpy())
-        # Redeem 28 days outside {20140908, 20140928} (including 20140924 IPO): strictly 0.00% diff
         for idx, dt in enumerate(expected_dates):
             if dt in {20140908, 20140928}:
                 rel = abs(v4.loc[idx, "redeem"] / v3.loc[idx, "redeem"] - 1.0)
@@ -304,7 +474,6 @@ def test_v4_submissions_orthogonality_vs_v3_and_tianchi_format():
                     f"{v4_name} altered non-event redeem on {dt}"
                 )
 
-    # Also verify cahe_causal_v4_calR_only.csv vs CAHE base
     cahe_sep = pd.read_csv(CAHE_SEP_CSV, header=None, names=["date", "purchase", "redeem"])
     cahe_p = np.rint(cahe_sep["purchase"]).astype(np.int64).to_numpy()
     cahe_r = np.rint(cahe_sep["redeem"]).astype(np.int64).to_numpy()

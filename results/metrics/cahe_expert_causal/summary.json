@@ -171,6 +171,45 @@
       "mean4_weighted_wape": 0.19220254106664228,
       "aug_weighted_wape": 0.14701584435210488,
       "total_bad_days_4m": 49
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_direct_calR",
+      "mean4_purchase_proxy": 162.94327617622477,
+      "mean4_redeem_proxy": 138.27249175458235,
+      "mean4_combined_proxy": 149.37434474432143,
+      "mean6_8_purchase_proxy": 168.39553200946185,
+      "mean6_8_redeem_proxy": 133.08000969002407,
+      "mean6_8_combined_proxy": 148.97199473377108,
+      "aug_combined_proxy": 165.27958611863477,
+      "mean4_weighted_wape": 0.1973807348025618,
+      "aug_weighted_wape": 0.158717896862199,
+      "total_bad_days_4m": 50
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_detected_calR",
+      "mean4_purchase_proxy": 162.94327617622477,
+      "mean4_redeem_proxy": 141.2232523360754,
+      "mean4_combined_proxy": 150.99726306414263,
+      "mean6_8_purchase_proxy": 168.39553200946185,
+      "mean6_8_redeem_proxy": 137.01435713201482,
+      "mean6_8_combined_proxy": 151.13588582686597,
+      "aug_combined_proxy": 171.7712593979195,
+      "mean4_weighted_wape": 0.19364091143631948,
+      "aug_weighted_wape": 0.14256471924674766,
+      "total_bad_days_4m": 49
+    },
+    {
+      "variant": "causal_v5_selective_ridge_peak_direct_calR",
+      "mean4_purchase_proxy": 163.48203021139634,
+      "mean4_redeem_proxy": 138.27249175458235,
+      "mean4_combined_proxy": 149.61678406014863,
+      "mean6_8_purchase_proxy": 168.19869365243463,
+      "mean6_8_redeem_proxy": 133.08000969002407,
+      "mean6_8_combined_proxy": 148.88341747310884,
+      "aug_combined_proxy": 164.34863071664222,
+      "mean4_weighted_wape": 0.19603030938387989,
+      "aug_weighted_wape": 0.15880788755725778,
+      "total_bad_days_4m": 50
     }
   ],
   "backtest_calendar_redeem_audits": [
@@ -716,6 +755,330 @@
       "applied_events": []
     }
   ],
+  "backtest_v5_peak_audits": [
+    {
+      "variant": "causal_v5_no_ridge_peak_direct_calR",
+      "fold": "month_2014-05",
+      "cutoff_date": "2014-05-01",
+      "mode": "history",
+      "method": "peak_direct",
+      "source_peaks": [],
+      "extrapolated_dates": [],
+      "applied_dates": [],
+      "multiplier": 1.0,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [],
+      "applied_events": []
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_direct_calR",
+      "fold": "month_2014-06",
+      "cutoff_date": "2014-06-01",
+      "mode": "history",
+      "method": "peak_direct",
+      "source_peaks": [],
+      "extrapolated_dates": [],
+      "applied_dates": [],
+      "multiplier": 1.0,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [],
+      "applied_events": []
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_direct_calR",
+      "fold": "month_2014-07",
+      "cutoff_date": "2014-07-01",
+      "mode": "history",
+      "method": "peak_direct",
+      "source_peaks": [
+        "2014-06-17",
+        "2014-06-25"
+      ],
+      "extrapolated_dates": [
+        "2014-07-30"
+      ],
+      "applied_dates": [
+        "2014-07-30"
+      ],
+      "multiplier": 1.4481559838564364,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [
+        {
+          "date": "2014-06-17",
+          "month": "2014-06",
+          "base_redeem": 287778896.9078,
+          "actual_redeem": 502560223.0,
+          "ratio": 1.7463414739580876,
+          "raw_month_median_multiplier": 1.8963119677128728,
+          "shrink_weight": 0.5,
+          "final_multiplier": 1.4481559838564364
+        },
+        {
+          "date": "2014-06-25",
+          "month": "2014-06",
+          "base_redeem": 265785825.2646,
+          "actual_redeem": 547295931.0,
+          "ratio": 2.0591614712904494,
+          "raw_month_median_multiplier": 1.8963119677128728,
+          "shrink_weight": 0.5,
+          "final_multiplier": 1.4481559838564364
+        }
+      ],
+      "applied_events": [
+        {
+          "date": "2014-07-30",
+          "status": "applied",
+          "base_redeem": 357285583.0715,
+          "multiplier": 1.4481559838564364,
+          "applied_delta_pct": 44.81559838564364,
+          "calibrated_redeem": 517405255.07062864
+        }
+      ]
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_direct_calR",
+      "fold": "month_2014-08",
+      "cutoff_date": "2014-08-01",
+      "mode": "history",
+      "method": "peak_direct",
+      "source_peaks": [
+        "2014-06-17",
+        "2014-06-25",
+        "2014-07-24"
+      ],
+      "extrapolated_dates": [
+        "2014-08-28"
+      ],
+      "applied_dates": [
+        "2014-08-28"
+      ],
+      "multiplier": 1.2884938874435392,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [
+        {
+          "date": "2014-06-17",
+          "month": "2014-06",
+          "base_redeem": 287778896.9078,
+          "actual_redeem": 502560223.0,
+          "ratio": 1.7463414739580876,
+          "raw_month_median_multiplier": 1.432740831165309,
+          "shrink_weight": 0.6666666666666666,
+          "final_multiplier": 1.2884938874435392
+        },
+        {
+          "date": "2014-06-25",
+          "month": "2014-06",
+          "base_redeem": 265785825.2646,
+          "actual_redeem": 547295931.0,
+          "ratio": 2.0591614712904494,
+          "raw_month_median_multiplier": 1.432740831165309,
+          "shrink_weight": 0.6666666666666666,
+          "final_multiplier": 1.2884938874435392
+        },
+        {
+          "date": "2014-07-24",
+          "month": "2014-07",
+          "base_redeem": 321131052.3812,
+          "actual_redeem": 347622431.0,
+          "ratio": 1.0824939800195756,
+          "raw_month_median_multiplier": 1.432740831165309,
+          "shrink_weight": 0.6666666666666666,
+          "final_multiplier": 1.2884938874435392
+        }
+      ],
+      "applied_events": [
+        {
+          "date": "2014-08-28",
+          "status": "applied",
+          "base_redeem": 336422557.7572,
+          "multiplier": 1.2884938874435392,
+          "applied_delta_pct": 28.84938874435392,
+          "calibrated_redeem": 433478409.26827323
+        }
+      ]
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_detected_calR",
+      "fold": "month_2014-05",
+      "cutoff_date": "2014-05-01",
+      "mode": "detected",
+      "method": "peak_detected_balanced",
+      "source_peaks": [],
+      "extrapolated_dates": [],
+      "applied_dates": [],
+      "multiplier": 1.0,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [],
+      "applied_events": []
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_detected_calR",
+      "fold": "month_2014-06",
+      "cutoff_date": "2014-06-01",
+      "mode": "detected",
+      "method": "peak_detected_balanced",
+      "source_peaks": [
+        "2014-05-28"
+      ],
+      "extrapolated_dates": [
+        "2014-06-25"
+      ],
+      "applied_dates": [],
+      "multiplier": 1.0,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [
+        {
+          "date": "2014-05-28",
+          "month": "2014-05",
+          "base_redeem": 307981118.9466,
+          "actual_redeem": 415891684.0,
+          "ratio": 1.350380456511395,
+          "informative_fold": false
+        }
+      ],
+      "applied_events": [
+        {
+          "date": "2014-06-25",
+          "status": "fallback_unit_multiplier",
+          "base_redeem": 265785825.2646,
+          "multiplier": 1.0,
+          "calibrated_redeem": 265785825.2646
+        }
+      ]
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_detected_calR",
+      "fold": "month_2014-07",
+      "cutoff_date": "2014-07-01",
+      "mode": "detected",
+      "method": "peak_detected_balanced",
+      "source_peaks": [
+        "2014-05-28",
+        "2014-06-25"
+      ],
+      "extrapolated_dates": [
+        "2014-07-30"
+      ],
+      "applied_dates": [
+        "2014-07-30"
+      ],
+      "multiplier": 1.5,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [
+        {
+          "date": "2014-05-28",
+          "month": "2014-05",
+          "base_redeem": 307981118.9466,
+          "actual_redeem": 415891684.0,
+          "ratio": 1.350380456511395,
+          "informative_fold": false,
+          "final_multiplier": 1.5
+        },
+        {
+          "date": "2014-06-25",
+          "month": "2014-06",
+          "base_redeem": 265785825.2646,
+          "actual_redeem": 547295931.0,
+          "ratio": 2.0591614712904494,
+          "informative_fold": true,
+          "final_multiplier": 1.5
+        }
+      ],
+      "applied_events": [
+        {
+          "date": "2014-07-30",
+          "status": "applied",
+          "base_redeem": 357285583.0715,
+          "multiplier": 1.5,
+          "applied_delta_pct": 50.0,
+          "calibrated_redeem": 535928374.60725
+        }
+      ]
+    },
+    {
+      "variant": "causal_v5_no_ridge_peak_detected_calR",
+      "fold": "month_2014-08",
+      "cutoff_date": "2014-08-01",
+      "mode": "detected",
+      "method": "peak_detected_balanced",
+      "source_peaks": [
+        "2014-05-28",
+        "2014-06-25",
+        "2014-07-21"
+      ],
+      "extrapolated_dates": [
+        "2014-08-27"
+      ],
+      "applied_dates": [
+        "2014-08-27"
+      ],
+      "multiplier": 1.4,
+      "cap_bounds": [
+        1.0,
+        1.5
+      ],
+      "records": [
+        {
+          "date": "2014-05-28",
+          "month": "2014-05",
+          "base_redeem": 307981118.9466,
+          "actual_redeem": 415891684.0,
+          "ratio": 1.350380456511395,
+          "informative_fold": false,
+          "final_multiplier": 1.4
+        },
+        {
+          "date": "2014-06-25",
+          "month": "2014-06",
+          "base_redeem": 265785825.2646,
+          "actual_redeem": 547295931.0,
+          "ratio": 2.0591614712904494,
+          "informative_fold": true,
+          "final_multiplier": 1.4
+        },
+        {
+          "date": "2014-07-21",
+          "month": "2014-07",
+          "base_redeem": 327335906.8804,
+          "actual_redeem": 434191479.0,
+          "ratio": 1.3264401181586298,
+          "informative_fold": true,
+          "final_multiplier": 1.4
+        }
+      ],
+      "applied_events": [
+        {
+          "date": "2014-08-27",
+          "status": "applied",
+          "base_redeem": 327906697.6438,
+          "multiplier": 1.4,
+          "applied_delta_pct": 39.99999999999999,
+          "calibrated_redeem": 459069376.70132
+        }
+      ]
+    }
+  ],
   "selected_selective_ridge_alpha": 0.5,
   "september_ipo_multiplier": 1.228259,
   "historical_ipo_calibration_records": [
@@ -915,6 +1278,150 @@
       ]
     }
   ],
+  "september_v5_peak_direct_audit": {
+    "cutoff_date": "2014-09-01",
+    "mode": "history",
+    "method": "peak_direct",
+    "source_peaks": [
+      "2014-06-17",
+      "2014-06-25",
+      "2014-07-24",
+      "2014-08-27"
+    ],
+    "extrapolated_dates": [
+      "2014-09-24"
+    ],
+    "applied_dates": [
+      "2014-09-24"
+    ],
+    "multiplier": 1.3208018859420174,
+    "cap_bounds": [
+      1.0,
+      1.5
+    ],
+    "records": [
+      {
+        "date": "2014-06-17",
+        "month": "2014-06",
+        "base_redeem": 287778896.9078,
+        "actual_redeem": 502560223.0,
+        "ratio": 1.7463414739580876,
+        "raw_month_median_multiplier": 1.42773584792269,
+        "shrink_weight": 0.75,
+        "final_multiplier": 1.3208018859420174
+      },
+      {
+        "date": "2014-06-25",
+        "month": "2014-06",
+        "base_redeem": 265785825.2646,
+        "actual_redeem": 547295931.0,
+        "ratio": 2.0591614712904494,
+        "raw_month_median_multiplier": 1.42773584792269,
+        "shrink_weight": 0.75,
+        "final_multiplier": 1.3208018859420174
+      },
+      {
+        "date": "2014-07-24",
+        "month": "2014-07",
+        "base_redeem": 321131052.3812,
+        "actual_redeem": 347622431.0,
+        "ratio": 1.0824939800195756,
+        "raw_month_median_multiplier": 1.42773584792269,
+        "shrink_weight": 0.75,
+        "final_multiplier": 1.3208018859420174
+      },
+      {
+        "date": "2014-08-27",
+        "month": "2014-08",
+        "base_redeem": 327906697.6438,
+        "actual_redeem": 468164147.0,
+        "ratio": 1.42773584792269,
+        "raw_month_median_multiplier": 1.42773584792269,
+        "shrink_weight": 0.75,
+        "final_multiplier": 1.3208018859420174
+      }
+    ],
+    "applied_events": [
+      {
+        "date": "2014-09-24",
+        "status": "applied",
+        "base_redeem": 287555749.0,
+        "multiplier": 1.3208018859420174,
+        "applied_delta_pct": 32.08018859420174,
+        "calibrated_redeem": 379804175.59266937
+      }
+    ]
+  },
+  "september_v5_peak_detected_audit": {
+    "cutoff_date": "2014-09-01",
+    "mode": "detected",
+    "method": "peak_detected_balanced",
+    "source_peaks": [
+      "2014-05-28",
+      "2014-06-25",
+      "2014-07-21",
+      "2014-08-27"
+    ],
+    "extrapolated_dates": [
+      "2014-09-24"
+    ],
+    "applied_dates": [
+      "2014-09-24"
+    ],
+    "multiplier": 1.45,
+    "cap_bounds": [
+      1.0,
+      1.5
+    ],
+    "records": [
+      {
+        "date": "2014-05-28",
+        "month": "2014-05",
+        "base_redeem": 307981118.9466,
+        "actual_redeem": 415891684.0,
+        "ratio": 1.350380456511395,
+        "informative_fold": false,
+        "final_multiplier": 1.45
+      },
+      {
+        "date": "2014-06-25",
+        "month": "2014-06",
+        "base_redeem": 265785825.2646,
+        "actual_redeem": 547295931.0,
+        "ratio": 2.0591614712904494,
+        "informative_fold": true,
+        "final_multiplier": 1.45
+      },
+      {
+        "date": "2014-07-21",
+        "month": "2014-07",
+        "base_redeem": 327335906.8804,
+        "actual_redeem": 434191479.0,
+        "ratio": 1.3264401181586298,
+        "informative_fold": true,
+        "final_multiplier": 1.45
+      },
+      {
+        "date": "2014-08-27",
+        "month": "2014-08",
+        "base_redeem": 327906697.6438,
+        "actual_redeem": 468164147.0,
+        "ratio": 1.42773584792269,
+        "informative_fold": true,
+        "final_multiplier": 1.45
+      }
+    ],
+    "applied_events": [
+      {
+        "date": "2014-09-24",
+        "status": "applied",
+        "base_redeem": 287555749.0,
+        "multiplier": 1.45,
+        "applied_delta_pct": 44.99999999999999,
+        "calibrated_redeem": 416955836.05
+      }
+    ]
+  },
   "v4_orthogonality_audits": [
     {
       "pair": "v4_selective_ridge_ipo_calR_vs_v3_selective_ridge_ipo",
@@ -959,9 +1466,65 @@
       "redeem_0928_v4": 345665490
     }
   ],
+  "v5_orthogonality_audits": [
+    {
+      "pair": "v5_no_ridge_peak_direct_calR_vs_v4_no_ridge_ipo_calR",
+      "extrapolated_peak_dates": [
+        "2014-09-24"
+      ],
+      "peak_multiplier": 1.3208018859420174,
+      "purchase_30d_max_abs_diff_pct": 0.0,
+      "purchase_changed_days": 0,
+      "redeem_29d_non_peak_max_abs_diff_pct": 0.0,
+      "redeem_29d_non_peak_changed_days": 0,
+      "redeem_0908_diff_pct": 0.0,
+      "redeem_0928_diff_pct": 0.0,
+      "redeem_0924_base": 287555749,
+      "redeem_0924_v4": 353192906,
+      "redeem_0924_v5": 379804176,
+      "redeem_0924_diff_vs_v4_pct": 7.534485984268326
+    },
+    {
+      "pair": "v5_no_ridge_peak_detected_calR_vs_v4_no_ridge_ipo_calR",
+      "extrapolated_peak_dates": [
+        "2014-09-24"
+      ],
+      "peak_multiplier": 1.45,
+      "purchase_30d_max_abs_diff_pct": 0.0,
+      "purchase_changed_days": 0,
+      "redeem_29d_non_peak_max_abs_diff_pct": 0.0,
+      "redeem_29d_non_peak_changed_days": 0,
+      "redeem_0908_diff_pct": 0.0,
+      "redeem_0928_diff_pct": 0.0,
+      "redeem_0924_base": 287555749,
+      "redeem_0924_v4": 353192906,
+      "redeem_0924_v5": 416955836,
+      "redeem_0924_diff_vs_v4_pct": 18.0532872877124
+    },
+    {
+      "pair": "v5_selective_ridge_peak_direct_calR_vs_v4_selective_ridge_ipo_calR",
+      "extrapolated_peak_dates": [
+        "2014-09-24"
+      ],
+      "peak_multiplier": 1.3208018859420174,
+      "purchase_30d_max_abs_diff_pct": 0.0,
+      "purchase_changed_days": 0,
+      "redeem_29d_non_peak_max_abs_diff_pct": 0.0,
+      "redeem_29d_non_peak_changed_days": 0,
+      "redeem_0908_diff_pct": 0.0,
+      "redeem_0928_diff_pct": 0.0,
+      "redeem_0924_base": 287555749,
+      "redeem_0924_v4": 353192906,
+      "redeem_0924_v5": 379804176,
+      "redeem_0924_diff_vs_v4_pct": 7.534485984268326
+    }
+  ],
   "v3_no_ridge_iterations": 17,
   "v3_selective_ridge_iterations": 30,
   "submissions_sha256": {
+    "cahe_causal_v5_no_ridge_peak_direct_calR": "4c9d3bf9669fa5a61a7fc615103159f8f9ba02397f7e288a64ea040e019a1d39",
+    "cahe_causal_v5_no_ridge_peak_detected_calR": "28bb7fe7f548fd1ab26e27fe731efca8f017db010f8c408b3433823661d92d30",
+    "cahe_causal_v5_selective_ridge_peak_direct_calR": "2edf5c1cf98e815b8d8b16d21bdf84053c5544735f93a7c7b2c02972de1706cb",
     "cahe_causal_v4_selective_ridge_ipo_calR": "881e6d7242e6ba6f96f21a54fa25631b89363ed33d9e7e0540d2dce84766cb5e",
     "cahe_causal_v4_no_ridge_ipo_calR": "5e3df7e05d4e0f25d1aeb0986bb676f0775807929fd54be77f3f41f296a8b420",
     "cahe_causal_v4_calR_only": "51dfdf40db7c47486b5af7bebf3ecadbb3ed32a283b3520b79e7266563998770",
@@ -975,6 +1538,66 @@
     "cahe_causal_plus_surgical": "6f4bc58ca823e9433bec9650bd06fda3cb145398fe805e7e8f2929af71f43848"
   },
   "september_drift_audit": [
+    {
+      "candidate": "cahe_causal_v5_no_ridge_peak_direct_calR",
+      "max_sensitive_purchase_drift_pct": 3.1919726849331287,
+      "max_sensitive_purchase_drift_date": 20140907,
+      "sensitive_drift_within_2pct": false,
+      "p_0906_pct": -1.6661507779581597,
+      "p_0907_pct": -3.1919726849331287,
+      "p_0908_pct": -1.2234417113159408,
+      "p_0927_pct": -2.5394329125081923,
+      "p_0928_pct": -1.8394789392924473,
+      "p_0929_pct": -2.022293507652881,
+      "p_0930_pct": -1.4401476942699751,
+      "p_0910_lift_pct": 9.460158695401287,
+      "p_0915_lift_pct": 11.912742790760683,
+      "r_0908_lift_pct": 7.999999883446874,
+      "r_0924_lift_pct": 32.080188735854485,
+      "r_0928_lift_pct": -8.939847471108527,
+      "non_0924_redeem_changed_days": 2,
+      "non_event_redeem_changed_days": 0
+    },
+    {
+      "candidate": "cahe_causal_v5_no_ridge_peak_detected_calR",
+      "max_sensitive_purchase_drift_pct": 3.1919726849331287,
+      "max_sensitive_purchase_drift_date": 20140907,
+      "sensitive_drift_within_2pct": false,
+      "p_0906_pct": -1.6661507779581597,
+      "p_0907_pct": -3.1919726849331287,
+      "p_0908_pct": -1.2234417113159408,
+      "p_0927_pct": -2.5394329125081923,
+      "p_0928_pct": -1.8394789392924473,
+      "p_0929_pct": -2.022293507652881,
+      "p_0930_pct": -1.4401476942699751,
+      "p_0910_lift_pct": 9.460158695401287,
+      "p_0915_lift_pct": 11.912742790760683,
+      "r_0908_lift_pct": 7.999999883446874,
+      "r_0924_lift_pct": 44.99999998261207,
+      "r_0928_lift_pct": -8.939847471108527,
+      "non_0924_redeem_changed_days": 2,
+      "non_event_redeem_changed_days": 0
+    },
+    {
+      "candidate": "cahe_causal_v5_selective_ridge_peak_direct_calR",
+      "max_sensitive_purchase_drift_pct": 0.8428713900380445,
+      "max_sensitive_purchase_drift_date": 20140907,
+      "sensitive_drift_within_2pct": true,
+      "p_0906_pct": -0.49997558776864826,
+      "p_0907_pct": -0.8428713900380445,
+      "p_0908_pct": -0.6289432665209163,
+      "p_0927_pct": -0.4401384437183632,
+      "p_0928_pct": 0.011843331800197266,
+      "p_0929_pct": -0.642251430593343,
+      "p_0930_pct": -0.4678618057319196,
+      "p_0910_lift_pct": 2.8241305717461525,
+      "p_0915_lift_pct": 3.376531493804153,
+      "r_0908_lift_pct": 7.999999883446874,
+      "r_0924_lift_pct": 32.080188735854485,
+      "r_0928_lift_pct": -8.939847471108527,
+      "non_0924_redeem_changed_days": 2,
+      "non_event_redeem_changed_days": 0
+    },
     {
       "candidate": "cahe_causal_v4_selective_ridge_ipo_calR",
       "max_sensitive_purchase_drift_pct": 0.8428713900380445,
@@ -1146,6 +1769,36 @@
       "mape_p_vs_cahe_pct": 0.0,
       "mape_r_vs_cahe_pct": 0.0,
       "sha256_prefix": ""
+    },
+    {
+      "candidate": "cahe_causal_v5_no_ridge_peak_direct_calR",
+      "purchase_sum": 8085032112,
+      "redeem_sum": 7880670969,
+      "changed_p_days_vs_cahe": 30,
+      "changed_r_days_vs_cahe": 3,
+      "mape_p_vs_cahe_pct": 1.9942374342373428,
+      "mape_r_vs_cahe_pct": 1.6340012030136626,
+      "sha256_prefix": "4c9d3bf9669fa5a6"
+    },
+    {
+      "candidate": "cahe_causal_v5_no_ridge_peak_detected_calR",
+      "purchase_sum": 8085032112,
+      "redeem_sum": 7917822629,
+      "changed_p_days_vs_cahe": 30,
+      "changed_r_days_vs_cahe": 3,
+      "mape_p_vs_cahe_pct": 1.9942374342373428,
+      "mape_r_vs_cahe_pct": 2.064661577905582,
+      "sha256_prefix": "28bb7fe7f548fd1a"
+    },
+    {
+      "candidate": "cahe_causal_v5_selective_ridge_peak_direct_calR",
+      "purchase_sum": 8095437891,
+      "redeem_sum": 7880670969,
+      "changed_p_days_vs_cahe": 30,
+      "changed_r_days_vs_cahe": 3,
+      "mape_p_vs_cahe_pct": 0.5463946711769222,
+      "mape_r_vs_cahe_pct": 1.6340012030136626,
+      "sha256_prefix": "2edf5c1cf98e815b"
     },
     {
       "candidate": "cahe_causal_v4_selective_ridge_ipo_calR",
