@@ -78,7 +78,7 @@ def train(raw, output):
         "config": asdict(FROZEN), "seeds": SEEDS, "networks": [asdict(CONFIG[n]) for n in NETWORKS],
         "horizon": 30, "origins": ORIGINS.strftime("%Y-%m-%d").tolist(),
     }
-    (output / "run.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8")
+    (output / "run.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8", newline="\n")
     for issue in ORIGINS:
         cutoff = issue - pd.Timedelta(days=1)
         past = load_daily(raw, cutoff)

@@ -1,14 +1,20 @@
 # 资金流入流出预测
 
+## 最终冻结方案 · 潮汐 TidalFlow（CAHE v6 Ensemble）
+
+[独立重训 CSV](results/submissions/tidalflow/TidalFlow_CAHE_v6_201409.csv) · [从原始数据复现与审计](docs/tidalflow.md) · [逐日差异](results/metrics/tidalflow/comparison/differences.csv) · [回测与消融](results/metrics/tidalflow/summary.csv)
+
+用户报告的 **167.1959** 仅对应 [v6 实测原件](results/submissions/cahe_expert_causal/cahe_causal_v6_no_ridge_peak_ens_calR.csv)。独立重训版尚无线上成绩。使用 Python 3.13.5 安装 `requirements-v3.txt`，执行 `python -m experiments.tidalflow --raw "Purchase Redemption Data" --out run_v6`。以下为早期研究与归档。
+
 机器学习课程实践项目。以阿里天池竞赛历史交易为基础，预测 2014 年 9 月全体用户每日申购和赎回总额，金额统一使用分。阶段一建立数据、EDA 和基线，阶段二完成统计模型比较并生成两份 9 月预测。
 
-项目已归档当前线上最高分与下一阶段研究基点。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录最终模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。[研究交接](docs/research_handoff.md)列出数据、权重和同窗评估入口。
+项目已归档早期线上成绩与研究基点。[CAHE 最终报告与架构图](docs/cahe_final_report.md)记录当时的模型、提交原件与无训练复现。[研究成果索引](docs/research_closeout.md)汇总课程报告材料、正式命名、实验图表和历史正负结果。[研究交接](docs/research_handoff.md)列出数据、权重和同窗评估入口。
 
 独立的 [ReferenceBaseline 实验报告](docs/reference_experiments.md) 汇总了开源参考方案的数据处理、11 折历史回测、与 Stage 5.2 的同窗对照及两份 9 月预测。天池测评记录显示原统一余额版得分 110.0305；后续[修复实验](docs/reference_repair.md)核对了国庆前残差迁移、补班、月度水平和分目标余额修正。
 
-## 线上评测最高得分
+## 历史线上评测
 
-**CAHE-CP-Huber 实测 158.6410 分，为当前已知线上最高分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
+**CAHE-CP-Huber 实测 158.6410 分。** 它只替换 CAHE 的申购线性底座，提升 1.5168 分。[实提 CSV](results/submissions/cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv) · [实验报告](docs/cahe_purchase_huber.md)
 
 **冻结研究基线 CAHE 实测 157.1242 分**，高于 CAHE-Base 的 156.8797 分。普通日的申购由 CP-OLS、CP-iTransformer、CP-MLP 以 90% / 5% / 5% 融合，保护日保留 CP-OLS。赎回采用 TNE 等权集成并应用 WHC 工作日型节假日校准。[冻结基线 CSV](results/submissions/deep_closeout/final_mech1_neural_pair_P10.csv) · [架构图与规则](docs/cahe_final_report.md#cahe-架构)
 

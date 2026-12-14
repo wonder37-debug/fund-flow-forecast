@@ -86,7 +86,8 @@ def analyze(raw, out):
             folds.append(metrics)
             daily.append(rows)
         panels[issue] = frame[["redeem"]].copy()
-    (out / "audit.json").write_text(json.dumps(audits, indent=2, allow_nan=False) + "\n", encoding="utf8")
+    (out / "audit.json").write_text(json.dumps(audits, indent=2, allow_nan=False) + "\n",
+                                    encoding="utf8", newline="\n")
     pd.concat(daily).rename_axis("date").to_csv(out / "daily.csv", lineterminator="\n")
     scores = pd.DataFrame(folds)
     scores["delta_vs_v6"] = scores.proxy - scores.issue.map(

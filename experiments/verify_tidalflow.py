@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.tidalflow import FILENAME, submission
+from src.data.v3_history import load_daily
 from src.models.tidalflow import ORIGINS, purchase
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,17 +104,30 @@ def verify_run(run):
     print(f"Matched {len(paths)} files and {FILENAME}")
 
 
+def verify_history(raw):
+    """Separately aggregate truncated files and check every feature used for calibration."""
+    end = ORIGINS[-1] - pd.Timedelta(days=1)
+    daily = load_daily(raw, end)
+    for issue in ORIGINS[:-1]:
+        past = load_daily(raw, issue - pd.Timedelta(days=1))
+        pd.testing.assert_frame_equal(past, daily.loc[daily.index < issue], check_exact=True)
+        print(f"{issue.date()}: {len(past)} days x {past.shape[1]} fields match cutoff-only aggregation")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-run", type=Path)
+    parser.add_argument("--check-raw", type=Path)
     parser.add_argument("--write-comparison", type=Path)
     args = parser.parse_args()
     if args.check_run:
         verify_run(args.check_run)
+    if args.check_raw:
+        verify_history(args.check_raw)
     daily, summary = compare(METRICS / "tidalflow", SUB / "tidalflow" / FILENAME)
     print(json.dumps(summary, indent=2))
     if args.write_comparison:
         args.write_comparison.mkdir(parents=True, exist_ok=False)
         daily.to_csv(args.write_comparison / "differences.csv", lineterminator="\n")
         (args.write_comparison / "comparison.json").write_text(
-            json.dumps(summary, indent=2) + "\n", encoding="utf8")
+            json.dumps(summary, indent=2) + "\n", encoding="utf8", newline="\n")
