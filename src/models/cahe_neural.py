@@ -1,25 +1,28 @@
-"""CPU training of the two frozen CAHE purchase networks (PR #40)."""
+"""CP-iTransformer and CP-MLP for CAHE Ensemble."""
 import pandas as pd
 import torch
 from torch import nn
 
-from experiments.deep_closeout import CONFIG, Network
+from experiments.deep_closeout import CONFIG, Network as CPNetwork
+
+# Reference the original configurations without changing either architecture.
+NETWORKS = {"cp_itransformer": CONFIG["inverted_separate"], "cp_mlp": CONFIG["mlp_long"]}
 
 
-def purchase_net(panel, issue, name, seed, log):
+def fit_purchase_network(panel, issue, name, seed, log):
     origins, history, views, anchor, labels = panel
     idx = origins.get_loc(issue)
     n = idx - 29
     if n < 1 or origins[n - 1] + pd.Timedelta(days=29) >= issue:
         raise ValueError("Incomplete training horizons")
-    cfg = CONFIG[name]
+    cfg = NETWORKS[name]
     x, future = history[:, -cfg.days:], views["exact"]
     y = torch.log(labels[:n] / anchor[:n])
     if not torch.isfinite(y).all():
         raise ValueError("Missing matured labels")
     torch.manual_seed(seed)
     rng = torch.Generator().manual_seed(seed)
-    net = Network(cfg, x.shape[-1], future.shape[-1])
+    net = CPNetwork(cfg, x.shape[-1], future.shape[-1])
     optimizer = torch.optim.AdamW(net.parameters(), lr=cfg.lr, weight_decay=cfg.decay)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, 800, eta_min=.05 * cfg.lr)
     for step in range(80):

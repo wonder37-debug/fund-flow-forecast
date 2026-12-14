@@ -1,4 +1,4 @@
-"""TidalFlow CAHE v6. Fit each monthly origin from the three raw tables on CPU."""
+"""CAHE Ensemble. Fit each monthly origin from the three raw tables on CPU."""
 import argparse
 import hashlib
 import json
@@ -11,14 +11,13 @@ import numpy as np
 import pandas as pd
 import torch
 
-from experiments.deep_closeout import CONFIG, SEEDS, prepare_panel
-from src.data.v3_history import load_daily
-from src.models.cahe_expert_causal import predict_causal_purchase_huber
-from src.models.tidalflow import FROZEN, ORIGINS, PROTECTED, calendar
-from src.models.v3_redemption import apply_whc, predict_tne
-from src.models.v3_refit import purchase_net
+from experiments.deep_closeout import SEEDS, prepare_panel
+from src.data.cahe import load_daily
+from src.models.cahe_expert_causal import predict_causal_purchase_huber as predict_cp_huber
+from src.models.cahe_ensemble import ENSEMBLE_CONFIG, ORIGINS, PROTECTED, calendar
+from src.models.cahe_tne import apply_whc, predict_tne
+from src.models.cahe_neural import NETWORKS, fit_purchase_network
 
-NETWORKS = ("inverted_separate", "mlp_long")
 INPUTS = ("user_balance_table.csv", "mfd_day_share_interest.csv", "mfd_bank_shibor.csv")
 
 
@@ -41,23 +40,26 @@ def refit(past, issue):
         keys = []
         for seed in SEEDS:
             keys.append(f"{name}_{seed}")
-            out[keys[-1]] = purchase_net(panel, issue, name, seed, log)
+            out[keys[-1]] = fit_purchase_network(panel, issue, name, seed, log)
         out[name] = out[keys].mean(axis=1)
 
-    for name, cfg in [("cp", FROZEN), ("no_payday", replace(FROZEN, use_payday_10_15_work=False))]:
+    for name, cfg in [
+        ("cp_huber", ENSEMBLE_CONFIG),
+        ("no_payday", replace(ENSEMBLE_CONFIG, use_payday_10_15_work=False)),
+    ]:
         if name == "no_payday" and issue == ORIGINS[-1]:
             continue
-        cp, fit = predict_causal_purchase_huber(past, cutoff=cutoff, pred_dates=dates, config=cfg)
+        cp, fit = predict_cp_huber(past, cutoff=cutoff, pred_dates=dates, config=cfg)
         if not fit.converged:
             raise ArithmeticError(f"{issue}: {name} {fit.status}")
         log.append(dict(model=name, step=fit.iterations, rows=fit.n_samples, status=fit.status,
                         rank=int(fit.rank), features=fit.n_features, scale=fit.scale))
         out[name] = cp.cp_huber
-        if name == "cp":
-            out["ols"] = cp.cp_ols
+        if name == "cp_huber":
+            out["cp_ols"] = cp.cp_ols
     out = out.join(predict_tne(past, dates, log))
     out["redeem"] = apply_whc(past, dates, out.tne.to_numpy())
-    if not np.isfinite(out).all().all() or out[["cp", *NETWORKS, "redeem"]].le(0).any().any():
+    if not np.isfinite(out).all().all() or out[["cp_huber", *NETWORKS, "redeem"]].le(0).any().any():
         raise ArithmeticError("Invalid component forecasts")
     out["protected"] = calendar().set_index("report_date").loc[dates, PROTECTED].any(axis=1)
     return out, log
@@ -68,14 +70,15 @@ def train(raw, output):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     metadata = {
-        "model": "TidalFlow CAHE v6", "python": platform.python_version(), "os": platform.platform(),
+        "model": "CAHE Ensemble", "python": platform.python_version(), "os": platform.platform(),
         "machine": platform.machine(), "device": "cpu", "torch_threads": torch.get_num_threads(),
         "packages": {name: version(name) for name in (
             "numpy", "pandas", "scipy", "torch", "scikit-learn", "lightgbm", "catboost",
             "threadpoolctl", "joblib", "statsmodels", "pyarrow", "pytest", "matplotlib")},
         "inputs_sha256": {name: digest(raw / name) for name in INPUTS},
         "calendar_sha256": digest(Path(__file__).resolve().parents[1] / "configs/holiday_calendar.json"),
-        "config": asdict(FROZEN), "seeds": SEEDS, "networks": [asdict(CONFIG[n]) for n in NETWORKS],
+        "config": asdict(ENSEMBLE_CONFIG), "seeds": SEEDS,
+        "networks": [dict(asdict(cfg), name=name) for name, cfg in NETWORKS.items()],
         "horizon": 30, "origins": ORIGINS.strftime("%Y-%m-%d").tolist(),
     }
     (output / "run.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8", newline="\n")

@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from experiments.tidalflow import FILENAME, submission
-from src.data.v3_history import load_daily
-from src.models.tidalflow import ORIGINS, purchase
+from experiments.cahe_ensemble import FILENAME, submission
+from src.data.cahe import load_daily
+from src.models.cahe_ensemble import ORIGINS, blend_purchase
 
 ROOT = Path(__file__).resolve().parents[1]
 METRICS = ROOT / "results/metrics"
@@ -32,15 +32,21 @@ def read_csv(path):
 
 
 def compare(metrics, delivery):
-    if sha(REFERENCE) != ORIGINAL_HASH:
+    ledger = json.loads((SUB / "online_submissions.json").read_bytes())
+    records = {entry["id"]: entry for entry in ledger["submissions"]}
+    course = records[ledger["coursework_submission_id"]]
+    research = records[course["reference_submission_id"]]
+    if sha(delivery) != course["csv_sha256"] or ROOT / course["csv_path"] != delivery:
+        raise ValueError("Incorrect CAHE Ensemble submission")
+    if research["csv_sha256"] != ORIGINAL_HASH or sha(REFERENCE) != ORIGINAL_HASH:
         raise ValueError("Incorrect original file")
     old, new = read_csv(REFERENCE), read_csv(delivery)
     for frame, file in ((old, REFERENCE), (new, delivery)):
         if submission(frame) != file.read_bytes():
             raise ValueError(f"Non-canonical cents or line endings: {file.name}")
     table = old.add_suffix("_old").join(new.add_suffix("_new"))
-    info = {"original_sha256": sha(REFERENCE), "original_user_reported_score": 167.1959,
-            "refit_sha256": sha(delivery), "refit_score": None, "identical": sha(delivery) == sha(REFERENCE)}
+    info = {"original_sha256": sha(REFERENCE), "original_user_reported_score": research["online"]["score"],
+            "refit_sha256": sha(delivery), "refit_score": course["online"]["score"], "identical": sha(delivery) == sha(REFERENCE)}
     for col in SIDES:
         diff = new[col] - old[col]
         ratio = diff / old[col]
@@ -55,13 +61,13 @@ def compare(metrics, delivery):
                         index_col="date", float_precision="round_trip")
     archived = pd.read_csv(METRICS / "deep_closeout/ensemble_daily.csv", parse_dates=["date"])
     networks = archived.query("fold == 'september'").pivot(index="date", columns="model", values="purchase")
-    for name, key in [("inverted_separate", "inverted"), ("mlp_long", "mlp")]:
-        table[key + "_contribution_delta"] = (.05 * (frame[name] - networks[key])).mask(frame.protected, 0.)
-    old_mix = purchase(frame.assign(inverted_separate=networks.inverted, mlp_long=networks.mlp))
+    for name, key in [("cp_itransformer", "inverted"), ("cp_mlp", "mlp")]:
+        table[name + "_contribution_delta"] = (.05 * (frame[name] - networks[key])).mask(frame.protected, 0.)
+    old_mix = blend_purchase(frame.assign(cp_itransformer=networks.inverted, cp_mlp=networks.mlp))
     np.testing.assert_array_equal(np.rint(old_mix), old.purchase)
-    np.testing.assert_array_equal(np.rint(purchase(frame)), new.purchase)
+    np.testing.assert_array_equal(np.rint(blend_purchase(frame)), new.purchase)
     table["protected"] = frame.protected
-    table["purchase_source"] = np.where(frame.protected, "CP", "CP+networks")
+    table["purchase_source"] = np.where(frame.protected, "CP-Huber", "CP-Huber+CP-iTransformer+CP-MLP")
 
     base = read_csv(SUB / "cahe_purchase_huber/cahe_cp_huber_201409_NO-GO.csv").redeem
     old_audit = json.loads((METRICS / "cahe_expert_causal/summary.json").read_bytes())
@@ -93,13 +99,13 @@ def compare(metrics, delivery):
 
 
 def verify_run(run):
-    reference = METRICS / "tidalflow"
+    reference = METRICS / "cahe_ensemble"
     paths = ["daily.csv", "folds.csv", "summary.csv", "audit.json", "training/training.jsonl",
              *[f"training/{d:%Y%m%d}.csv" for d in ORIGINS]]
     for name in paths:
         if sha(run / name) != sha(reference / name):
             raise ValueError(f"Independent rerun differs: {name}")
-    if sha(run / FILENAME) != sha(SUB / "tidalflow" / FILENAME):
+    if sha(run / FILENAME) != sha(SUB / "cahe_ensemble" / FILENAME):
         raise ValueError("Independent CSV differs from the published refit")
     print(f"Matched {len(paths)} files and {FILENAME}")
 
@@ -124,7 +130,7 @@ if __name__ == "__main__":
         verify_run(args.check_run)
     if args.check_raw:
         verify_history(args.check_raw)
-    daily, summary = compare(METRICS / "tidalflow", SUB / "tidalflow" / FILENAME)
+    daily, summary = compare(METRICS / "cahe_ensemble", SUB / "cahe_ensemble" / FILENAME)
     print(json.dumps(summary, indent=2))
     if args.write_comparison:
         args.write_comparison.mkdir(parents=True, exist_ok=False)

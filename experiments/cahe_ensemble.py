@@ -1,4 +1,4 @@
-"""Run the fixed TidalFlow CAHE v6 release. No scored files are inputs."""
+"""Run the fixed CAHE Ensemble release. No scored files are inputs."""
 import argparse
 import hashlib
 import json
@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.data.v3_history import TARGETS, load_daily
-from src.models.tidalflow import ABLATIONS, ORIGINS, SENSITIVITY, calendar, calibrate, purchase
+from src.data.cahe import TARGETS, load_daily
+from src.models.cahe_ensemble import ABLATIONS, ORIGINS, SENSITIVITY, calendar, calibrate_redemption, blend_purchase
 
-FILENAME = "TidalFlow_CAHE_v6_201409.csv"
+FILENAME = "cahe_ensemble_201409.csv"
 
 
 def submission(frame):
@@ -23,22 +23,22 @@ def submission(frame):
 
 
 def variants(frame, past, panels, cal, p, r):
-    yield "frozen", "v6", p, r
+    yield "frozen", "cahe_ensemble", p, r
     for name, options in {
-        "no_payday": dict(base="no_payday"), "ols": dict(base="ols"),
+        "no_payday": dict(base="no_payday"), "cp_ols": dict(base="cp_ols"),
         "no_neural": dict(weight=0.), "no_protection": dict(protect=False),
-        "no_mlp": dict(network="inverted_separate"), "no_itransformer": dict(network="mlp_long"),
+        "no_mlp": dict(network="cp_itransformer"), "no_itransformer": dict(network="cp_mlp"),
     }.items():
-        yield "ablation", name, purchase(frame, **options), r
+        yield "ablation", name, blend_purchase(frame, **options), r
     for w in (.05, .15):
-        yield "sensitivity", f"neural_{w:.2f}", purchase(frame, weight=w), r
+        yield "sensitivity", f"neural_{w:.2f}", blend_purchase(frame, weight=w), r
     for kind, settings in (("ablation", ABLATIONS), ("sensitivity", SENSITIVITY)):
         for name, cfg in settings.items():
-            adjusted, _ = calibrate(past, panels, frame.redeem, cal, cfg)
+            adjusted, _ = calibrate_redemption(past, panels, frame.redeem, cal, cfg)
             yield kind, name, p, adjusted
     # Remove a layer at the current origin, keeping previously issued forecasts fixed.
     for name, raw in [("no_whc", frame.tne), ("no_tne_cal_or_whc", frame.equal_mean)]:
-        adjusted, _ = calibrate(past, panels, raw, cal)
+        adjusted, _ = calibrate_redemption(past, panels, raw, cal)
         yield "ablation", name, p, adjusted
 
 
@@ -72,8 +72,8 @@ def analyze(raw, out):
         frame = pd.read_csv(out / "training" / f"{issue:%Y%m%d}.csv", index_col="date",
                             parse_dates=["date"], float_precision="round_trip")
         past = history.loc[history.index < issue].copy()
-        p = purchase(frame)
-        r, audit = calibrate(past, panels, frame.redeem, cal)
+        p = blend_purchase(frame)
+        r, audit = calibrate_redemption(past, panels, frame.redeem, cal)
         audits[str(issue.date())] = audit
         if issue == ORIGINS[-1]:
             forecast = pd.DataFrame({"purchase": p, "redeem": r})
@@ -90,18 +90,18 @@ def analyze(raw, out):
                                     encoding="utf8", newline="\n")
     pd.concat(daily).rename_axis("date").to_csv(out / "daily.csv", lineterminator="\n")
     scores = pd.DataFrame(folds)
-    scores["delta_vs_v6"] = scores.proxy - scores.issue.map(
-        scores[scores.variant == "v6"].set_index("issue").proxy)
+    scores["delta_vs_cahe_ensemble"] = scores.proxy - scores.issue.map(
+        scores[scores.variant == "cahe_ensemble"].set_index("issue").proxy)
     scores.to_csv(out / "folds.csv", index=False, lineterminator="\n")
     grouped = scores.groupby(["kind", "variant"], sort=False)
-    means = grouped[["proxy", "delta_vs_v6", "wape", "purchase_proxy", "redeem_proxy"]].mean()
+    means = grouped[["proxy", "delta_vs_cahe_ensemble", "wape", "purchase_proxy", "redeem_proxy"]].mean()
     means["bad_cells"] = grouped.bad_cells.sum()
     means.to_csv(out / "summary.csv", lineterminator="\n")
     print(means.to_string())
 
 
 def run(raw, out):
-    from experiments.tidalflow_train import train
+    from experiments.train_cahe_ensemble import train
 
     out.mkdir(parents=True, exist_ok=False)
     train(raw, out / "training")

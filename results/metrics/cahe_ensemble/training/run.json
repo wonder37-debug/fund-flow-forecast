@@ -1,5 +1,5 @@
 {
-  "model": "TidalFlow CAHE v6",
+  "model": "CAHE Ensemble",
   "python": "3.13.5",
   "os": "Windows-11-10.0.26300-SP0",
   "machine": "",
@@ -62,7 +62,7 @@
   ],
   "networks": [
     {
-      "name": "inverted_separate",
+      "name": "cp_itransformer",
       "family": "inverted",
       "days": 28,
       "width": 16,
@@ -79,7 +79,7 @@
       "loss": "huber"
     },
     {
-      "name": "mlp_long",
+      "name": "cp_mlp",
       "family": "mlp",
       "days": 56,
       "width": 16,
